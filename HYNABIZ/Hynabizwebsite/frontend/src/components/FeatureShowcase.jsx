@@ -1,1018 +1,440 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Lock, ArrowUpRight } from 'lucide-react';
+import {
+  Users,
+  FileText,
+  Lock,
+  Layers,
+  ChevronRight,
+  Download,
+  File
+} from 'lucide-react';
 
-const FeatureShowcase = () => {
-  const containerRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [countA, setCountA] = useState(0);
-  const [countH, setCountH] = useState(0);
-  const [ringProgress, setRingProgress] = useState(0);
-  const [activeStep, setActiveStep] = useState(0);
+// Section 1 Data: Smart Quote Builder & Automated Invoicing
+const sectionOneData = [
+  { 
+    id: 'quote', 
+    title: 'Smart Quote Builder', 
+    desc: 'Construct detailed proposals with dynamic pricing, discounts, and real-time margin tracking.', 
+    Icon: FileText,
+    dashboard: {
+      subtitle: 'Editing #RFP-2026-8992',
+      gaugeValue: 42,
+      gaugeLabel: 'Score',
+      rows: [
+        { title: 'Enterprise License', subtitle: 'Qty: 50 × $120.00' },
+        { title: 'Implementation Services', subtitle: 'Qty: 1 × $5,000.00' },
+        { title: 'Priority Support', subtitle: '24/7 SLA Included' }
+      ]
+    }
+  },
+  { 
+    id: 'invoice', 
+    title: 'Automated Invoicing', 
+    desc: 'Convert winning quotes directly into professional invoices with zero manual data entry.', 
+    Icon: Layers,
+    dashboard: {
+      subtitle: 'Auto-Dispatched',
+      gaugeValue: 85,
+      gaugeLabel: 'Score',
+      rows: [
+        { title: 'Payment Terms', subtitle: 'Net-30' },
+        { title: 'Amount Due', subtitle: '$10,400.00' },
+        { title: 'Status', subtitle: 'Awaiting Payment' }
+      ]
+    }
+  }
+];
 
-  // Paragraph text for Tile C split into words for word-by-word fade animation
-  const quoteBuilderText =
-    'Smart Quote Builder turns line items, terms, and pricing into a polished quote you can send to a buyer in minutes.';
-  const quoteWords = quoteBuilderText.split(' ');
+// Section 2 Data: B2B Connection Hub & Secure Deal Rooms
+const sectionTwoData = [
+  { 
+    id: 'connect', 
+    title: 'B2B Connection Hub', 
+    desc: 'Discover and verify trusted vendors and buyers with AI-driven match scoring.', 
+    Icon: Users,
+    dashboard: {
+      subtitle: 'System Active',
+      gaugeValue: 98,
+      gaugeLabel: 'Score',
+      rows: [
+        { title: 'Apex Manufacturing', subtitle: 'Industrial Supplies' },
+        { title: 'Nexus Supply Co.', subtitle: 'Raw Materials' },
+        { title: 'Global Logistics', subtitle: 'Shipping Partners' }
+      ]
+    }
+  },
+  { 
+    id: 'secure', 
+    title: 'Secure Deal Rooms', 
+    desc: 'Negotiate and collaborate in dedicated, encrypted environments for every deal.', 
+    Icon: Lock,
+    dashboard: {
+      subtitle: 'Verified on Oct 4, 2026',
+      gaugeValue: 100,
+      gaugeLabel: 'Secure',
+      rows: [
+        { title: 'Master_Service_Agreement.pdf', subtitle: 'Signed via DocuSign' },
+        { title: 'Pricing_Tier_B.xlsx', subtitle: 'Confidential' },
+        { title: 'Compliance_Audit.pdf', subtitle: 'Approved' }
+      ]
+    }
+  }
+];
 
+// Reusable Independent Section Component
+const FeatureSection = ({
+  sectionId,
+  title,
+  subtitle,
+  items,
+  defaultActiveId
+}) => {
+  const [activeId, setActiveId] = useState(defaultActiveId);
+  const [gaugeProgress, setGaugeProgress] = useState(0);
+  const [countUpValue, setCountUpValue] = useState(0);
+  const tabRefs = useRef({});
+
+  const activeData = items.find((item) => item.id === activeId) || items[0];
+  const ActiveIcon = activeData.Icon;
+
+  // Replay ring gauge fill and count-up each time a card becomes active
   useEffect(() => {
-    // Check user preference for reduced motion
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     if (prefersReducedMotion) {
-      setIsVisible(true);
-      setCountA(128);
-      setCountH(10400);
-      setRingProgress(85);
-      setActiveStep(4);
+      setGaugeProgress(activeData.dashboard.gaugeValue);
+      setCountUpValue(activeData.dashboard.gaugeValue);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
+    setGaugeProgress(0);
+    setCountUpValue(0);
 
-          // 1. Count-up animations for Tile A (128) & H ($10,400.00) over 1.2s ease-out
-          const startTime = performance.now();
-          const duration = 1200;
+    const targetVal = activeData.dashboard.gaugeValue;
+    const duration = 1200;
+    const startTime = performance.now();
+    let animId;
 
-          const animateCounts = (now) => {
-            const elapsed = now - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            // Ease-out cubic
-            const easeOut = 1 - Math.pow(1 - progress, 3);
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease-out cubic
+      const ease = 1 - Math.pow(1 - progress, 3);
+      setCountUpValue(Math.floor(ease * targetVal));
+      setGaugeProgress(ease * targetVal);
 
-            setCountA(Math.floor(easeOut * 128));
-            setCountH(Math.floor(easeOut * 10400));
+      if (progress < 1) {
+        animId = requestAnimationFrame(step);
+      } else {
+        setCountUpValue(targetVal);
+        setGaugeProgress(targetVal);
+      }
+    };
 
-            if (progress < 1) {
-              requestAnimationFrame(animateCounts);
-            } else {
-              setCountA(128);
-              setCountH(10400);
-            }
-          };
-          requestAnimationFrame(animateCounts);
+    animId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(animId);
+  }, [activeId, activeData.dashboard.gaugeValue]);
 
-          // 2. Ring stroke animation for Tile G (0% to 85% over 1.6s)
-          const ringStartTime = performance.now();
-          const ringDuration = 1600;
-
-          const animateRing = (now) => {
-            const elapsed = now - ringStartTime;
-            const progress = Math.min(elapsed / ringDuration, 1);
-            const easeOut = 1 - Math.pow(1 - progress, 3);
-            setRingProgress(Math.floor(easeOut * 85));
-
-            if (progress < 1) {
-              requestAnimationFrame(animateRing);
-            } else {
-              setRingProgress(85);
-            }
-          };
-          requestAnimationFrame(animateRing);
-
-          // 3. Sequential pipeline circle fills for Tile D (~0.6s apart)
-          const t1 = setTimeout(() => setActiveStep(1), 500);
-          const t2 = setTimeout(() => setActiveStep(2), 1100);
-          const t3 = setTimeout(() => setActiveStep(3), 1700);
-          const t4 = setTimeout(() => setActiveStep(4), 2300);
-
-          return () => {
-            clearTimeout(t1);
-            clearTimeout(t2);
-            clearTimeout(t3);
-            clearTimeout(t4);
-          };
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
+  // Accessible keyboard navigation within tablist
+  const handleKeyDown = (e, index) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const nextIndex = (index + 1) % items.length;
+      const nextId = items[nextIndex].id;
+      setActiveId(nextId);
+      tabRefs.current[nextId]?.focus();
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prevIndex = (index - 1 + items.length) % items.length;
+      const prevId = items[prevIndex].id;
+      setActiveId(prevId);
+      tabRefs.current[prevId]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      const firstId = items[0].id;
+      setActiveId(firstId);
+      tabRefs.current[firstId]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      const lastId = items[items.length - 1].id;
+      setActiveId(lastId);
+      tabRefs.current[lastId]?.focus();
     }
-
-    return () => observer.disconnect();
-  }, []);
-
-  // Format currency for Tile H ($10,400.00)
-  const formattedAmount = `$${countH.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-
-  // SVG Ring Calculations for Tile G (radius = 38)
-  const circleRadius = 38;
-  const circumference = 2 * Math.PI * circleRadius;
-  const strokeOffset = circumference - (circumference * ringProgress) / 100;
+  };
 
   return (
-    <section className="bento-section w-full py-16 px-4 md:px-8 bg-black flex justify-center items-center font-bento">
-      <div
-        ref={containerRef}
-        className="bento-container w-full max-w-[1280px] mx-auto"
-      >
-        {/* 1px Outer Frame (#8c8c8c) with ~2.4% padding */}
-        <div className="bento-frame">
-          {/* CSS Grid with 4 columns (1fr 2fr 2fr 1fr), 3 equal rows, ~0.8% gap, aspect ratio ~1.92:1 */}
-          <div className="bento-grid">
-            {/* TILE A: Row 1, Col 1 */}
-            <div
-              className={`bento-tile tile-a ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 0 }}
-            >
-              <div className="tile-content center-content">
-                <span className="tile-a-number">{countA}</span>
-                <span className="tile-a-caption">Partners on network</span>
-              </div>
-            </div>
+    <div className="max-w-7xl mx-auto w-full" id={sectionId}>
+      {/* Section Header */}
+      <div className="text-center mb-16">
+        <h2 className="text-3xl md:text-5xl font-bold text-white mb-4 tracking-tight">
+          {title}
+        </h2>
+        <p className="text-lg text-slate-400 max-w-2xl mx-auto px-4">
+          {subtitle}
+        </p>
+      </div>
 
-            {/* TILE B: Row 1, Col 2 */}
-            <div
-              className={`bento-tile tile-b ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 1 }}
-            >
-              <div className="tile-content tile-b-content">
-                <h3 className="tile-b-heading">
-                  B2B Connection
-                  <br />
-                  Hub
-                </h3>
-                <div className="tile-b-partners">
-                  <span>Northwind Supply</span>
-                  <span className="partner-dot">•</span>
-                  <span>Apex Logistics</span>
-                  <span className="partner-dot">•</span>
-                  <span>Brightline Foods</span>
-                </div>
-              </div>
-            </div>
+      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+        {/* Left Column: Feature Tabs */}
+        <div
+          role="tablist"
+          aria-orientation="vertical"
+          className="w-full lg:w-[40%] flex flex-col gap-3 relative group"
+        >
+          {items.map((tab, idx) => {
+            const isActive = activeId === tab.id;
+            const TabIcon = tab.Icon;
 
-            {/* TILE C: Row 1, Col 3 */}
-            <div
-              className={`bento-tile tile-c ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 2 }}
-            >
-              <div className="tile-content tile-c-content">
-                <p className="tile-c-paragraph">
-                  {quoteWords.map((word, idx) => (
-                    <span
-                      key={idx}
-                      className="c-word"
-                      style={{
-                        animationDelay: isVisible ? `${300 + idx * 35}ms` : '0ms',
-                        opacity: isVisible ? undefined : 0,
-                      }}
-                    >
-                      {word}{' '}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            </div>
-
-            {/* TILE D: Rows 1-2, Col 4 (Tall) */}
-            <div
-              className={`bento-tile tile-d ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 3 }}
-            >
-              <div className="tile-content tile-d-content">
-                <div className="tile-header-label">Workflow pipeline</div>
-                <div className="pipeline-steps">
-                  {/* Step 1 */}
-                  <div className="pipeline-step">
-                    <div className="step-info">
-                      <span className="step-title">Connected</span>
-                      <span className="step-sub">Northwind Supply</span>
-                      <span className="step-meta">Match 92% • Verified</span>
-                    </div>
-                    <div className={`step-check-circle ${activeStep >= 1 ? 'checked' : ''}`}>
-                      <svg
-                        className="check-svg"
-                        viewBox="0 0 24 24"
-                        aria-label="Connected step complete"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Step 2 */}
-                  <div className="pipeline-step">
-                    <div className="step-info">
-                      <span className="step-title">Quoted</span>
-                      <span className="step-sub">Q-2041 • $10,400</span>
-                      <span className="step-meta">Sent to buyer</span>
-                    </div>
-                    <div className={`step-check-circle ${activeStep >= 2 ? 'checked' : ''}`}>
-                      <svg
-                        className="check-svg"
-                        viewBox="0 0 24 24"
-                        aria-label="Quoted step complete"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Step 3 */}
-                  <div className="pipeline-step">
-                    <div className="step-info">
-                      <span className="step-title">Signed</span>
-                      <span className="step-sub">Deal room</span>
-                      <span className="step-meta">NDA and terms approved</span>
-                    </div>
-                    <div className={`step-check-circle ${activeStep >= 3 ? 'checked' : ''}`}>
-                      <svg
-                        className="check-svg"
-                        viewBox="0 0 24 24"
-                        aria-label="Signed step complete"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Step 4 */}
-                  <div className="pipeline-step">
-                    <div className="step-info">
-                      <span className="step-title">Invoiced</span>
-                      <span className="step-sub">INV-2041 • Net-30</span>
-                      <span className="step-meta">Awaiting payment</span>
-                    </div>
-                    <div
-                      className={`step-check-circle last-step ${
-                        activeStep >= 4 ? 'checked pulse-ring' : ''
-                      }`}
-                    >
-                      <svg
-                        className="check-svg"
-                        viewBox="0 0 24 24"
-                        aria-label="Invoiced step complete"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* TILE E: Row 2, Col 1 */}
-            <div
-              className={`bento-tile tile-e ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 4 }}
-            >
-              <div className="tile-content tile-split-content">
-                <span className="tile-title-top">Payment terms</span>
-                <span className="tile-center-bold">Net-30</span>
-                <span className="tile-spacer" aria-hidden="true" />
-              </div>
-            </div>
-
-            {/* TILE F: Rows 2-3, Col 2 (Big) */}
-            <div
-              className={`bento-tile tile-f ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 5 }}
-            >
-              <div className="tile-content tile-f-content">
-                <span className="tile-title-top">Secure Deal Rooms</span>
-
-                {/* Center Lock with Two Staggered Ripple Rings on Loop */}
-                <div className="lock-ripple-container">
-                  <div className="ripple-ring ring-1" aria-hidden="true" />
-                  <div className="ripple-ring ring-2" aria-hidden="true" />
-                  <div className="lock-icon-wrapper">
-                    <Lock className="lock-svg" aria-label="Secure Deal Room Lock" />
-                  </div>
-                </div>
-
-                {/* 3 Pill Chips at Bottom */}
-                <div className="pill-chips-row">
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => (tabRefs.current[tab.id] = el)}
+                role="tab"
+                id={`tab-${sectionId}-${tab.id}`}
+                aria-controls={`panel-${sectionId}-${tab.id}`}
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                data-panel={tab.id}
+                onClick={() => setActiveId(tab.id)}
+                onKeyDown={(e) => handleKeyDown(e, idx)}
+                className={`w-full text-left p-6 rounded-2xl relative transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 group-hover:opacity-80 hover:!opacity-100 ${
+                  isActive
+                    ? 'border-l-[3px] border-cyan-400 bg-gradient-to-r from-cyan-500/10 via-cyan-500/[0.04] to-transparent shadow-lg'
+                    : 'bg-transparent hover:bg-slate-800/40'
+                }`}
+              >
+                <div className="flex items-center gap-4 mb-2">
                   <div
-                    className={`pill-chip ${isVisible ? 'chip-visible' : ''}`}
-                    style={{ '--chip-delay': '300ms' }}
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-300 ${
+                      isActive
+                        ? 'bg-cyan-950/70 text-cyan-400 border border-cyan-500/30 shadow-[0_0_12px_rgba(34,211,238,0.2)]'
+                        : 'bg-slate-900/50 text-slate-400 border border-white/5'
+                    }`}
                   >
-                    <span className="chip-dot" />
-                    <span>NDA signed</span>
+                    <TabIcon size={20} />
                   </div>
-                  <div
-                    className={`pill-chip ${isVisible ? 'chip-visible' : ''}`}
-                    style={{ '--chip-delay': '550ms' }}
+                  <h3
+                    className={`text-xl font-semibold transition-colors duration-300 ${
+                      isActive ? 'text-white' : 'text-slate-300'
+                    }`}
                   >
-                    <span className="chip-dot" />
-                    <span>Terms agreed</span>
+                    {tab.title}
+                  </h3>
+                </div>
+
+                {/* Description - expands on active, collapses on inactive */}
+                <div
+                  className={`overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                    isActive ? 'max-h-40 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0 pointer-events-none'
+                  }`}
+                >
+                  <p className="text-slate-400 ml-14 text-sm md:text-base leading-relaxed">
+                    {tab.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right Column: Visual Mockup Panel */}
+        <div className="w-full lg:w-[60%] relative" aria-live="polite">
+          <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 to-emerald-500/10 blur-3xl rounded-full" />
+          <div className="spacious-wrapper">
+            <div
+              key={activeData.id}
+              role="tabpanel"
+              id={`panel-${sectionId}-${activeData.id}`}
+              aria-labelledby={`tab-${sectionId}-${activeData.id}`}
+              tabIndex={0}
+              data-panel={activeData.id}
+              className="spacious-card relative overflow-hidden min-h-[400px] outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 feature-panel-anim"
+            >
+              {/* Mockup Header */}
+              <div className="flex justify-between items-center mb-8 pb-6 border-b border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center relative bg-emerald-900/30 text-emerald-400 border border-emerald-500/20">
+                    <ActiveIcon size={20} />
                   </div>
-                  <div
-                    className={`pill-chip ${isVisible ? 'chip-visible' : ''}`}
-                    style={{ '--chip-delay': '800ms' }}
-                  >
-                    <span className="chip-dot" />
-                    <span>Quote approved</span>
+                  <div>
+                    <h4 className="font-semibold text-white">{activeData.title}</h4>
+                    <p className="text-xs text-cyan-100">{activeData.dashboard.subtitle}</p>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* TILE G: Row 2, Col 3 */}
-            <div
-              className={`bento-tile tile-g ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 6 }}
-            >
-              <div className="tile-content tile-split-content">
-                <span className="tile-title-top">Invoice score</span>
-                <div className="gauge-wrapper">
-                  <svg
-                    className="gauge-svg"
-                    viewBox="0 0 100 100"
-                    aria-label="Invoice Score 85 percent"
-                  >
-                    <circle
-                      className="gauge-track"
-                      cx="50"
-                      cy="50"
-                      r={circleRadius}
-                    />
-                    <circle
-                      className="gauge-indicator"
-                      cx="50"
-                      cy="50"
-                      r={circleRadius}
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeOffset}
-                    />
-                  </svg>
-                  <div className="gauge-text">{ringProgress}%</div>
-                </div>
-                <span className="tile-spacer" aria-hidden="true" />
-              </div>
-            </div>
-
-            {/* TILE H: Row 3, Col 1 */}
-            <div
-              className={`bento-tile tile-h ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 7 }}
-            >
-              <div className="tile-content tile-split-content">
-                <span className="tile-title-top">Amount due</span>
-                <span className="tile-center-bold currency-text">{formattedAmount}</span>
-                <span className="tile-spacer" aria-hidden="true" />
-              </div>
-            </div>
-
-            {/* TILE I: Row 3, Col 3 */}
-            <div
-              className={`bento-tile tile-i ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 8 }}
-            >
-              <div className="tile-content tile-i-content">
-                <span className="tile-title-top">Zero manual data entry</span>
-                <h4 className="tile-i-main">Automated Invoicing</h4>
-                <div className="tile-i-status">
-                  <span className="status-dot-pulse" aria-hidden="true" />
-                  <span className="status-text">Awaiting payment</span>
-                </div>
-              </div>
-            </div>
-
-            {/* TILE J: Row 3, Col 4 */}
-            <div
-              className={`bento-tile tile-j ${isVisible ? 'tile-visible' : ''}`}
-              style={{ '--tile-index': 9 }}
-            >
-              <div className="tile-content center-content">
                 <button
                   type="button"
-                  className="preview-workflow-btn"
-                  aria-label="Preview the workflow"
+                  className="bg-black/40 text-cyan-100 px-4 py-2 rounded-lg text-sm font-medium border border-cyan-500/10 hover:bg-black/60 transition-colors cursor-pointer"
                 >
-                  <ArrowUpRight className="arrow-icon" aria-hidden="true" />
+                  Preview
                 </button>
+              </div>
+
+              {/* Mockup Body: 2 Columns */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Gauge Tile */}
+                <div className="md:col-span-1 flex flex-col items-center justify-center bg-black/40 rounded-xl p-6 border border-slate-700/30 relative overflow-hidden">
+                  <div className="relative w-32 h-32 flex items-center justify-center">
+                    <svg
+                      className="w-full h-full transform -rotate-90"
+                      viewBox="0 0 100 100"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        className="text-slate-800"
+                        strokeWidth="8"
+                        stroke="currentColor"
+                        fill="transparent"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        className="text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.35)]"
+                        strokeWidth="8"
+                        stroke="currentColor"
+                        fill="transparent"
+                        strokeDasharray={251.2}
+                        strokeDashoffset={251.2 - (251.2 * gaugeProgress) / 100}
+                        strokeLinecap="round"
+                        style={{
+                          transition: 'stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1)'
+                        }}
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-2xl font-bold text-white tracking-tight">
+                        {countUpValue}%
+                      </span>
+                      <span className="text-[10px] text-cyan-100 uppercase tracking-wider mt-1 font-semibold">
+                        {activeData.dashboard.gaugeLabel || (activeData.id === 'secure' ? 'Secure' : 'Score')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dashboard Rows */}
+                <div className="md:col-span-2 flex flex-col gap-3">
+                  {activeData.dashboard.rows.map((row, i) => (
+                    <div
+                      key={`${activeData.id}-${i}`}
+                      className="group bg-slate-900/60 rounded-xl p-4 border border-slate-700/30 flex justify-between items-center hover:bg-black/40 cursor-pointer transition-colors feature-row-stagger"
+                      style={{
+                        animationDelay: `${i * 90}ms`
+                      }}
+                    >
+                      <div className="flex items-center gap-3 min-w-0 pr-2">
+                        {activeData.id === 'secure' && i === 0 && (
+                          <File size={16} className="text-cyan-100 shrink-0" />
+                        )}
+                        {activeData.id === 'secure' && i > 0 && (
+                          <Lock size={16} className="text-cyan-100 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-medium text-white truncate">{row.title}</p>
+                          <p className="text-xs text-cyan-100 mt-1 truncate">{row.subtitle}</p>
+                        </div>
+                      </div>
+
+                      {activeData.id === 'connect' ? (
+                        <button
+                          type="button"
+                          className="border border-slate-700 hover:border-cyan-500/50 hover:text-cyan-400 text-slate-300 px-3 py-1.5 rounded-lg text-[10px] uppercase font-bold tracking-wide transition-colors shrink-0"
+                        >
+                          Connect
+                        </button>
+                      ) : activeData.id === 'secure' ? (
+                        <Download
+                          size={16}
+                          className="text-slate-500 hover:text-cyan-400 cursor-pointer shrink-0"
+                        />
+                      ) : (
+                        <ChevronRight
+                          size={16}
+                          className="text-slate-600 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all duration-200 shrink-0"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-
-          {/* Small Footer Row */}
-          <footer className="bento-footer">
-            <span className="footer-left">Quote to cash</span>
-            <span className="footer-right">4 modules</span>
-          </footer>
         </div>
       </div>
+    </div>
+  );
+};
 
-      {/* Scoped CSS with container units (cqw), typography clamp, and theme tokens */}
+// Main Export Rendering Both Sections
+const FeatureShowcase = () => {
+  return (
+    <section className="py-20 px-6 relative space-y-28 font-sans">
+      {/* CSS Animations for Panel Transition & Staggered Rows */}
       <style dangerouslySetInnerHTML={{ __html: `
-        /* Theme Tokens */
-        :root {
-          --bento-bg: #000000;
-          --bento-frame: #8c8c8c;
-          --bento-tile: #1d1d1d;
-          --bento-tile-hover: #262626;
-          --bento-text: #ffffff;
-          --bento-muted: #9a9a9a;
-          --bento-hairline: #3a3a3a;
-          --bento-accent-green: #34d399;
+        .feature-panel-anim {
+          animation: panelSlideUp 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Light Mode Theme Variant */
-        .light,
-        [data-theme='light'],
-        body.light {
-          --bento-bg: #ffffff;
-          --bento-frame: #b5b5b5;
-          --bento-tile: #efefef;
-          --bento-tile-hover: #e2e2e2;
-          --bento-text: #111827;
-          --bento-muted: #6b7280;
-          --bento-hairline: #d1d5db;
-          --bento-accent-green: #10b981;
-        }
-
-        .font-bento {
-          font-family: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif;
-          color: var(--bento-text);
-        }
-
-        .bento-section {
-          background-color: var(--bento-bg);
-          transition: background-color 0.3s ease;
-        }
-
-        /* Inline Size Container Query Root */
-        .bento-container {
-          container-type: inline-size;
-          container-name: bento;
-        }
-
-        /* 1px Outer Frame with ~2.4% Padding */
-        .bento-frame {
-          border: 1px solid var(--bento-frame);
-          padding: 2.4cqw;
-          display: flex;
-          flex-direction: column;
-          gap: 1.6cqw;
-          width: 100%;
-          box-sizing: border-box;
-          background: transparent;
-        }
-
-        /* Desktop Grid: 4 cols (1fr 2fr 2fr 1fr), 3 equal rows, ~0.8% gap, aspect ratio ~1.92:1 */
-        .bento-grid {
-          display: grid;
-          grid-template-columns: 1fr 2fr 2fr 1fr;
-          grid-template-rows: repeat(3, 1fr);
-          gap: 0.8cqw;
-          aspect-ratio: 1.92 / 1;
-          width: 100%;
-        }
-
-        /* Tiles: Corner radius ~1% of frame width, no borders/shadows/gradients */
-        .bento-tile {
-          background-color: var(--bento-tile);
-          border-radius: max(6px, 1cqw);
-          border: none;
-          box-shadow: none;
-          transition: background-color 0.25s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
-          overflow: hidden;
-          position: relative;
-          opacity: 0;
-          transform: translateY(16px);
-        }
-
-        .bento-tile:hover {
-          background-color: var(--bento-tile-hover);
-        }
-
-        /* Staggered Scroll-Triggered Entrance (~80ms apart) */
-        .bento-tile.tile-visible {
-          opacity: 1;
-          transform: translateY(0);
-          transition-delay: calc(var(--tile-index, 0) * 80ms);
-        }
-
-        /* Grid Area Mapping */
-        .tile-a { grid-column: 1 / 2; grid-row: 1 / 2; }
-        .tile-b { grid-column: 2 / 3; grid-row: 1 / 2; }
-        .tile-c { grid-column: 3 / 4; grid-row: 1 / 2; }
-        .tile-d { grid-column: 4 / 5; grid-row: 1 / 3; }
-        .tile-e { grid-column: 1 / 2; grid-row: 2 / 3; }
-        .tile-f { grid-column: 2 / 3; grid-row: 2 / 4; }
-        .tile-g { grid-column: 3 / 4; grid-row: 2 / 3; }
-        .tile-h { grid-column: 1 / 2; grid-row: 3 / 4; }
-        .tile-i { grid-column: 3 / 4; grid-row: 3 / 4; }
-        .tile-j { grid-column: 4 / 5; grid-row: 3 / 4; }
-
-        /* Tile Internal Layout */
-        .tile-content {
-          width: 100%;
-          height: 100%;
-          padding: 1.4cqw;
-          box-sizing: border-box;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .center-content {
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-        }
-
-        .tile-split-content {
-          justify-content: space-between;
-          align-items: center;
-          text-align: center;
-        }
-
-        .tile-title-top {
-          font-size: clamp(11px, 0.95cqw, 14px);
-          font-weight: 400;
-          color: var(--bento-muted);
-          line-height: 1.2;
-        }
-
-        .tile-center-bold {
-          font-size: clamp(20px, 2.4cqw, 34px);
-          font-weight: 700;
-          color: var(--bento-text);
-          letter-spacing: -0.02em;
-          line-height: 1.1;
-        }
-
-        .tile-spacer {
-          height: clamp(11px, 0.95cqw, 14px);
-          visibility: hidden;
-        }
-
-        /* Tile A Content */
-        .tile-a-number {
-          font-size: clamp(28px, 3.4cqw, 48px);
-          font-weight: 700;
-          color: var(--bento-text);
-          line-height: 1;
-          letter-spacing: -0.03em;
-        }
-        .tile-a-caption {
-          font-size: clamp(11px, 0.95cqw, 14px);
-          color: var(--bento-muted);
-          margin-top: 0.6cqw;
-          font-weight: 400;
-          line-height: 1.2;
-        }
-
-        /* Tile B Content */
-        .tile-b-content {
-          justify-content: space-between;
-          align-items: flex-start;
-          text-align: left;
-        }
-        .tile-b-heading {
-          font-size: clamp(20px, 2.5cqw, 36px);
-          font-weight: 700;
-          line-height: 1.1;
-          letter-spacing: -0.02em;
-          color: var(--bento-text);
-          margin: 0;
-        }
-        .tile-b-partners {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 0.4cqw;
-          font-size: clamp(11px, 0.9cqw, 13px);
-          color: var(--bento-muted);
-          font-weight: 400;
-        }
-        .partner-dot {
-          color: var(--bento-hairline);
-        }
-
-        /* Tile C Content (Word-by-word fade) */
-        .tile-c-content {
-          justify-content: center;
-          align-items: flex-start;
-          text-align: left;
-        }
-        .tile-c-paragraph {
-          font-size: clamp(13px, 1.4cqw, 20px);
-          line-height: 1.45;
-          font-weight: 400;
-          color: var(--bento-text);
-          margin: 0;
-          letter-spacing: -0.01em;
-        }
-        .c-word {
-          display: inline-block;
-          opacity: 0;
-          animation: wordFade 0.45s ease forwards;
-        }
-        @keyframes wordFade {
-          from { opacity: 0; transform: translateY(4px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Tile D (Tall Pipeline) */
-        .tile-d-content {
-          justify-content: space-between;
-        }
-        .tile-header-label {
-          font-size: clamp(11px, 0.85cqw, 12px);
-          color: var(--bento-muted);
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          font-weight: 500;
-          margin-bottom: 0.5cqw;
-        }
-        .pipeline-steps {
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          height: 100%;
-          gap: 0.8cqw;
-        }
-        .pipeline-step {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding-bottom: 0.6cqw;
-          border-bottom: 1px solid var(--bento-hairline);
-        }
-        .pipeline-step:last-child {
-          border-bottom: none;
-          padding-bottom: 0;
-        }
-        .step-info {
-          display: flex;
-          flex-direction: column;
-          text-align: left;
-          gap: 2px;
-        }
-        .step-title {
-          font-size: clamp(11px, 0.95cqw, 14px);
-          font-weight: 600;
-          color: var(--bento-text);
-          line-height: 1.2;
-        }
-        .step-sub {
-          font-size: clamp(11px, 0.85cqw, 12px);
-          color: var(--bento-text);
-          opacity: 0.85;
-          line-height: 1.2;
-        }
-        .step-meta {
-          font-size: clamp(11px, 0.8cqw, 12px);
-          color: var(--bento-muted);
-          line-height: 1.2;
-        }
-        .step-check-circle {
-          width: clamp(20px, 1.8cqw, 28px);
-          height: clamp(20px, 1.8cqw, 28px);
-          border-radius: 50%;
-          background: transparent;
-          border: 1.5px solid var(--bento-hairline);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-          position: relative;
-        }
-        .step-check-circle.checked {
-          background-color: #ffffff;
-          border-color: #ffffff;
-        }
-        .check-svg {
-          width: 60%;
-          height: 60%;
-          fill: none;
-          stroke: #000000;
-          stroke-width: 3;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-          stroke-dasharray: 24;
-          stroke-dashoffset: 24;
-          transition: stroke-dashoffset 0.35s ease 0.1s;
-        }
-        .step-check-circle.checked .check-svg {
-          stroke-dashoffset: 0;
-        }
-        .step-check-circle.last-step.pulse-ring::after {
-          content: '';
-          position: absolute;
-          inset: -4px;
-          border-radius: 50%;
-          border: 2px solid var(--bento-accent-green);
-          animation: greenPulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-        }
-        @keyframes greenPulse {
-          0% { transform: scale(0.9); opacity: 0.9; }
-          70% { transform: scale(1.4); opacity: 0; }
-          100% { transform: scale(1.4); opacity: 0; }
-        }
-
-        /* Tile F (Big with Lock & Ripple Rings) */
-        .tile-f-content {
-          justify-content: space-between;
-          align-items: center;
-          text-align: center;
-        }
-        .lock-ripple-container {
-          position: relative;
-          width: clamp(70px, 7.5cqw, 120px);
-          height: clamp(70px, 7.5cqw, 120px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: auto;
-        }
-        .lock-icon-wrapper {
-          position: relative;
-          z-index: 2;
-          width: clamp(38px, 4.2cqw, 64px);
-          height: clamp(38px, 4.2cqw, 64px);
-          border-radius: 50%;
-          background-color: var(--bento-hairline);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--bento-text);
-        }
-        .lock-svg {
-          width: 50%;
-          height: 50%;
-          stroke-width: 2.2;
-        }
-        .ripple-ring {
-          position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          border: 1px solid var(--bento-accent-green);
-          pointer-events: none;
-          opacity: 0;
-          animation: rippleExpand 3s cubic-bezier(0.1, 0.4, 0.2, 1) infinite;
-        }
-        .ring-2 {
-          animation-delay: 1.5s;
-        }
-        @keyframes rippleExpand {
-          0% {
-            transform: scale(0.5);
-            opacity: 0.8;
-          }
-          60% {
-            opacity: 0.35;
-          }
-          100% {
-            transform: scale(2.1);
+        @keyframes panelSlideUp {
+          from {
             opacity: 0;
+            transform: translateY(12px);
           }
-        }
-        .pill-chips-row {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          gap: 0.6cqw;
-          width: 100%;
-        }
-        .pill-chip {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4cqw;
-          padding: 0.35cqw 0.75cqw;
-          background-color: rgba(255, 255, 255, 0.05);
-          border-radius: 9999px;
-          font-size: clamp(11px, 0.85cqw, 12px);
-          color: var(--bento-text);
-          font-weight: 500;
-          opacity: 0;
-          transform: translateY(6px);
-          transition: opacity 0.4s ease, transform 0.4s ease;
-        }
-        .pill-chip.chip-visible {
-          opacity: 1;
-          transform: translateY(0);
-          transition-delay: var(--chip-delay, 0ms);
-        }
-        .chip-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background-color: var(--bento-accent-green);
-          flex-shrink: 0;
-        }
-
-        /* Tile G (Thin Ring Gauge) */
-        .gauge-wrapper {
-          position: relative;
-          width: clamp(70px, 7.5cqw, 110px);
-          height: clamp(70px, 7.5cqw, 110px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .gauge-svg {
-          width: 100%;
-          height: 100%;
-          transform: rotate(-90deg);
-        }
-        .gauge-track {
-          fill: none;
-          stroke: var(--bento-hairline);
-          stroke-width: 4;
-        }
-        .gauge-indicator {
-          fill: none;
-          stroke: var(--bento-accent-green);
-          stroke-width: 4;
-          stroke-linecap: round;
-          transition: stroke-dashoffset 1.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .gauge-text {
-          position: absolute;
-          font-size: clamp(18px, 2.2cqw, 30px);
-          font-weight: 700;
-          color: var(--bento-text);
-          letter-spacing: -0.02em;
-        }
-
-        /* Tile H (Currency count-up) */
-        .currency-text {
-          font-variant-numeric: tabular-nums;
-        }
-
-        /* Tile I (Automated Invoicing) */
-        .tile-i-content {
-          justify-content: space-between;
-          align-items: center;
-          text-align: center;
-        }
-        .tile-i-main {
-          font-size: clamp(16px, 1.85cqw, 26px);
-          font-weight: 700;
-          letter-spacing: -0.02em;
-          color: var(--bento-text);
-          margin: 0;
-        }
-        .tile-i-status {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5cqw;
-          font-size: clamp(11px, 0.9cqw, 13px);
-          color: var(--bento-muted);
-        }
-        .status-dot-pulse {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background-color: var(--bento-accent-green);
-          animation: dotBlink 1.8s ease-in-out infinite;
-        }
-        @keyframes dotBlink {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.4; transform: scale(0.85); }
-        }
-
-        /* Tile J (Interactive Preview Button) */
-        .preview-workflow-btn {
-          width: clamp(48px, 4.8cqw, 72px);
-          height: clamp(48px, 4.8cqw, 72px);
-          border-radius: 50%;
-          border: 1.5px solid var(--bento-text);
-          background: transparent;
-          color: var(--bento-text);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-          outline: none;
-        }
-        .preview-workflow-btn:focus-visible {
-          box-shadow: 0 0 0 3px var(--bento-accent-green);
-        }
-        .preview-workflow-btn:hover {
-          background-color: #ffffff;
-          border-color: #ffffff;
-          color: #000000;
-        }
-        .preview-workflow-btn .arrow-icon {
-          width: 48%;
-          height: 48%;
-          transition: transform 0.3s ease;
-        }
-        .preview-workflow-btn:hover .arrow-icon {
-          transform: rotate(-45deg);
-        }
-
-        /* Bento Frame Footer */
-        .bento-footer {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: clamp(11px, 0.85cqw, 13px);
-          color: var(--bento-muted);
-          font-weight: 400;
-          letter-spacing: 0.02em;
-          padding-top: 0.4cqw;
-        }
-
-        /* RESPONSIVE SPECIFICATION: Under 760px */
-        @container bento (max-width: 760px) {
-          .bento-grid {
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: auto;
-            aspect-ratio: auto;
-            gap: 1.5cqw;
-          }
-
-          /* Spans: B, C, D, F, G and I span 2 columns; D and F also span 2 rows */
-          .tile-a { grid-column: 1 / 2; grid-row: auto; min-height: 120px; }
-          .tile-e { grid-column: 2 / 3; grid-row: auto; min-height: 120px; }
-          .tile-b { grid-column: 1 / 3; grid-row: auto; min-height: 140px; }
-          .tile-c { grid-column: 1 / 3; grid-row: auto; min-height: 130px; }
-          .tile-d { grid-column: 1 / 3; grid-row: span 2; min-height: 280px; }
-          .tile-f { grid-column: 1 / 3; grid-row: span 2; min-height: 260px; }
-          .tile-g { grid-column: 1 / 3; grid-row: auto; min-height: 150px; }
-          .tile-h { grid-column: 1 / 2; grid-row: auto; min-height: 120px; }
-          .tile-j { grid-column: 2 / 3; grid-row: auto; min-height: 120px; }
-          .tile-i { grid-column: 1 / 3; grid-row: auto; min-height: 140px; }
-
-          .tile-content {
-            padding: 4cqw;
-          }
-          .bento-frame {
-            padding: 4cqw;
-            gap: 3cqw;
+          to {
+            opacity: 1;
+            transform: translateY(0);
           }
         }
 
-        /* Fallback for Media Query < 760px */
-        @media (max-width: 760px) {
-          .bento-grid {
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: auto;
-            aspect-ratio: auto;
-            gap: 10px;
-          }
-          .tile-a { grid-column: 1 / 2; min-height: 120px; }
-          .tile-e { grid-column: 2 / 3; min-height: 120px; }
-          .tile-b { grid-column: 1 / 3; min-height: 140px; }
-          .tile-c { grid-column: 1 / 3; min-height: 130px; }
-          .tile-d { grid-column: 1 / 3; grid-row: span 2; min-height: 280px; }
-          .tile-f { grid-column: 1 / 3; grid-row: span 2; min-height: 260px; }
-          .tile-g { grid-column: 1 / 3; min-height: 150px; }
-          .tile-h { grid-column: 1 / 2; min-height: 120px; }
-          .tile-j { grid-column: 2 / 3; min-height: 120px; }
-          .tile-i { grid-column: 1 / 3; min-height: 140px; }
+        .feature-row-stagger {
+          animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
 
-          .tile-content {
-            padding: 16px;
+        @keyframes slideIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
           }
-          .bento-frame {
-            padding: 16px;
-            gap: 12px;
+          to {
+            opacity: 1;
+            transform: translateY(0);
           }
         }
 
-        /* Prefers-reduced-motion: Instant Final State */
         @media (prefers-reduced-motion: reduce) {
-          .bento-tile {
-            opacity: 1 !important;
+          .feature-panel-anim,
+          .feature-row-stagger {
+            animation: none !important;
             transform: none !important;
-            transition: none !important;
-          }
-          .c-word {
             opacity: 1 !important;
-            transform: none !important;
-            animation: none !important;
-          }
-          .ripple-ring {
-            animation: none !important;
-            display: none !important;
-          }
-          .step-check-circle.last-step.pulse-ring::after {
-            animation: none !important;
-            display: none !important;
-          }
-          .status-dot-pulse {
-            animation: none !important;
-          }
-          .pill-chip {
-            opacity: 1 !important;
-            transform: none !important;
-            transition: none !important;
-          }
-          .gauge-indicator {
-            transition: none !important;
-          }
-          .check-svg {
-            stroke-dashoffset: 0 !important;
-            transition: none !important;
           }
         }
       ` }} />
+
+      {/* Section 1 (Trimmed Original): Smart Quote Builder & Automated Invoicing */}
+      <FeatureSection
+        sectionId="section-1"
+        title="The right tools for expert B2B commerce"
+        subtitle="Everything you need to quote accurately, close deals faster, and automate your revenue pipeline."
+        items={sectionOneData}
+        defaultActiveId="quote"
+      />
+
+      {/* Subtle Luminous Divider Line Between Sections */}
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="h-px bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />
+      </div>
+
+      {/* Section 2 (New Section Directly Below): B2B Connection Hub & Secure Deal Rooms */}
+      <FeatureSection
+        sectionId="section-2"
+        title="Verified Connections & Secure Deal Rooms"
+        subtitle="Discover trusted business partners with AI matching and collaborate inside dedicated, encrypted environments."
+        items={sectionTwoData}
+        defaultActiveId="connect"
+      />
     </section>
   );
 };
