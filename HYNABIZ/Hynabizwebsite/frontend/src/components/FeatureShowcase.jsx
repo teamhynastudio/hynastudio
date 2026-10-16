@@ -5,13 +5,11 @@ import {
   Lock,
   Layers,
   ChevronRight,
-  Plus,
-  CheckCircle,
   Download,
   File
 } from 'lucide-react';
 
-const featuresData = [
+const sectionOneFeatures = [
   { 
     id: 'connect', 
     title: 'B2B Connection Hub', 
@@ -41,7 +39,10 @@ const featuresData = [
         { title: 'Priority Support', subtitle: '24/7 SLA Included' }
       ]
     }
-  },
+  }
+];
+
+const sectionTwoFeatures = [
   { 
     id: 'secure', 
     title: 'Secure Deal Rooms', 
@@ -74,8 +75,8 @@ const featuresData = [
   }
 ];
 
-const FeatureShowcase = () => {
-  const [activeIndex, setActiveIndex] = useState(1); // Default: Smart Quote Builder
+const FeatureSplitSection = ({ tag, title, subtitle, features, defaultIndex = 0 }) => {
+  const [activeIndex, setActiveIndex] = useState(defaultIndex);
   const [isFlying, setIsFlying] = useState(false);
   const [landed, setLanded] = useState(true);
   const [dashboardFadingOut, setDashboardFadingOut] = useState(false);
@@ -103,19 +104,15 @@ const FeatureShowcase = () => {
     };
     updatePill();
     window.addEventListener('resize', updatePill);
-    // slight delay to handle CSS layout thrashing after max-height transition starts
-    setTimeout(updatePill, 50); 
-    return () => window.removeEventListener('resize', updatePill);
+    const timer = setTimeout(updatePill, 60); 
+    return () => {
+      window.removeEventListener('resize', updatePill);
+      clearTimeout(timer);
+    };
   }, [activeIndex]);
-
-  // Initial dashboard animation
-  useEffect(() => {
-    animateDashboardIn(featuresData[1].dashboard.gaugeValue);
-  }, []);
 
   const animateDashboardIn = (targetValue) => {
     setGaugeProgress(targetValue);
-    let start = 0;
     const duration = 1000;
     let startTime = null;
     
@@ -134,13 +131,18 @@ const FeatureShowcase = () => {
     requestAnimationFrame(step);
   };
 
+  // Initial dashboard animation
+  useEffect(() => {
+    animateDashboardIn(features[defaultIndex].dashboard.gaugeValue);
+  }, []);
+
   const handleTabClick = (index) => {
     if (isFlying || index === activeIndex) return;
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setActiveIndex(index);
       setLanded(true);
-      animateDashboardIn(featuresData[index].dashboard.gaugeValue);
+      animateDashboardIn(features[index].dashboard.gaugeValue);
       return;
     }
 
@@ -171,7 +173,7 @@ const FeatureShowcase = () => {
       width: `${originRect.width}px`,
       height: `${originRect.height}px`,
       zIndex: 9999,
-      color: '#22d3ee', // text-cyan-400
+      color: '#22d3ee',
       pointerEvents: 'none',
       margin: 0
     });
@@ -191,7 +193,6 @@ const FeatureShowcase = () => {
 
     const p0 = { x: originRect.left, y: originRect.top };
     const p2 = { x: destRect.left, y: destRect.top };
-    // Quadratic control point for a nice arc
     const p1 = { 
       x: (p0.x + p2.x) / 2, 
       y: Math.min(p0.y, p2.y) - 150 
@@ -202,7 +203,6 @@ const FeatureShowcase = () => {
       const elapsed = time - startTime;
       const progress = Math.min(elapsed / duration, 1);
 
-      // Custom ease
       const easeProgress = progress < 0.5 
         ? 4 * progress * progress * progress 
         : 1 - Math.pow(-2 * progress + 2, 3) / 2;
@@ -220,11 +220,11 @@ const FeatureShowcase = () => {
         const dot = document.createElement('div');
         Object.assign(dot.style, {
           position: 'absolute',
-          left: `${x + originRect.width/2 - 4}px`,
-          top: `${y + originRect.height/2 - 4}px`,
+          left: `${x + originRect.width / 2 - 4}px`,
+          top: `${y + originRect.height / 2 - 4}px`,
           width: '8px',
           height: '8px',
-          backgroundColor: '#34d399', // emerald-400
+          backgroundColor: '#34d399',
           borderRadius: '50%',
           opacity: '0.8',
           filter: 'blur(2px)'
@@ -251,67 +251,72 @@ const FeatureShowcase = () => {
         setGaugeProgress(0);
         setCountUpValue(0);
         setTimeout(() => {
-          animateDashboardIn(featuresData[index].dashboard.gaugeValue);
+          animateDashboardIn(features[index].dashboard.gaugeValue);
         }, 50);
       }
     };
     requestAnimationFrame(animate);
   };
 
-  const activeData = featuresData[activeIndex];
+  const activeData = features[activeIndex];
   const ActiveIcon = activeData.Icon;
 
   return (
-    <section className="py-20 pt-32 px-6 relative">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold text-white mb-4">The right tools for expert B2B commerce</h2>
-          <p className="text-lg text-gray-400 max-w-2xl mx-auto">Everything you need to source partners, quote accurately, and close deals faster.</p>
+    <div className="max-w-7xl mx-auto">
+      <div className="text-center mb-16">
+        {tag && (
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider text-cyan-400 bg-cyan-950/60 border border-cyan-800/50 mb-4 shadow-[0_0_15px_rgba(34,211,238,0.15)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+            {tag}
+          </div>
+        )}
+        <h2 className="text-3xl md:text-5xl font-bold text-white mb-4 tracking-tight">{title}</h2>
+        <p className="text-lg text-gray-400 max-w-2xl mx-auto">{subtitle}</p>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-12 items-start">
+        {/* Left Column: Feature Tabs */}
+        <div className="w-full lg:w-[40%] relative group" ref={tabsContainerRef}>
+          {/* Gliding background pill */}
+          <div 
+            className="absolute left-0 w-full bg-gradient-to-r from-cyan-500/10 to-transparent border-l-4 border-cyan-400 text-white rounded-r-xl shadow-xl transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]"
+            style={{ top: pillStyle.top, height: pillStyle.height, opacity: pillStyle.opacity }}
+          />
+          
+          {features.map((tab, idx) => {
+            const isActive = activeIndex === idx;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => handleTabClick(idx)}
+                className={`w-full text-left p-6 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 transition-all duration-400 ease-out group-hover:blur-[2px] group-hover:scale-[0.98] group-hover:opacity-70 hover:!blur-none hover:!scale-105 hover:!opacity-100 relative z-0 hover:z-10 ${!isActive ? 'hover:bg-slate-800/40' : ''}`}
+              >
+                <div className="flex items-center gap-4 mb-2">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-slate-900/50 text-slate-400">
+                    <div ref={el => iconRefs.current[idx] = el} className={`transition-opacity duration-300 ${isFlying && !isActive ? 'opacity-30' : 'opacity-100'} ${isActive ? 'text-cyan-400' : ''}`}>
+                      <tab.Icon size={20} />
+                    </div>
+                  </div>
+                  <h3 className={`text-xl font-semibold transition-colors duration-300 ${isActive ? 'text-white' : 'text-slate-300'}`}>
+                    {tab.title}
+                  </h3>
+                </div>
+                <div 
+                  className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${isActive ? 'max-h-40 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'}`}
+                >
+                  <p className="text-slate-400 ml-14">{tab.desc}</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-12 items-start">
-          {/* Left Column: Feature Tabs */}
-          <div className="w-full lg:w-[40%] relative group" ref={tabsContainerRef}>
-            {/* The gliding background pill */}
-            <div 
-              className="absolute left-0 w-full bg-gradient-to-r from-cyan-500/10 to-transparent border-l-4 border-cyan-400 text-white rounded-r-xl shadow-xl transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]"
-              style={{ top: pillStyle.top, height: pillStyle.height, opacity: pillStyle.opacity }}
-            />
-            
-            {featuresData.map((tab, idx) => {
-              const isActive = activeIndex === idx;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => handleTabClick(idx)}
-                  className={`w-full text-left p-6 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 transition-all duration-400 ease-out group-hover:blur-[2px] group-hover:scale-[0.98] group-hover:opacity-70 hover:!blur-none hover:!scale-105 hover:!opacity-100 relative z-0 hover:z-10 ${!isActive ? 'hover:bg-slate-800/40' : ''}`}
-                >
-                  <div className="flex items-center gap-4 mb-2">
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-slate-900/50 text-slate-400">
-                      <div ref={el => iconRefs.current[idx] = el} className={`transition-opacity duration-300 ${isFlying && !isActive ? 'opacity-30' : 'opacity-100'} ${isActive ? 'text-cyan-400' : ''}`}>
-                        <tab.Icon size={20} />
-                      </div>
-                    </div>
-                    <h3 className={`text-xl font-semibold transition-colors duration-300 ${isActive ? 'text-white' : 'text-slate-300'}`}>
-                      {tab.title}
-                    </h3>
-                  </div>
-                  <div 
-                    className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${isActive ? 'max-h-40 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'}`}
-                  >
-                    <p className="text-slate-400 ml-14">{tab.desc}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Right Column: Visual Mockup */}
-          <div className="w-full lg:w-[60%] relative" aria-live="polite">
-            <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 to-emerald-500/10 blur-3xl rounded-full" />
-            <div className="spacious-wrapper">
-              <div className="spacious-card relative overflow-hidden min-h-[400px]">
-                <div className={`transition-opacity duration-300 flex-1 flex flex-col ${dashboardFadingOut ? 'opacity-0' : 'opacity-100'}`}>
+        {/* Right Column: Visual Mockup */}
+        <div className="w-full lg:w-[60%] relative" aria-live="polite">
+          <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 to-emerald-500/10 blur-3xl rounded-full" />
+          <div className="spacious-wrapper">
+            <div className="spacious-card relative overflow-hidden min-h-[400px]">
+              <div className={`transition-opacity duration-300 flex-1 flex flex-col ${dashboardFadingOut ? 'opacity-0' : 'opacity-100'}`}>
                 {/* Mockup Header */}
                 <div className="flex justify-between items-center mb-8 pb-6 border-b border-slate-800">
                   <div className="flex items-center gap-3">
@@ -388,19 +393,47 @@ const FeatureShowcase = () => {
                   </div>
                 </div>
               </div>
-              
-              {/* CSS Animations */}
-              <style dangerouslySetInnerHTML={{__html: `
-                @keyframes slideIn {
-                  from { opacity: 0; transform: translateY(15px); }
-                  to { opacity: 1; transform: translateY(0); }
-                }
-              `}} />
-              </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
+  );
+};
+
+const FeatureShowcase = () => {
+  return (
+    <section className="py-20 pt-28 px-6 relative space-y-28">
+      {/* Keyframe animation for row slideIn */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateY(15px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}} />
+
+      {/* Section 1: Connection Hub & Smart Quote Builder */}
+      <FeatureSplitSection
+        tag="Stage 01 • Sourcing & Quoting"
+        title="The right tools for expert B2B commerce"
+        subtitle="Discover verified partners, formulate dynamic proposals, and track real-time margins with ease."
+        features={sectionOneFeatures}
+        defaultIndex={0}
+      />
+
+      {/* Subtle Divider Glow */}
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="h-px bg-gradient-to-r from-transparent via-cyan-500/20 to-transparent" />
+      </div>
+
+      {/* Section 2: Secure Deal Rooms & Automated Invoicing */}
+      <FeatureSplitSection
+        tag="Stage 02 • Closing & Settlement"
+        title="Secure Deal Execution & Automated Invoicing"
+        subtitle="Collaborate inside encrypted deal rooms and convert accepted proposals into automated invoices instantly."
+        features={sectionTwoFeatures}
+        defaultIndex={0}
+      />
     </section>
   );
 };
