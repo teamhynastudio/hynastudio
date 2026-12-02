@@ -4545,7 +4545,7 @@
         if (!cfg || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
           return { sent: false, reason: 'not_configured' };
         }
-        const portalUrl = window.location.href.replace(/dashboard\.html.*$/i, 'index.html');
+        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
         const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -4577,7 +4577,7 @@
       const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
       const emp = (db.employees || []).find(e => (e.email || "").toLowerCase() === (email || "").toLowerCase());
       if (!emp) { toast("Employee record not found"); return; }
-      const portalUrl = window.location.href.replace(/dashboard\.html.*$/i, 'index.html');
+      const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
       const text = `Dear ${emp.name},
 
 You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velappan (CEO).
@@ -4616,7 +4616,7 @@ Chief Executive Officer | HynaStudio`;
         const res = HynaDB.sendEmployeeInvitation(email);
         renderEmployees();
 
-        const portalUrl = window.location.href.replace(/dashboard\.html.*$/i, 'index.html');
+        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
         const emailSubject = `Welcome to HynaStudio – Your Account Sign-In & Temporary Password`;
         const emailBody = `Dear ${res.name},
 
