@@ -11,15 +11,20 @@
     rel="stylesheet">
   <style>
     :root {
-      --bg: #f5f4ff;
+      --bg: #f8f7ff;
+      --grid: rgba(99, 102, 241, .07);
+      --arc: #b9a4fb;
+      --dot: #7c6cf0;
+      --glow: rgba(124, 108, 240, .35);
       --card: #ffffff;
       --ink: #0b0b0f;
       --muted: #7b7b86;
       --line: #d3d3da;
-      --brand: #6d4de0;
-      --brand-glow: rgba(109, 77, 224, .45);
+      --brand: #5e3fd6;
+      --brand-hover: #4e31be;
+      --brand-glow: rgba(94, 63, 214, .28);
       --chip: #dcdcdc;
-      --card-shadow: rgba(109, 77, 224, .30);
+      --card-shadow: rgba(24, 24, 48, .12);
       color-scheme: light;
       box-sizing: border-box;
       padding-top: env(safe-area-inset-top, 0px);
@@ -44,20 +49,116 @@
       padding: 32px 20px;
       background: var(--bg);
       font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-      color: var(--ink)
+      color: var(--ink);
+      position: relative
+    }
+
+    /* animated white page background */
+    .bg-anim {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0
+    }
+
+    .grid {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px;
+      -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 15%, transparent 75%);
+      mask-image: radial-gradient(ellipse at 30% 40%, #000 15%, transparent 75%);
+      animation: gridDrift 24s linear infinite
+    }
+
+    @keyframes gridDrift {
+      to {
+        background-position: 40px 40px
+      }
+    }
+
+    svg.arcs {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%
+    }
+
+    .arc {
+      fill: none;
+      stroke: var(--arc);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      opacity: .85
+    }
+
+    .flow {
+      stroke-dasharray: 90 900;
+      animation: flow 7s linear infinite;
+      stroke-width: 2.5;
+      opacity: .95;
+      filter: drop-shadow(0 0 6px var(--glow))
+    }
+
+    .flow.b {
+      animation-duration: 9s;
+      animation-delay: -3s
+    }
+
+    @keyframes flow {
+      from {
+        stroke-dashoffset: 990
+      }
+
+      to {
+        stroke-dashoffset: 0
+      }
+    }
+
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--dot);
+      box-shadow: 0 0 14px 3px var(--glow);
+      animation: float var(--d) ease-in-out infinite alternate, pulse var(--p) ease-in-out infinite
+    }
+
+    @keyframes float {
+      from {
+        transform: translate(0, 0)
+      }
+
+      to {
+        transform: translate(var(--x), var(--y))
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: var(--o1)
+      }
+
+      50% {
+        opacity: var(--o2)
+      }
     }
 
     .card {
+      position: relative;
+      z-index: 1;
       width: 100%;
-
-      max-width: 1000px;
+      max-width: 980px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0;
       padding: 14px;
       background: var(--card);
-      border-radius: 28px;
-      box-shadow: 0 24px 60px -10px var(--card-shadow)
+      border: 1px solid rgba(15, 23, 42, .07);
+      border-radius: 26px;
+      box-shadow: 0 24px 64px -12px var(--card-shadow)
     }
 
     /* left visual */
@@ -172,18 +273,30 @@
     }
 
     .visual .copy small {
-      display: block;
-      font-size: 15px;
-      font-weight: 400;
-      margin-bottom: 22px
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      opacity: .9;
+      margin-bottom: 12px
+    }
+
+    .visual .copy small::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, .26)
     }
 
     .visual .copy h2 {
       margin: 0;
-      font-size: 28px;
-      line-height: 1.16;
+      font-size: 26px;
+      line-height: 1.24;
       font-weight: 600;
-      letter-spacing: -.01em
+      letter-spacing: -.015em
     }
 
     /* right form */
@@ -191,66 +304,96 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 36px 24px
+      padding: 40px 32px
     }
 
     .inner {
       width: 100%;
-      max-width: 310px
+      max-width: 340px
     }
 
-    .mark {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-      display: block;
-      margin-bottom: 6px;
-      box-shadow: 0 3px 10px rgba(109, 77, 224, .25)
+    .accent-bar {
+      width: 36px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--brand);
+      margin-bottom: 16px
     }
 
     h1 {
-      margin: 0 0 14px;
-      font-size: 30px;
+      margin: 0 0 8px;
+      font-size: 28px;
       font-weight: 700;
-      letter-spacing: -.02em
+      letter-spacing: -.025em;
+      color: var(--ink)
+    }
+
+    h1 span {
+      color: var(--brand)
     }
 
     .sub {
-      margin: 0 0 30px;
-      font-size: 12px;
-      line-height: 1.35;
-      color: var(--muted)
+      margin: 0 0 26px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #646473
     }
 
     label {
-      display: block;
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 8px
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e1e26;
+      letter-spacing: -.005em;
+      margin-bottom: 7px
+    }
+
+    label svg {
+      width: 14px;
+      height: 14px;
+      color: #4b5563;
+      flex-shrink: 0
     }
 
     .field {
       position: relative;
-      margin-bottom: 20px
+      margin-bottom: 16px
+    }
+
+    .input-wrap {
+      position: relative
     }
 
     .field input {
       width: 100%;
-      height: 36px;
-      padding: 0 38px 0 18px;
-      border: 1.5px solid var(--line);
+      height: 42px;
+      padding: 0 14px;
+      border: 1.5px solid #e0e2ea;
       border-radius: 10px;
-      font: 400 11.5px 'Inter', sans-serif;
-      color: #333;
+      font: 400 13.5px 'Inter', sans-serif;
+      color: #374151;
       background: #fff;
       outline: none;
       transition: border-color .2s, box-shadow .2s
     }
 
+    .input-wrap input {
+      padding-right: 42px
+    }
+
+    .field input::placeholder {
+      color: #9ca3af
+    }
+
+    .field input:hover {
+      border-color: #c2c5d4
+    }
+
     .field input:focus {
       border-color: var(--brand);
-      box-shadow: 0 0 0 3px rgba(109, 77, 224, .15)
+      box-shadow: 0 0 0 3px rgba(94, 63, 214, .14)
     }
 
     .field input[type=password] {
@@ -264,35 +407,168 @@
       transform: translateY(-50%);
       background: none;
       border: 0;
-      padding: 4px;
+      padding: 6px;
       cursor: pointer;
-      color: #777;
+      color: #6b7280;
       display: grid;
-      place-items: center
+      place-items: center;
+      border-radius: 6px
     }
 
     .eye svg {
-      width: 14px;
-      height: 14px
+      width: 16px;
+      height: 16px
+    }
+
+    .form-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: -2px 0 18px
+    }
+
+    .remember {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 400;
+      color: #4b5563;
+      cursor: pointer;
+      user-select: none
+    }
+
+    .remember input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s
+    }
+
+    .remember input:hover {
+      border-color: var(--brand)
+    }
+
+    .remember input:checked {
+      background: var(--brand);
+      border-color: var(--brand)
+    }
+
+    .remember input:checked::after {
+      content: "";
+      width: 8px;
+      height: 5px;
+      border-left: 1.8px solid #fff;
+      border-bottom: 1.8px solid #fff;
+      transform: rotate(-45deg) translate(0.5px, -0.5px)
+    }
+
+    .forgot-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: 500 12.5px 'Inter', sans-serif;
+      color: var(--brand);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      transition: color .15s
+    }
+
+    .forgot-link:hover {
+      color: var(--brand-hover)
+    }
+
+    .forgot-notice {
+      display: none;
+      margin: -4px 0 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #4c1d95;
+      font-size: 12px;
+      line-height: 1.45
+    }
+
+    .forgot-notice.show {
+      display: block
     }
 
     .cta {
       width: 100%;
-      height: 36px;
-      margin-top: 12px;
+      height: 44px;
+      margin-top: 2px;
       border: 0;
-      border-radius: 8px;
-      background: var(--brand);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6545e2 0%, #5234ca 100%);
       color: #fff;
-      font: 600 11px 'Inter', sans-serif;
+      font: 600 13.5px 'Inter', sans-serif;
+      letter-spacing: .01em;
       cursor: pointer;
-      box-shadow: 0 10px 22px -4px var(--brand-glow);
-      transition: transform .15s, box-shadow .15s
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px -6px rgba(94, 63, 214, .45);
+      transition: filter .2s, transform .15s, box-shadow .2s
+    }
+
+    .cta .btn-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .cta .btn-text svg {
+      width: 15px;
+      height: 15px
     }
 
     .cta:hover {
+      filter: brightness(1.04);
       transform: translateY(-1px);
-      box-shadow: 0 14px 26px -4px var(--brand-glow)
+      box-shadow: 0 14px 26px -6px rgba(94, 63, 214, .5)
+    }
+
+    .trust-foot {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #6b7280
+    }
+
+    .trust-foot::before,
+    .trust-foot::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e5e7eb
+    }
+
+    .trust-foot span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap
+    }
+
+    .trust-foot svg {
+      width: 14px;
+      height: 14px;
+      color: var(--brand);
+      flex-shrink: 0
     }
 
     .or {
@@ -589,62 +865,32 @@
     }
 
     .inner>:nth-child(1) {
-      animation-delay: .35s
+      animation-delay: .2s
     }
 
     .inner>:nth-child(2) {
-      animation-delay: .45s
+      animation-delay: .28s
     }
 
     .inner>:nth-child(3) {
-      animation-delay: .55s
+      animation-delay: .36s
     }
 
     .inner>:nth-child(4) {
-      animation-delay: .65s
+      animation-delay: .44s
     }
 
-    .inner>:nth-child(5) {
-      animation-delay: .75s
-    }
-
+    .inner>:nth-child(5),
     .inner>:nth-child(6) {
-      animation-delay: .85s
-    }
-
-    .inner>:nth-child(7) {
-      animation-delay: .95s
-    }
-
-    .inner>:nth-child(8) {
-      animation-delay: 1.05s
-    }
-
-    .inner>:nth-child(9) {
-      animation-delay: 1.15s
+      animation-delay: .52s
     }
 
     .cta {
-      animation: riseIn .8s cubic-bezier(.22, 1, .36, 1) .75s both, glow 3s ease-in-out 1.8s infinite !important;
-      position: relative;
-      overflow: hidden
-    }
-
-    .cta::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%);
-      transform: translateX(-120%);
-      transition: transform .7s ease
-    }
-
-    .cta:hover::after {
-      transform: translateX(120%)
+      position: relative
     }
 
     .cta:active {
-      transform: scale(.98)
+      transform: scale(.99)
     }
 
     .soc {
@@ -656,21 +902,12 @@
       background: #cfcfd6
     }
 
-    .field input {
-      transition: border-color .3s, box-shadow .3s, transform .3s
-    }
-
-    .field input:focus {
-      transform: translateY(-1px)
-    }
-
     .eye {
-      transition: color .2s, transform .2s
+      transition: color .2s
     }
 
     .eye:hover {
-      color: var(--brand);
-      transform: translateY(-50%) scale(1.15)
+      color: var(--ink)
     }
 
     .foot a {
@@ -722,13 +959,24 @@
       }
 
       .form {
-        padding: 36px 10px 28px
+        padding: 32px 20px 28px
       }
     }
   </style>
 </head>
 
 <body>
+  <div class="bg-anim" aria-hidden="true">
+    <div class="grid"></div>
+    <svg class="arcs" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice">
+      <path class="arc" d="M0 0 C200 40 450 130 626 270" />
+      <path class="arc flow" d="M0 0 C200 40 450 130 626 270" />
+      <path class="arc" d="M1010 653 C1130 710 1250 745 1366 768" />
+      <path class="arc flow b" d="M1010 653 C1130 710 1250 745 1366 768" />
+    </svg>
+    <div id="dots"></div>
+  </div>
+
   <main class="card">
     <section class="visual" aria-hidden="true">
       <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i>
@@ -738,22 +986,29 @@
         <span class="logo-text">HYNA<span>STUDIO</span></span>
       </div>
       <div class="copy">
-        <small>Welcome back</small>
-        <h2>Your personal hub for clarity and productivity</h2>
+        <small>HynaStudio Workspace</small>
+        <h2>Your unified hub for clarity and productivity</h2>
       </div>
     </section>
 
     <section class="form">
       <div class="inner" id="loginFormContainer">
-        <img class="mark" src="/office/assets/hyna_logo.jpg" alt="HynaStudio">
-        <h1 id="formTitle">Welcome Back</h1>
-        <p class="sub" id="formSubtitle">Sign in to continue your journey</p>
+        <div class="accent-bar" aria-hidden="true"></div>
+        <h1 id="formTitle">Welcome <span>Back</span></h1>
+        <p class="sub" id="formSubtitle">Enter your corporate credentials to access your workspace</p>
 
         <!-- Standard Login Fields -->
         <div id="loginFieldsWrapper">
           <div class="field">
-            <label for="email">Corporate Email Address</label>
-            <input id="email" type="email" value="" autocomplete="email">
+            <label for="email">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+              Corporate Email Address
+            </label>
+            <input id="email" type="email" value="" placeholder="name@hynastudio.com" autocomplete="email">
             <p class="error-msg" id="emailError">Please enter a valid email address</p>
           </div>
           <div class="field" style="display:none">
@@ -766,20 +1021,51 @@
             </select>
           </div>
           <div class="field">
-            <label for="pw">Password Lock 🔒</label>
-            <input id="pw" type="password" value="" autocomplete="current-password">
-            <button class="eye" id="eye" type="button" aria-label="Show password" style="top:calc(50% + 3px)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
-                <circle cx="12" cy="12" r="3" />
+            <label for="pw">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
-            </button>
+              Password
+            </label>
+            <div class="input-wrap">
+              <input id="pw" type="password" value="" placeholder="Enter your password" autocomplete="current-password">
+              <button class="eye" id="eye" type="button" aria-label="Show password">
+                <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              </button>
+            </div>
             <p class="error-msg" id="pwError">Password must be at least 6 characters</p>
           </div>
 
+          <div class="form-meta">
+            <label class="remember">
+              <input type="checkbox" id="rememberMe">
+              <span>Remember me</span>
+            </label>
+            <button type="button" class="forgot-link" id="forgotBtn">Forgot password?</button>
+          </div>
+
+          <div class="forgot-notice" id="forgotNotice" role="status">
+            Please contact your HR administrator or IT helpdesk to reset your corporate password.
+          </div>
+
           <button class="cta" type="button" id="ctaBtn">
-            <span class="btn-text">Sign In Credentials</span>
+            <span class="btn-text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              Sign In
+            </span>
             <span class="spinner"></span>
           </button>
         </div>
@@ -787,8 +1073,8 @@
         <!-- Create New Permanent Password Flow (First Time Login with Temp Password) -->
         <div id="createPasswordWrapper" style="display:none">
           <div
-            style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:#1e40af">
-            👋 <b>First Time Setup:</b> You signed in with a temporary password. Please create your personal password to
+            style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:12.5px;line-height:1.45;color:#334155">
+            <b>First-Time Setup:</b> You signed in with a temporary password. Please create a personal password to
             secure your account.
           </div>
 
@@ -809,13 +1095,41 @@
             <span class="spinner"></span>
           </button>
         </div>
+
+        <div class="trust-foot" aria-hidden="true">
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            Secure &amp; Trusted
+          </span>
+        </div>
       </div>
     </section>
   </main>
   <script>
     (function () {
+      var dotsHost = document.getElementById('dots');
+      if (dotsHost) {
+        var r = function (a, b) { return a + Math.random() * (b - a); };
+        for (var i = 0; i < 26; i++) {
+          var d = document.createElement('div');
+          d.className = 'dot';
+          var s = r(3, 7);
+          d.style.cssText = 'left:' + r(1, 99) + '%;top:' + r(1, 99) + '%;width:' + s + 'px;height:' + s + 'px;' +
+            '--x:' + r(-40, 40) + 'px;--y:' + r(-50, 50) + 'px;--d:' + r(8, 18) + 's;--p:' + r(3, 7) + 's;--o1:' + r(.15, .35) + ';--o2:' + r(.6, .95);
+          dotsHost.appendChild(d);
+        }
+      }
+
       var pw = document.getElementById('pw');
       var eye = document.getElementById('eye');
+      var eyeIcon = document.getElementById('eyeIcon');
+      var rememberMe = document.getElementById('rememberMe');
+      var forgotBtn = document.getElementById('forgotBtn');
+      var forgotNotice = document.getElementById('forgotNotice');
       var cta = document.getElementById('ctaBtn');
       var emailInput = document.getElementById('email');
       var emailError = document.getElementById('emailError');
@@ -854,13 +1168,34 @@
         pwError.classList.remove('show');
       }
       roleSelect.addEventListener('change', fillCreds);
-      fillCreds(); // fill on load
+
+      // Start with empty fields on page load
+      emailInput.value = '';
+      pw.value = '';
+
+      // Restore remembered email only if the user opted in via "Remember me"
+      try {
+        var rememberedEmail = localStorage.getItem('hyna_remember_email');
+        if (rememberedEmail) {
+          emailInput.value = rememberedEmail;
+          rememberMe.checked = true;
+        }
+      } catch (err) { }
+
+      forgotBtn.addEventListener('click', function () {
+        forgotNotice.classList.toggle('show');
+      });
 
       // Toggle password visibility
       eye.addEventListener('click', function () {
         var show = pw.type === 'password';
         pw.type = show ? 'text' : 'password';
         eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        if (eyeIcon) {
+          eyeIcon.innerHTML = show
+            ? '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" />'
+            : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" />';
+        }
       });
 
       // Simple email validation
@@ -964,6 +1299,14 @@
         // Show loading state
         cta.classList.add('loading');
 
+        try {
+          if (rememberMe && rememberMe.checked) {
+            localStorage.setItem('hyna_remember_email', cleanEmail);
+          } else {
+            localStorage.removeItem('hyna_remember_email');
+          }
+        } catch (err) { }
+
         // Resolve user identity from demo role map or persisted employee directory
         setTimeout(function () {
           var isCeoEmail = cleanEmail === 'vigneshvelappan73051@gmail.com' || cleanEmail === 'ceo@hynastudio.com';
@@ -988,7 +1331,7 @@
         pendingResetEmployee = emp;
         loginFieldsWrapper.style.display = 'none';
         createPasswordWrapper.style.display = 'block';
-        formTitle.textContent = 'Create New Password';
+        formTitle.innerHTML = 'Create New <span>Password</span>';
         formSubtitle.textContent = 'Set up your permanent account password for ' + emp.name;
         newPwInput.value = '';
         confirmPwInput.value = '';
