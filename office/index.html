@@ -1168,9 +1168,12 @@
         pwError.classList.remove('show');
       }
       roleSelect.addEventListener('change', fillCreds);
-      fillCreds(); // fill on load
 
-      // Restore remembered email if previously saved
+      // Start with empty fields on page load
+      emailInput.value = '';
+      pw.value = '';
+
+      // Restore remembered email only if the user opted in via "Remember me"
       try {
         var rememberedEmail = localStorage.getItem('hyna_remember_email');
         if (rememberedEmail) {
