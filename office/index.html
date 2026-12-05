@@ -976,6 +976,44 @@
       }
     }
 
+    @keyframes logoPop {
+      from {
+        opacity: 0;
+        transform: scale(.68) translateY(-10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0)
+      }
+    }
+
+    @keyframes brandSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-14px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    @keyframes heroTextIn {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+        filter: blur(4px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0)
+      }
+    }
+
     @media (prefers-reduced-motion:reduce) {
 
       *,
@@ -1041,7 +1079,7 @@
         box-shadow: none;
         padding: 0;
         display: block;
-        f overflow: hidden;
+        overflow: hidden;
         background: transparent;
         animation: none
       }
@@ -1064,7 +1102,15 @@
         left: 22px;
         top: calc(20px + env(safe-area-inset-top, 0px));
         z-index: 1;
-        animation: fadeIn .65s ease .1s both
+        animation: none
+      }
+
+      .visual .logo-img {
+        animation: logoPop .7s cubic-bezier(.22, 1, .36, 1) .12s both
+      }
+
+      .visual .logo-text {
+        animation: brandSlideIn .65s cubic-bezier(.22, 1, .36, 1) .24s both
       }
 
       /* 2. SCROLLING LAYER: headline + white card scroll together over fixed layer */
@@ -1091,17 +1137,19 @@
         justify-content: flex-end;
         margin: 0;
         padding: 16px 24px 24px;
-        animation: riseIn .75s cubic-bezier(.22, 1, .36, 1) .18s both
+        animation: none
       }
 
       .copy small {
         font-size: 11px;
-        margin-bottom: 10px
+        margin-bottom: 10px;
+        animation: heroTextIn .75s cubic-bezier(.22, 1, .36, 1) .28s both
       }
 
       .copy h2 {
         font-size: 22px;
-        line-height: 1.25
+        line-height: 1.25;
+        animation: heroTextIn .85s cubic-bezier(.22, 1, .36, 1) .42s both
       }
 
       .form {
