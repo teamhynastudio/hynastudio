@@ -2432,12 +2432,7 @@
 
         <!-- SECTION: Generic / Other Modules -->
         <section id="v-other" class="hide">
-          <div class="card empty" style="margin-top:20px">
-            <h1 id="otn" style="margin-bottom:8px">Module</h1>
-            <div class="sub">Module configured and ready in HynaStudio enterprise suite.</div>
-            <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Command
-              Center</button>
-          </div>
+          <div id="employee-module-root"></div>
         </section>
 
       </div>
@@ -2500,29 +2495,51 @@
     const userRole = isCeoUser ? 'ceo' : (storedRoleRaw || 'employee');
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
 
-    // Employee sidebar items
-    const limitedNav = ['dashboard', 'projects', 'attendance', 'leaves', 'helpdesk', 'announcements'];
-
-    // Real navigation definitions
-    const allNav = [
-      ["dashboard", "<svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor'><rect x='2' y='2' width='12' height='12' rx='3.5'/></svg>", "Dashboard"],
-      ["projects", "▣", "Projects"],
-      ["employees", "☺", "Employees"],
-      ["attendance", "◷", "Attendance"],
-      ["leaves", "▤", "Leaves"],
-      ["payroll", "₹", "Payroll"],
-      ["documents", "▥", "Documents"],
-      ["helpdesk", "◎", "Helpdesk"],
-      ["tickets", "▭", "Tickets"],
-      ["performance", "★", "Performance"],
-      ["announcements", "📢", "Announcements"],
-      ["training", "🎓", "Training & LMS"],
-      ["induction", "🎓", "Induction Academy"],
-      ["settings", "⚙", "Company Settings"]
+    // Employee Left Sidebar Structure
+    const employeeNavSections = [
+      {
+        items: [
+          ["dashboard", "<svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor'><rect x='2' y='2' width='12' height='12' rx='3.5'/></svg>", "Dashboard"]
+        ]
+      },
+      {
+        label: 'WORKSPACE',
+        items: [
+          ["projects", "▣", "Projects"],
+          ["tasks", "☑", "Tasks"],
+          ["files", "▥", "Files"]
+        ]
+      },
+      {
+        label: 'COMMUNICATION',
+        items: [
+          ["meeting", "◫", "Meeting"],
+          ["message", "✉", "Message"]
+        ]
+      },
+      {
+        divider: true,
+        items: [
+          ["attendance", "◷", "Attendance"],
+          ["leaves", "▤", "Leave"],
+          ["helpdesk", "◎", "Helpdesk"]
+        ]
+      },
+      {
+        divider: true,
+        items: [
+          ["announcements", "📢", "Announcement"]
+        ]
+      },
+      {
+        divider: true,
+        items: [
+          ["settings", "⚙", "Setting"]
+        ]
+      }
     ];
 
-    // Filter nav for Employee Workspace
-    const nav = allNav.filter(n => limitedNav.includes(n[0]));
+    const nav = employeeNavSections.flatMap(s => s.items);
 
     // Update badge text and footer role label
     const badgeEl = document.querySelector('.badge');
@@ -3996,7 +4013,273 @@
 
     const known = ["dashboard", "projects", "employees", "attendance", "leaves", "payroll"];
 
-    $("#nav").innerHTML = nav.map(n => `<button class="nav" data-k="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("");
+    $("#nav").innerHTML = employeeNavSections.map(sec => {
+      const header = sec.label
+        ? `<div class="nav-group-label">${esc(sec.label)}</div>`
+        : (sec.divider ? `<div class="nav-sep"></div>` : '');
+      const items = sec.items.map(n => `<button class="nav" data-k="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("");
+      return header + items;
+    }).join("");
+
+    function renderEmployeeModule(k, label) {
+      const root = document.getElementById("employee-module-root");
+      if (!root) return;
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : { id: "guest", name: "Employee", email: "employee@hynastudio.com", role: "employee" };
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { projects: [], project_modules: [], module_assignments: [], leave_requests: [], broadcasts: [] };
+      const titleMap = {
+        tasks: "My Tasks",
+        files: "Workspace Files",
+        meeting: "Meetings",
+        message: "Team Messages",
+        helpdesk: "Helpdesk & Support",
+        announcements: "Announcements",
+        settings: "Workspace Settings"
+      };
+      const pageTitle = titleMap[k] || label || k.toUpperCase();
+
+      if (k === "tasks") {
+        const projs = db.projects || [];
+        const projMap = Object.fromEntries(projs.map(p => [p.id, p.name]));
+        const assignedIds = new Set((db.module_assignments || []).filter(a => a.employee_id === actor.id).map(a => a.module_id));
+        const mods = (db.project_modules || []).filter(m => !assignedIds.size || assignedIds.has(m.id));
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Assigned deliverables and sprint modules across your projects.</div>
+            </div>
+            <button class="pill p" onclick="go('projects','Projects')">Open Projects</button>
+          </div>
+          <div class="card">
+            ${mods.length ? mods.map(m => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(m.title || 'Untitled Task')}</div>
+                  <div class="sub">${esc(projMap[m.project_id] || 'Workspace')} • ${m.xp_reward || 0} XP</div>
+                </div>
+                <span class="tag">${esc(m.is_completed ? 'Completed' : (m.status || 'Active'))}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No tasks assigned yet</b>Tasks from your active sprints will appear here.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "files") {
+        let empFiles = [];
+        try { empFiles = JSON.parse(localStorage.getItem('hyna_employee_files') || '[]'); } catch (e) { }
+        const docsProjects = (db.projects || []).filter(p => p.docs && p.docs.trim());
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Project specs, sprint documents, and shared team resources.</div>
+            </div>
+            <button class="pill p" id="emp-add-file-btn">+ Add Note / File Link</button>
+          </div>
+          <div class="card">
+            ${empFiles.map((f, idx) => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(f.name)}</div>
+                  <div class="sub">${esc(f.ref)} • Added ${esc(f.at)}</div>
+                </div>
+                <button class="pill er" onclick="removeEmployeeFile(${idx})">Remove</button>
+              </div>
+            `).join('')}
+            ${docsProjects.map(p => `
+              <div class="row" style="margin-top:0;margin-bottom:10px;cursor:pointer" onclick="go('projects','Projects')">
+                <div class="gr">
+                  <div>${esc(p.name)} — Project Docs</div>
+                  <div class="sub">${esc(p.key || 'DOC')} • Workspace Specification</div>
+                </div>
+                <span class="tag">Spec</span>
+              </div>
+            `).join('')}
+            ${(!empFiles.length && !docsProjects.length) ? `<div class="empty"><b>No files shared yet</b>Use "+ Add Note / File Link" to save quick workspace links or references.</div>` : ''}
+          </div>`;
+        const addBtn = document.getElementById('emp-add-file-btn');
+        if (addBtn) addBtn.onclick = () => {
+          const name = prompt('File or document title:');
+          if (!name || !name.trim()) return;
+          const ref = prompt('URL or location note:') || 'Workspace Reference';
+          empFiles.unshift({ name: name.trim(), ref: ref.trim(), at: new Date().toLocaleDateString() });
+          localStorage.setItem('hyna_employee_files', JSON.stringify(empFiles));
+          renderEmployeeModule('files', 'Files');
+          toast('File saved');
+        };
+        return;
+      }
+
+      if (k === "meeting") {
+        let meetings = [];
+        try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Scheduled team syncs, standups, and leadership sessions.</div>
+            </div>
+          </div>
+          <div class="card">
+            ${meetings.length ? meetings.map(mt => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(mt.title)}</div>
+                  <div class="sub">${esc(mt.when || 'Scheduled')} • Host: ${esc(mt.host || 'Admin')}</div>
+                </div>
+                <span class="tag">${esc(mt.badge || 'TEAM')}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No upcoming meetings</b>Scheduled sessions from Admin will show up here.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "message") {
+        let msgs = [];
+        try { msgs = JSON.parse(localStorage.getItem('hyna_admin_messages') || '[]'); } catch (e) { }
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Team updates and internal workspace messages.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;gap:10px;margin-bottom:16px">
+              <input id="emp-msg-input" class="search" style="max-width:100%" placeholder="Write a message to the team…">
+              <button class="pill p" id="emp-msg-send">Send</button>
+            </div>
+            ${msgs.length ? msgs.map(m => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(m.text)}</div>
+                  <div class="sub">${esc(m.from || 'Team')} • ${esc(m.at || '')}</div>
+                </div>
+              </div>
+            `).join('') : `<div class="empty"><b>No messages yet</b>Send a message above to start the team thread.</div>`}
+          </div>`;
+        const sendBtn = document.getElementById('emp-msg-send');
+        const inp = document.getElementById('emp-msg-input');
+        if (sendBtn && inp) sendBtn.onclick = () => {
+          const text = (inp.value || '').trim();
+          if (!text) return;
+          msgs.unshift({ text, from: actor.name || 'Employee', at: new Date().toLocaleString() });
+          localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          renderEmployeeModule('message', 'Message');
+          toast('Message sent');
+        };
+        return;
+      }
+
+      if (k === "helpdesk") {
+        let tickets = [];
+        try { tickets = JSON.parse(localStorage.getItem('hyna_helpdesk_tickets') || '[]'); } catch (e) { }
+        const myTickets = tickets.filter(t => !t.email || t.email === (actor.email || '').toLowerCase());
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Raise IT, HR, or facility support requests and track resolution.</div>
+            </div>
+            <button class="pill p" id="emp-new-ticket-btn">+ New Ticket</button>
+          </div>
+          <div class="card">
+            ${myTickets.length ? myTickets.map(t => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(t.subject)}</div>
+                  <div class="sub">${esc(t.category || 'Support')} • ${esc(t.at || '')}</div>
+                </div>
+                <span class="tag wr">${esc(t.status || 'Open')}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ New Ticket" to submit a request.</div>`}
+          </div>`;
+        const tkBtn = document.getElementById('emp-new-ticket-btn');
+        if (tkBtn) tkBtn.onclick = () => {
+          const subject = prompt('Support request subject:');
+          if (!subject || !subject.trim()) return;
+          const category = prompt('Category (IT / HR / Facilities / Payroll):') || 'Support';
+          tickets.unshift({
+            subject: subject.trim(),
+            category: category.trim(),
+            email: (actor.email || '').toLowerCase(),
+            status: 'Open',
+            at: new Date().toLocaleDateString()
+          });
+          localStorage.setItem('hyna_helpdesk_tickets', JSON.stringify(tickets));
+          renderEmployeeModule('helpdesk', 'Helpdesk');
+          toast('Helpdesk ticket submitted');
+        };
+        return;
+      }
+
+      if (k === "announcements") {
+        const list = db.broadcasts || [];
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Official company bulletins, notices, and policy updates.</div>
+            </div>
+          </div>
+          <div class="card">
+            ${list.length ? list.map(b => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(b.title)}</div>
+                  <div class="sub">${esc(b.date || '')} • ${esc(b.message || '')}</div>
+                </div>
+                <span class="tag">${esc(b.tag || 'NOTICE')}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No published announcements</b>Official studio bulletins will appear here once posted.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "settings") {
+        const shift = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Personal profile details and workspace shift configuration.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-top:0;margin-bottom:10px">
+              <div class="gr">
+                <div>Signed In Account</div>
+                <div class="sub">${esc(actor.name || 'Employee')} (${esc(actor.email || 'employee@hynastudio.com')})</div>
+              </div>
+              <span class="tag ok">${esc((actor.role || 'employee').toUpperCase())}</span>
+            </div>
+            <div class="row" style="margin-top:0">
+              <div class="gr">
+                <div>Company Shift Cutoff</div>
+                <div class="sub">Standard check-in policy configured by Admin.</div>
+              </div>
+              <span class="tag">${esc(shift)}</span>
+            </div>
+          </div>`;
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="card empty" style="margin-top:20px">
+          <h1 style="margin-bottom:8px">${esc(pageTitle)}</h1>
+          <div class="sub">Module configured and ready in HynaStudio employee workspace.</div>
+          <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
+        </div>`;
+    }
+
+    function removeEmployeeFile(idx) {
+      let empFiles = [];
+      try { empFiles = JSON.parse(localStorage.getItem('hyna_employee_files') || '[]'); } catch (e) { }
+      empFiles.splice(idx, 1);
+      localStorage.setItem('hyna_employee_files', JSON.stringify(empFiles));
+      renderEmployeeModule('files', 'Files');
+      toast('File removed');
+    }
 
     function toggleMobileSidebar(show) {
       const sidebar = $("#app-sidebar");
@@ -4021,7 +4304,9 @@
       if (id === "dashboard") {
         initDashboardView();
       }
-      if (id === "other") $("#otn").textContent = l || k.toUpperCase();
+      if (id === "other") {
+        renderEmployeeModule(k, l);
+      }
       $$(".nav").forEach(b => b.classList.toggle("on", b.dataset.k === k));
       const container = $(".content-area");
       if (container) container.scrollTo({ top: 0, behavior: 'smooth' });
