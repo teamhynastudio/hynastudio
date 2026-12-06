@@ -24,6 +24,38 @@
       } catch (e) { }
     })();
   </script>
+  <style id="hyna-critical-css">
+    html,
+    body {
+      background: #eef4ff;
+    }
+
+    #hyna-entry-splash {
+      display: none;
+    }
+
+    html.hyna-entering #hyna-entry-splash {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background:
+        url('/office/assets/hyna_splash_bg.jpg') center/cover no-repeat,
+        linear-gradient(128deg, #7cdaf0 0%, #249fd0 34%, #065d8c 68%, #021c34 100%);
+      pointer-events: all;
+    }
+    html.hyna-entering .app {
+      position: relative;
+      z-index: 9999;
+      background: #eef4ff;
+      clip-path: circle(0px at 0px 0px);
+      -webkit-clip-path: circle(0px at 0px 0px);
+    }
+  </style>
+  <link rel="preload" as="image" href="/office/assets/hyna_splash_bg.jpg">
+  <link rel="preload" as="image" href="/office/assets/hyna_splash_mark.png">
   <style>
     :root {
       --bg: #eef4ff;
@@ -1922,35 +1954,47 @@
       }
     }
 
-    /* Login-to-Dashboard Splash Transition Reveal */
-    #hyna-entry-splash {
+    /* Smooth Top-Left to Bottom-Right Paper-Turn Open Reveal (zero white-to-black flash) */
+    @keyframes hynaCurlSweep {
+      0% {
+        opacity: 0;
+        transform: translate3d(-45vw, -45vh, 0) rotate(-42deg);
+      }
+
+      25% {
+        opacity: .95;
+      }
+
+      80% {
+        opacity: .65;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate3d(115vw, 115vh, 0) rotate(-42deg);
+      }
+    }
+
+    #hyna-page-curl {
       display: none;
     }
 
-    html.hyna-entering body {
-      background: #021c34;
-    }
-
-    html.hyna-entering #hyna-entry-splash {
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    html.hyna-entering #hyna-page-curl {
+      display: block;
       position: fixed;
-      inset: 0;
-      z-index: 9998;
-      background:
-        radial-gradient(circle at 12% 28%, #9be9f7 0%, rgba(155, 233, 247, 0) 46%),
-        radial-gradient(circle at 86% 78%, #011526 0%, rgba(1, 21, 38, 0) 58%),
-        linear-gradient(128deg, #7cdaf0 0%, #249fd0 34%, #065d8c 68%, #021c34 100%);
-      opacity: 1;
-      transition: opacity 1.15s cubic-bezier(.22, 1, .36, 1) .15s;
-      pointer-events: all;
-      will-change: opacity;
+      top: -50vmax;
+      left: -50vmax;
+      width: 220vmax;
+      height: 110px;
+      z-index: 10000;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(2, 28, 52, 0) 0%, rgba(2, 28, 52, .14) 38%, rgba(255, 255, 255, .42) 56%, rgba(255, 255, 255, 0) 100%);
+      opacity: 0;
+      will-change: transform, opacity;
     }
 
-    html.hyna-entering.hyna-reveal #hyna-entry-splash {
-      opacity: 0;
-      pointer-events: none;
+    html.hyna-entering.hyna-reveal #hyna-page-curl {
+      animation: hynaCurlSweep 1.45s cubic-bezier(.22, 1, .36, 1) forwards;
     }
 
     .hyna-entry-core {
@@ -1961,23 +2005,22 @@
       width: 240px;
       gap: 18px;
       transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.42);
-      transition: opacity .65s ease .05s, transform .85s cubic-bezier(.22, 1, .36, 1);
-      will-change: transform, opacity;
+      transition: opacity .5s ease;
+      will-change: opacity, transform;
       backface-visibility: hidden;
     }
 
     html.hyna-entering.hyna-reveal .hyna-entry-core {
       opacity: 0;
-      transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.38);
     }
 
     .hyna-entry-word {
       font-family: Inter, system-ui, -apple-system, sans-serif;
       font-size: 20px;
-      font-weight: 500;
-      letter-spacing: .16em;
+      font-weight: 700;
+      letter-spacing: .05em;
       white-space: nowrap;
-      color: rgba(255, 255, 255, .94);
+      color: rgba(255, 255, 255, .96);
     }
 
     html.hyna-entering .app {
@@ -1986,19 +2029,15 @@
       background: radial-gradient(circle at 10% 10%, #dfeeff 0%, rgba(223, 238, 255, 0) 46%),
         radial-gradient(circle at 90% 88%, #e1eeff 0%, rgba(225, 238, 255, 0) 48%),
         linear-gradient(135deg, #ecf4ff 0%, #f1f4ff 52%, #eaf3ff 100%);
-      transform-origin: 0% 0%;
-      transform: perspective(2200px) rotateY(-12deg) scale3d(.965, .965, 1) translate3d(-14px, 0, 0);
-      opacity: 0;
-      backface-visibility: hidden;
-      transition:
-        transform 1.35s cubic-bezier(.16, 1, .3, 1),
-        opacity .85s cubic-bezier(.22, 1, .36, 1);
-      will-change: transform, opacity;
+      clip-path: circle(0px at 0px 0px);
+      -webkit-clip-path: circle(0px at 0px 0px);
+      transition: clip-path 1.45s cubic-bezier(.22, 1, .36, 1), -webkit-clip-path 1.45s cubic-bezier(.22, 1, .36, 1);
+      will-change: clip-path;
     }
 
     html.hyna-entering.hyna-reveal .app {
-      transform: perspective(2200px) rotateY(0deg) scale3d(1, 1, 1) translate3d(0, 0, 0);
-      opacity: 1;
+      clip-path: circle(175vmax at 0px 0px);
+      -webkit-clip-path: circle(175vmax at 0px 0px);
     }
 
     @media (max-width: 900px) {
@@ -2007,7 +2046,7 @@
       }
 
       html.hyna-entering.hyna-reveal .hyna-entry-core {
-        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.32);
+        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.36);
       }
     }
 
@@ -2029,15 +2068,15 @@
       will-change: opacity, transform;
     }
 
-    html.hyna-anim-prep .top-bar > * {
+    html.hyna-anim-prep .top-bar>* {
       opacity: 0;
       transform: translate3d(0, -10px, 0);
       transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
       will-change: opacity, transform;
     }
 
-    html.hyna-anim-prep #v-dashboard > .hd,
-    html.hyna-anim-prep #v-dashboard > .card,
+    html.hyna-anim-prep #v-dashboard>.hd,
+    html.hyna-anim-prep #v-dashboard>.card,
     html.hyna-anim-prep #v-dashboard .dash-layout-grid .card {
       opacity: 0;
       transform: translate3d(0, 16px, 0) scale3d(.985, .985, 1);
@@ -2050,35 +2089,83 @@
     html.hyna-anim-go .side .nav-group-label,
     html.hyna-anim-go .side .nav,
     html.hyna-anim-go .side .side-footer,
-    html.hyna-anim-go .top-bar > *,
-    html.hyna-anim-go #v-dashboard > .hd,
-    html.hyna-anim-go #v-dashboard > .card,
+    html.hyna-anim-go .top-bar>*,
+    html.hyna-anim-go #v-dashboard>.hd,
+    html.hyna-anim-go #v-dashboard>.card,
     html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
       opacity: 1;
       transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
     }
 
-    html.hyna-anim-go .side { transition-delay: .02s; }
-    html.hyna-anim-go .side .brand { transition-delay: .06s; }
-    html.hyna-anim-go .side .nav-group-label { transition-delay: .1s; }
-    html.hyna-anim-go .side .nav:nth-of-type(1) { transition-delay: .12s; }
-    html.hyna-anim-go .side .nav:nth-of-type(2) { transition-delay: .15s; }
-    html.hyna-anim-go .side .nav:nth-of-type(3) { transition-delay: .18s; }
-    html.hyna-anim-go .side .nav:nth-of-type(4) { transition-delay: .21s; }
-    html.hyna-anim-go .side .nav:nth-of-type(5) { transition-delay: .24s; }
-    html.hyna-anim-go .side .nav:nth-of-type(6) { transition-delay: .27s; }
-    html.hyna-anim-go .side .nav:nth-of-type(n+7) { transition-delay: .3s; }
-    html.hyna-anim-go .side .side-footer { transition-delay: .34s; }
+    html.hyna-anim-go .side {
+      transition-delay: .02s;
+    }
 
-    html.hyna-anim-go .top-bar > :nth-child(1),
-    html.hyna-anim-go .top-bar > :nth-child(2) { transition-delay: .08s; }
-    html.hyna-anim-go .top-bar > :nth-child(3) { transition-delay: .14s; }
-    html.hyna-anim-go .top-bar > :nth-child(4),
-    html.hyna-anim-go .top-bar > :nth-child(5) { transition-delay: .2s; }
+    html.hyna-anim-go .side .brand {
+      transition-delay: .06s;
+    }
 
-    html.hyna-anim-go #v-dashboard > .hd { transition-delay: .14s; }
-    html.hyna-anim-go #v-dashboard > .card { transition-delay: .26s; }
-    html.hyna-anim-go #v-dashboard .dash-layout-grid .card { transition-delay: .38s; }
+    html.hyna-anim-go .side .nav-group-label {
+      transition-delay: .1s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(1) {
+      transition-delay: .12s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(2) {
+      transition-delay: .15s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(3) {
+      transition-delay: .18s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(4) {
+      transition-delay: .21s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(5) {
+      transition-delay: .24s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(6) {
+      transition-delay: .27s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(n+7) {
+      transition-delay: .3s;
+    }
+
+    html.hyna-anim-go .side .side-footer {
+      transition-delay: .34s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(1),
+    html.hyna-anim-go .top-bar> :nth-child(2) {
+      transition-delay: .08s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(3) {
+      transition-delay: .14s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(4),
+    html.hyna-anim-go .top-bar> :nth-child(5) {
+      transition-delay: .2s;
+    }
+
+    html.hyna-anim-go #v-dashboard>.hd {
+      transition-delay: .14s;
+    }
+
+    html.hyna-anim-go #v-dashboard>.card {
+      transition-delay: .26s;
+    }
+
+    html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
+      transition-delay: .38s;
+    }
   </style>
 </head>
 
@@ -2087,22 +2174,12 @@
   <!-- Login-to-Dashboard Splash Transition Layer -->
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
-      <svg width="92" height="92" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true">
-        <path d="M12 12H54V35C54 46.6 44.6 56 33 56C21.4 56 12 46.6 12 35V12Z" stroke="#FFFFFF" stroke-width="2.2"
-          stroke-linejoin="round" />
-        <path
-          d="M66 12H108C99 17 97 23 97 33C97 44 89 55 77 55C69 55 64 49 64 41C64 31 73 26 73 20C73 16 70 13.5 66 12Z"
-          fill="#FFFFFF" opacity="0.94" />
-        <path
-          d="M12 108H54C45 103 43 97 43 87C43 76 35 65 23 65C15 65 10 71 10 79C10 89 19 94 19 100C19 104 16 106.5 12 108Z"
-          fill="#FFFFFF" opacity="0.94" />
-        <path d="M66 108V85C66 73.4 75.4 64 87 64C98.6 64 108 73.4 108 85V108H66Z" stroke="#FFFFFF" stroke-width="2.2"
-          stroke-linejoin="round" />
-      </svg>
+      <img src="/office/assets/hyna_splash_mark.png" width="102" height="100" style="object-fit:contain;display:block"
+        alt="Hyna Studio Logo">
       <div class="hyna-entry-word">HYNA STUDIO</div>
     </div>
   </div>
+  <div id="hyna-page-curl" aria-hidden="true"></div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
@@ -7116,12 +7193,14 @@ Chief Executive Officer | HynaStudio`;
     (function () {
       const rootEl = document.documentElement;
       const splashEl = document.getElementById('hyna-entry-splash');
+      const curlEl = document.getElementById('hyna-page-curl');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isEntering = rootEl.classList.contains('hyna-entering');
 
       if (reduced) {
         rootEl.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
         if (splashEl) splashEl.remove();
+        if (curlEl) curlEl.remove();
         return;
       }
 
@@ -7161,7 +7240,8 @@ Chief Executive Officer | HynaStudio`;
       setTimeout(() => {
         rootEl.classList.remove('hyna-entering', 'hyna-reveal');
         if (splashEl) splashEl.remove();
-      }, 1550);
+        if (curlEl) curlEl.remove();
+      }, 1620);
     })();
   </script>
 </body>
