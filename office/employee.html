@@ -18,6 +18,9 @@
         if (sessionStorage.getItem('hyna_transition_in') === '1') {
           document.documentElement.classList.add('hyna-entering');
         }
+        if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('hyna-anim-prep');
+        }
       } catch (e) { }
     })();
   </script>
@@ -1925,16 +1928,56 @@
     }
 
     html.hyna-entering body {
-      background: #061c2e;
+      background: #021c34;
     }
 
     html.hyna-entering #hyna-entry-splash {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       position: fixed;
       inset: 0;
       z-index: 9998;
-      background: #061c2e url('/office/assets/transition_splash.jpg') center/cover no-repeat;
+      background:
+        radial-gradient(circle at 12% 28%, #9be9f7 0%, rgba(155, 233, 247, 0) 46%),
+        radial-gradient(circle at 86% 78%, #011526 0%, rgba(1, 21, 38, 0) 58%),
+        linear-gradient(128deg, #7cdaf0 0%, #249fd0 34%, #065d8c 68%, #021c34 100%);
+      opacity: 1;
+      transition: opacity 1.15s cubic-bezier(.22, 1, .36, 1) .15s;
       pointer-events: all;
+      will-change: opacity;
+    }
+
+    html.hyna-entering.hyna-reveal #hyna-entry-splash {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hyna-entry-core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 240px;
+      gap: 18px;
+      transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.42);
+      transition: opacity .65s ease .05s, transform .85s cubic-bezier(.22, 1, .36, 1);
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    html.hyna-entering.hyna-reveal .hyna-entry-core {
+      opacity: 0;
+      transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.38);
+    }
+
+    .hyna-entry-word {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: .16em;
+      white-space: nowrap;
+      color: rgba(255, 255, 255, .94);
     }
 
     html.hyna-entering .app {
@@ -1943,35 +1986,123 @@
       background: radial-gradient(circle at 10% 10%, #dfeeff 0%, rgba(223, 238, 255, 0) 46%),
         radial-gradient(circle at 90% 88%, #e1eeff 0%, rgba(225, 238, 255, 0) 48%),
         linear-gradient(135deg, #ecf4ff 0%, #f1f4ff 52%, #eaf3ff 100%);
-      clip-path: circle(0px at 56px 52px);
-      -webkit-clip-path: circle(0px at 56px 52px);
-      transition: clip-path .78s cubic-bezier(.22, 1, .36, 1), -webkit-clip-path .78s cubic-bezier(.22, 1, .36, 1);
-      will-change: clip-path;
+      transform-origin: 0% 0%;
+      transform: perspective(2200px) rotateY(-12deg) scale3d(.965, .965, 1) translate3d(-14px, 0, 0);
+      opacity: 0;
+      backface-visibility: hidden;
+      transition:
+        transform 1.35s cubic-bezier(.16, 1, .3, 1),
+        opacity .85s cubic-bezier(.22, 1, .36, 1);
+      will-change: transform, opacity;
     }
 
     html.hyna-entering.hyna-reveal .app {
-      clip-path: circle(160vmax at 56px 52px);
-      -webkit-clip-path: circle(160vmax at 56px 52px);
+      transform: perspective(2200px) rotateY(0deg) scale3d(1, 1, 1) translate3d(0, 0, 0);
+      opacity: 1;
     }
 
     @media (max-width: 900px) {
-      html.hyna-entering .app {
-        clip-path: circle(0px at 38px 36px);
-        -webkit-clip-path: circle(0px at 38px 36px);
+      .hyna-entry-core {
+        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.36);
       }
 
-      html.hyna-entering.hyna-reveal .app {
-        clip-path: circle(160vmax at 38px 36px);
-        -webkit-clip-path: circle(160vmax at 38px 36px);
+      html.hyna-entering.hyna-reveal .hyna-entry-core {
+        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.32);
       }
     }
+
+    /* Smooth Glitch-Free GPU Entrance Animations for All Dashboard Elements */
+    html.hyna-anim-prep .side {
+      opacity: 0;
+      transform: translate3d(-18px, 0, 0);
+      transition: opacity .7s cubic-bezier(.22, 1, .36, 1), transform .75s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-prep .side .brand,
+    html.hyna-anim-prep .side .nav-group-label,
+    html.hyna-anim-prep .side .nav,
+    html.hyna-anim-prep .side .side-footer {
+      opacity: 0;
+      transform: translate3d(-10px, 0, 0);
+      transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-prep .top-bar > * {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0);
+      transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-prep #v-dashboard > .hd,
+    html.hyna-anim-prep #v-dashboard > .card,
+    html.hyna-anim-prep #v-dashboard .dash-layout-grid .card {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0) scale3d(.985, .985, 1);
+      transition: opacity .68s cubic-bezier(.22, 1, .36, 1), transform .72s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-go .side,
+    html.hyna-anim-go .side .brand,
+    html.hyna-anim-go .side .nav-group-label,
+    html.hyna-anim-go .side .nav,
+    html.hyna-anim-go .side .side-footer,
+    html.hyna-anim-go .top-bar > *,
+    html.hyna-anim-go #v-dashboard > .hd,
+    html.hyna-anim-go #v-dashboard > .card,
+    html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    }
+
+    html.hyna-anim-go .side { transition-delay: .02s; }
+    html.hyna-anim-go .side .brand { transition-delay: .06s; }
+    html.hyna-anim-go .side .nav-group-label { transition-delay: .1s; }
+    html.hyna-anim-go .side .nav:nth-of-type(1) { transition-delay: .12s; }
+    html.hyna-anim-go .side .nav:nth-of-type(2) { transition-delay: .15s; }
+    html.hyna-anim-go .side .nav:nth-of-type(3) { transition-delay: .18s; }
+    html.hyna-anim-go .side .nav:nth-of-type(4) { transition-delay: .21s; }
+    html.hyna-anim-go .side .nav:nth-of-type(5) { transition-delay: .24s; }
+    html.hyna-anim-go .side .nav:nth-of-type(6) { transition-delay: .27s; }
+    html.hyna-anim-go .side .nav:nth-of-type(n+7) { transition-delay: .3s; }
+    html.hyna-anim-go .side .side-footer { transition-delay: .34s; }
+
+    html.hyna-anim-go .top-bar > :nth-child(1),
+    html.hyna-anim-go .top-bar > :nth-child(2) { transition-delay: .08s; }
+    html.hyna-anim-go .top-bar > :nth-child(3) { transition-delay: .14s; }
+    html.hyna-anim-go .top-bar > :nth-child(4),
+    html.hyna-anim-go .top-bar > :nth-child(5) { transition-delay: .2s; }
+
+    html.hyna-anim-go #v-dashboard > .hd { transition-delay: .14s; }
+    html.hyna-anim-go #v-dashboard > .card { transition-delay: .26s; }
+    html.hyna-anim-go #v-dashboard .dash-layout-grid .card { transition-delay: .38s; }
   </style>
 </head>
 
 <body>
 
   <!-- Login-to-Dashboard Splash Transition Layer -->
-  <div id="hyna-entry-splash" aria-hidden="true"></div>
+  <div id="hyna-entry-splash" aria-hidden="true">
+    <div class="hyna-entry-core">
+      <svg width="92" height="92" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true">
+        <path d="M12 12H54V35C54 46.6 44.6 56 33 56C21.4 56 12 46.6 12 35V12Z" stroke="#FFFFFF" stroke-width="2.2"
+          stroke-linejoin="round" />
+        <path
+          d="M66 12H108C99 17 97 23 97 33C97 44 89 55 77 55C69 55 64 49 64 41C64 31 73 26 73 20C73 16 70 13.5 66 12Z"
+          fill="#FFFFFF" opacity="0.94" />
+        <path
+          d="M12 108H54C45 103 43 97 43 87C43 76 35 65 23 65C15 65 10 71 10 79C10 89 19 94 19 100C19 104 16 106.5 12 108Z"
+          fill="#FFFFFF" opacity="0.94" />
+        <path d="M66 108V85C66 73.4 75.4 64 87 64C98.6 64 108 73.4 108 85V108H66Z" stroke="#FFFFFF" stroke-width="2.2"
+          stroke-linejoin="round" />
+      </svg>
+      <div class="hyna-entry-word">HYNA STUDIO</div>
+    </div>
+  </div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
@@ -2007,7 +2138,8 @@
         <button class="pill" id="notif-btn" title="Notifications"
           style="background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04);padding:8px 14px">🔔
           <span id="notif-count" style="font-size:11px;font-weight:700;color:var(--tx)">0</span></button>
-        <div class="av" title="HynaStudio Employee"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee"></div>
+        <div class="av" title="HynaStudio Employee"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee">
+        </div>
       </header>
 
       <!-- Content Area (Scrolls independently within viewport) -->
@@ -2697,6 +2829,28 @@
                 parsed.seed_purged_v5 = true;
                 this.save(parsed);
               }
+              if (!parsed.seed_purged_v6) {
+                const removedProjIds = new Set();
+                parsed.projects = (parsed.projects || []).filter(p => {
+                  const pName = (p.name || "").trim().toLowerCase();
+                  const pDesc = (p.description || "").trim().toLowerCase();
+                  const isSeedOrDemo = p.id === "proj_agenta" ||
+                    p.key === "AGENTA" ||
+                    pName === "agentic ai & automation" ||
+                    (pName === "login page" && pDesc === "opening page");
+                  if (isSeedOrDemo && p.id) removedProjIds.add(p.id);
+                  return !isSeedOrDemo;
+                });
+                if (removedProjIds.size) {
+                  parsed.project_members = (parsed.project_members || []).filter(pm => !removedProjIds.has(pm.project_id));
+                  parsed.project_modules = (parsed.project_modules || []).filter(m => !removedProjIds.has(m.project_id));
+                  parsed.module_assignments = (parsed.module_assignments || []).filter(ma => !removedProjIds.has(ma.project_id));
+                  parsed.xp_transactions = (parsed.xp_transactions || []).filter(t => !removedProjIds.has(t.project_id));
+                }
+                parsed.deleted_project_ids = Array.from(new Set([...(parsed.deleted_project_ids || []), "proj_agenta", ...removedProjIds]));
+                parsed.seed_purged_v6 = true;
+                this.save(parsed);
+              }
               this.seedDefaultCompanyData(parsed);
               return parsed;
             }
@@ -2715,7 +2869,8 @@
           attendance: [],
           shift_policy: "09:00 AM",
           leave_requests: [],
-          seed_purged_v5: true
+          seed_purged_v5: true,
+          seed_purged_v6: true
         };
         this.seedDefaultCompanyData(emptyDb);
         this.save(emptyDb);
@@ -2732,43 +2887,7 @@
 
         db.deleted_employee_ids = db.deleted_employee_ids || [];
         db.deleted_employee_emails = db.deleted_employee_emails || [];
-
-        // Employees are purely user-created in the directory (no hardcoded employees automatically injected)
-        // db.employees retains only actual directory records
-
         db.deleted_project_ids = db.deleted_project_ids || [];
-        let agenta = db.projects.find(p => p.id === "proj_agenta" || p.key === "AGENTA");
-        if (!agenta && !db.deleted_project_ids.includes("proj_agenta")) {
-          agenta = JSON.parse(JSON.stringify(AGENTA_PROJECT_SEED));
-          db.projects.push(agenta);
-          changed = true;
-        } else if (agenta) {
-          if (!agenta.tasks || !agenta.tasks.length) {
-            agenta.tasks = JSON.parse(JSON.stringify(AGENTA_PROJECT_SEED.tasks));
-            changed = true;
-          }
-          if (!agenta.key) { agenta.key = "AGENTA"; changed = true; }
-          if (!agenta.health) { agenta.health = "ON TRACK"; changed = true; }
-          if (!agenta.lead_name) { agenta.lead_name = "Vignesh V.L (Software Engineering)"; changed = true; }
-        }
-
-        if (agenta && db.employees.length) {
-          db.employees.forEach(emp => {
-            const isMember = db.project_members.some(pm => pm.project_id === agenta.id && (pm.employee_id === emp.id || pm.employee_email === emp.email));
-            if (!isMember) {
-              db.project_members.push({
-                id: "pm_" + emp.id,
-                project_id: agenta.id,
-                employee_id: emp.id,
-                employee_email: emp.email,
-                role: "member",
-                assigned_by: "vigneshvelappan73051@gmail.com",
-                assigned_at: new Date().toISOString()
-              });
-              changed = true;
-            }
-          });
-        }
 
         if (changed) {
           this.save(db);
@@ -4329,7 +4448,7 @@
       }
     }
 
-    $$(".nav").forEach(b => b.onclick = ( w) => go(b.dataset.k, b.textContent.trim()));
+    $$(".nav").forEach(b => b.onclick = (w) => go(b.dataset.k, b.textContent.trim()));
     initDashboardView();
     go("dashboard", "Dashboard");
 
@@ -6993,30 +7112,56 @@ Chief Executive Officer | HynaStudio`;
     /* Initialize Application */
     renderEmployees();
 
-    /* Complete Login-to-Dashboard Top-Left Circular Reveal */
+    /* Smooth GPU Turning-Page Reveal + All-Element Staggered Entrance */
     (function () {
-      if (!document.documentElement.classList.contains('hyna-entering')) return;
-      try {
-        sessionStorage.removeItem('hyna_transition_in');
-      } catch (e) { }
+      const rootEl = document.documentElement;
       const splashEl = document.getElementById('hyna-entry-splash');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isEntering = rootEl.classList.contains('hyna-entering');
+
       if (reduced) {
-        document.documentElement.classList.remove('hyna-entering');
+        rootEl.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
         if (splashEl) splashEl.remove();
         return;
       }
+
+      if (isEntering) {
+        try { sessionStorage.removeItem('hyna_transition_in'); } catch (e) { }
+      }
+
+      const startContentReveal = (delayMs) => {
+        setTimeout(() => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              rootEl.classList.add('hyna-anim-go');
+            });
+          });
+        }, delayMs);
+
+        setTimeout(() => {
+          rootEl.classList.remove('hyna-anim-prep', 'hyna-anim-go');
+        }, delayMs + 1650);
+      };
+
+      if (!isEntering) {
+        startContentReveal(30);
+        return;
+      }
+
       setTimeout(() => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            document.documentElement.classList.add('hyna-reveal');
+            rootEl.classList.add('hyna-reveal');
           });
         });
-      }, 120);
+      }, 80);
+
+      startContentReveal(320);
+
       setTimeout(() => {
-        document.documentElement.classList.remove('hyna-entering', 'hyna-reveal');
+        rootEl.classList.remove('hyna-entering', 'hyna-reveal');
         if (splashEl) splashEl.remove();
-      }, 960);
+      }, 1550);
     })();
   </script>
 </body>
