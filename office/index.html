@@ -1473,14 +1473,15 @@
 
       var splashOverlay = document.getElementById('hynaSplashTransition');
 
-      function navigateWithSplash(triggerBtn) {
+      function navigateWithSplash(triggerBtn, targetUrl) {
+        var dest = targetUrl || '/office/employee.html';
         try {
           sessionStorage.setItem('hyna_transition_in', '1');
         } catch (err) { }
 
         var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!splashOverlay || reduced) {
-          window.location.href = '/office/dashboard.html';
+          window.location.href = dest;
           return;
         }
 
@@ -1502,7 +1503,7 @@
         });
 
         setTimeout(function () {
-          window.location.href = '/office/dashboard.html';
+          window.location.href = dest;
         }, 1350);
       }
 
@@ -1550,6 +1551,7 @@
       var emailRoleMap = {
         'vigneshvelappan73051@gmail.com': 'ceo',
         'ceo@hynastudio.com': 'ceo',
+        'admin@hynastudio.com': 'admin',
         'manager@hynastudio.com': 'manager',
         'hr@hynastudio.com': 'hr',
         'employee@hynastudio.com': 'employee'
@@ -1652,21 +1654,22 @@
 
         // Resolve user identity from demo role map or persisted employee directory
         setTimeout(function () {
-          var isCeoEmail = cleanEmail === 'vigneshvelappan73051@gmail.com' || cleanEmail === 'ceo@hynastudio.com';
-          var role = isCeoEmail ? 'ceo' : (emailRoleMap[cleanEmail] || (matchedEmp ? 'employee' : document.getElementById('role').value));
+          var isAdminEmail = cleanEmail === 'vigneshvelappan73051@gmail.com' || cleanEmail === 'ceo@hynastudio.com' || cleanEmail === 'admin@hynastudio.com';
+          var role = isAdminEmail ? (cleanEmail === 'admin@hynastudio.com' ? 'admin' : 'ceo') : (emailRoleMap[cleanEmail] || (matchedEmp ? 'employee' : document.getElementById('role').value));
+          var isAdminRole = isAdminEmail || role === 'ceo' || role === 'admin';
           sessionStorage.setItem('hyna_role', role);
           sessionStorage.setItem('hyna_user_email', cleanEmail);
-          if (isCeoEmail) {
+          if (isAdminEmail) {
             sessionStorage.setItem('hyna_user_id', 'ceo');
-            sessionStorage.setItem('hyna_user_name', 'Vignesh (CEO)');
+            sessionStorage.setItem('hyna_user_name', cleanEmail === 'admin@hynastudio.com' ? 'Admin' : 'Vignesh (CEO)');
           } else if (matchedEmp) {
             sessionStorage.setItem('hyna_user_id', matchedEmp.id);
             sessionStorage.setItem('hyna_user_name', matchedEmp.name);
           } else {
             sessionStorage.removeItem('hyna_user_id');
-            sessionStorage.setItem('hyna_user_name', role === 'ceo' ? 'Vignesh (CEO)' : cleanEmail.split('@')[0]);
+            sessionStorage.setItem('hyna_user_name', isAdminRole ? 'Vignesh (CEO)' : cleanEmail.split('@')[0]);
           }
-          navigateWithSplash(cta);
+          navigateWithSplash(cta, isAdminRole ? '/office/admin.html' : '/office/employee.html');
         }, 450);
       });
 
@@ -1730,7 +1733,7 @@
           sessionStorage.setItem('hyna_user_id', pendingResetEmployee.id);
           sessionStorage.setItem('hyna_user_name', pendingResetEmployee.name);
 
-          navigateWithSplash(saveNewPwBtn);
+          navigateWithSplash(saveNewPwBtn, '/office/employee.html');
         }, 450);
       });
 

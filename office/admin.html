@@ -4,25 +4,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>HynaStudio – Report Manager</title>
+  <title>HynaStudio – Admin Console</title>
+  <script>
+    (function () {
+      try {
+        var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
+        var rl = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
+        var uid = sessionStorage.getItem('hyna_user_id') || '';
+        var isAdm = rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com';
+        if (!isAdm && (em || rl)) {
+          window.location.replace('/office/employee.html');
+          return;
+        }
+        if (sessionStorage.getItem('hyna_transition_in') === '1') {
+          document.documentElement.classList.add('hyna-entering');
+        }
+      } catch (e) { }
+    })();
+  </script>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card-bg: #ffffff;
-      --tx: #1e2025;
-      --mu: #6b7280;
-      --ac: #6d4de0;
-      --ac-glow: rgba(109, 77, 224, 0.2);
-      --ok: #10b981;
-      --wr: #f59e0b;
-      --er: #ef4444;
-      --border: #e5e7eb;
-      c --sh1: rgba(0, 0, 0, 0.04);
-      --sh2: rgba(0, 0, 0, 0.08);
-      --o: 0 4px 16px -2px var(--sh1), 0 2px 6px -1px var(--sh2);
-      --os: 0 2px 8px -1px var(--sh1), 0 1px 3px 0 var(--sh2);
-      --i: none;
-      --side-w: 240px;
+      --bg: #edf3fc;
+      --card-bg: #f6f9ff;
+      --tx: #151c2c;
+      --mu: #64748b;
+      --ac: #3b5bdb;
+      --ac-glow: rgba(59, 91, 219, 0.2);
+      --ok: #059669;
+      --wr: #d97706;
+      --er: #e11d48;
+      --border: rgba(255, 255, 255, 0.85);
+      --sh1: rgba(173, 192, 224, 0.45);
+      --sh2: rgba(255, 255, 255, 0.96);
+      --o: 7px 7px 16px var(--sh1), -6px -6px 16px var(--sh2);
+      --os: 4px 4px 10px rgba(173, 192, 224, 0.36), -4px -4px 10px rgba(255, 255, 255, 0.94);
+      --i: inset 3px 3px 7px rgba(173, 192, 224, 0.36), inset -3px -3px 7px rgba(255, 255, 255, 0.94);
+      --side-w: 232px;
     }
 
     * {
@@ -37,7 +54,9 @@
       width: 100%;
       height: 100vh;
       overflow: hidden;
-      background: var(--bg);
+      background: radial-gradient(circle at 10% 10%, #dfeeff 0%, rgba(223, 238, 255, 0) 46%),
+        radial-gradient(circle at 90% 88%, #e1eeff 0%, rgba(225, 238, 255, 0) 48%),
+        linear-gradient(135deg, #ecf4ff 0%, #f1f4ff 52%, #eaf3ff 100%);
       color: var(--tx);
       font: 14px/1.4 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       transition: background 0.25s ease, color 0.25s ease;
@@ -48,22 +67,22 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      padding: 16px;
-      gap: 18px;
+      padding: 18px 22px;
+      gap: 22px;
     }
 
     /* Sidebar: Perfectly fitted and scrollable */
     .side {
       width: var(--side-w);
       flex-shrink: 0;
-      height: calc(100vh - 32px);
-      border-radius: 20px;
-      border: 1px solid var(--border);
+      height: calc(100vh - 36px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
       box-shadow: var(--o);
-      background: var(--card-bg);
+      background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
       display: flex;
       flex-direction: column;
-      padding: 18px 12px;
+      padding: 20px 14px 16px;
       overflow: hidden;
     }
 
@@ -71,24 +90,25 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 4px 6px 16px;
-      border-bottom: 1px solid var(--border);
+      padding: 2px 6px 14px;
+      border-bottom: none;
       flex-shrink: 0;
     }
 
     .brand-frame {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-      background: #ffffff;
-      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      background: transparent;
+      border: none;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      padding: 3px;
+      padding: 0;
       position: relative;
+      overflow: hidden;
     }
 
     .brand-frame::before {
@@ -159,11 +179,33 @@
     }
 
     .nav.on {
-      color: var(--ac);
-      background: rgba(109, 77, 224, 0.08);
-      border: 1.5px solid var(--ac);
-      box-shadow: 0 2px 6px rgba(109, 77, 224, 0.12);
+      color: #5b3ad6;
+      background: linear-gradient(90deg, rgba(109, 77, 224, 0.14) 0%, rgba(109, 77, 224, 0.05) 100%);
+      border: 1.5px solid #7c5ce6;
+      box-shadow: 0 3px 10px -2px rgba(109, 77, 224, 0.16);
       font-weight: 700;
+    }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--mu);
+      padding: 10px 14px 2px;
+      opacity: .8;
+      user-select: none;
+    }
+
+    .nav-group-label:first-child {
+      padding-top: 2px;
+    }
+
+    .nav-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 10px;
+      flex-shrink: 0;
     }
 
     .nav span {
@@ -179,21 +221,21 @@
     .side-footer {
       flex-shrink: 0;
       padding-top: 12px;
-      border-top: 1px solid var(--border);
+      border-top: none;
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
     .logout-btn {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      border: 1px solid var(--border);
+      border: 1px solid #eef2f7;
       background: #ffffff;
-      box-shadow: var(--os);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       color: var(--er);
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
       display: grid;
       place-items: center;
@@ -216,7 +258,7 @@
     .main {
       flex: 1;
       min-width: 0;
-      height: calc(100vh - 32px);
+      height: calc(100vh - 36px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -225,23 +267,24 @@
     /* Top bar: Fixed height */
     .top-bar {
       flex-shrink: 0;
-      height: 54px;
+      height: 50px;
       display: flex;
       gap: 14px;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .search {
       flex: 1;
-      max-width: 480px;
+      max-width: 440px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-      background: var(--card-bg);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      background: rgba(255, 255, 255, 0.96);
       color: var(--tx);
-      padding: 10px 18px;
+      padding: 10px 20px;
       font: inherit;
+      font-size: 13px;
       outline: 0;
       transition: border-color .15s, box-shadow .15s;
     }
@@ -315,11 +358,11 @@
     }
 
     .av {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      border: none;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
       display: grid;
       place-items: center;
       font-weight: 800;
@@ -327,8 +370,8 @@
       user-select: none;
       flex-shrink: 0;
       overflow: hidden;
-      padding: 2px;
-      background: var(--card-bg);
+      padding: 0;
+      background: transparent;
     }
 
     .av img {
@@ -340,13 +383,14 @@
     }
 
     .badge {
-      font: 700 10px/1 ui-monospace, monospace;
-      letter-spacing: .08em;
-      color: var(--ac);
-      padding: 6px 10px;
+      font: 700 10.5px/1 Inter, system-ui, sans-serif;
+      letter-spacing: .06em;
+      color: #5b3ad6;
+      padding: 7px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(109, 77, 224, 0.2);
+      border: 1px solid rgba(109, 77, 224, 0.16);
       background: rgba(109, 77, 224, 0.08);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -405,10 +449,10 @@
 
     .card {
       border-radius: 20px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.88);
       box-shadow: var(--o);
       padding: 20px;
-      background: var(--card-bg);
+      background: linear-gradient(145deg, #f8fbff 0%, #eff5ff 100%);
     }
 
     .grid {
@@ -990,7 +1034,7 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-        background: var(--bg);
+        background: #ffffff;
         transform: translateX(-105%);
         transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
         overflow: hidden;
@@ -1005,14 +1049,14 @@
         align-items: center;
         gap: 12px;
         padding: 4px 4px 14px 4px;
-        border-bottom: 1px solid rgba(124, 124, 134, 0.15);
+        border-bottom: none;
         flex-shrink: 0;
       }
 
       .brand-frame {
-        width: 42px;
-        height: 42px;
-        padding: 3px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
       }
 
       .brand-text {
@@ -1024,8 +1068,8 @@
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        border: 0;
-        background: var(--bg);
+        border: 1px solid var(--border);
+        background: #ffffff;
         box-shadow: var(--os);
         color: var(--mu);
         margin-left: auto;
@@ -1061,9 +1105,10 @@
       }
 
       .nav.on {
-        border: 1.8px solid #2365e8;
-        color: #6842ff;
-        box-shadow: 3px 3px 8px var(--sh1), -3px -3px 8px var(--sh2);
+        color: #5b3ad6;
+        background: linear-gradient(90deg, rgba(109, 77, 224, 0.14) 0%, rgba(109, 77, 224, 0.05) 100%);
+        border: 1.5px solid #7c5ce6;
+        box-shadow: 0 3px 10px -2px rgba(109, 77, 224, 0.16);
       }
 
       .nav span {
@@ -1110,8 +1155,8 @@
         height: 36px;
         border-radius: 50%;
         box-shadow: var(--os);
-        border: 0;
-        background: var(--bg);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        background: #ffffff;
         color: var(--tx);
         font-size: 16px;
         cursor: pointer;
@@ -1133,7 +1178,7 @@
         grid-area: av;
         width: 34px;
         height: 34px;
-        padding: 2px;
+        padding: 0;
       }
 
       .top-bar .search {
@@ -1864,7 +1909,7 @@
 
     .dash-layout-grid {
       display: grid;
-      grid-template-columns: 1.6fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 20px;
       align-items: start;
     }
@@ -1874,10 +1919,483 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* Login-to-Dashboard Splash Transition Reveal */
+    #hyna-entry-splash {
+      display: none;
+    }
+
+    html.hyna-entering body {
+      background: #061c2e;
+    }
+
+    html.hyna-entering #hyna-entry-splash {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: #061c2e url('/office/assets/transition_splash.jpg') center/cover no-repeat;
+      pointer-events: all;
+    }
+
+    html.hyna-entering .app {
+      position: relative;
+      z-index: 9999;
+      background: radial-gradient(circle at 10% 10%, #dfeeff 0%, rgba(223, 238, 255, 0) 46%),
+        radial-gradient(circle at 90% 88%, #e1eeff 0%, rgba(225, 238, 255, 0) 48%),
+        linear-gradient(135deg, #ecf4ff 0%, #f1f4ff 52%, #eaf3ff 100%);
+      clip-path: circle(0px at 56px 52px);
+      -webkit-clip-path: circle(0px at 56px 52px);
+      transition: clip-path .78s cubic-bezier(.22, 1, .36, 1), -webkit-clip-path .78s cubic-bezier(.22, 1, .36, 1);
+      will-change: clip-path;
+    }
+
+    html.hyna-entering.hyna-reveal .app {
+      clip-path: circle(160vmax at 56px 52px);
+      -webkit-clip-path: circle(160vmax at 56px 52px);
+    }
+
+    @media (max-width: 900px) {
+      html.hyna-entering .app {
+        clip-path: circle(0px at 38px 36px);
+        -webkit-clip-path: circle(0px at 38px 36px);
+      }
+
+      html.hyna-entering.hyna-reveal .app {
+        clip-path: circle(160vmax at 38px 36px);
+        -webkit-clip-path: circle(160vmax at 38px 36px);
+      }
+    }
+
+    /* Admin Neumorphic White & Blue Dashboard */
+    .neu-card {
+      background: linear-gradient(145deg, #f9fbff 0%, #eef4ff 100%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      box-shadow: 7px 7px 16px rgba(173, 192, 224, 0.44), -7px -7px 16px rgba(255, 255, 255, 0.96);
+      padding: 20px 22px;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .neu-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .neu-kpi {
+      background: linear-gradient(145deg, #fafcff 0%, #eef4ff 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      box-shadow: 6px 6px 14px rgba(173, 192, 224, 0.42), -6px -6px 14px rgba(255, 255, 255, 0.96);
+      padding: 18px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .neu-kpi:hover {
+      transform: translateY(-2px);
+      box-shadow: 8px 10px 20px rgba(173, 192, 224, 0.5), -6px -6px 16px rgba(255, 255, 255, 0.98);
+    }
+
+    .neu-kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .neu-kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mu);
+    }
+
+    .neu-kpi-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: #edf3ff;
+      box-shadow: inset 3px 3px 6px rgba(173, 192, 224, 0.42), inset -3px -3px 6px rgba(255, 255, 255, 0.95);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .neu-kpi-val {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      color: var(--tx);
+      line-height: 1.1;
+    }
+
+    .neu-kpi-divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.18);
+      margin: 2px 0;
+    }
+
+    .neu-kpi-foot {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--mu);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .neu-kpi-foot.up {
+      color: #059669;
+    }
+
+    .neu-kpi-foot.warn {
+      color: #d97706;
+    }
+
+    .neu-kpi-foot.bad {
+      color: #e11d48;
+    }
+
+    .neu-kpi-foot.blue {
+      color: #2563eb;
+    }
+
+    .neu-dash-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .neu-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .neu-charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .neu-card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .neu-card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--tx);
+    }
+
+    .neu-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2563eb;
+      background: #edf3ff;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 3px 3px 7px rgba(173, 192, 224, 0.35), -3px -3px 7px rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all .15s ease;
+    }
+
+    .neu-link:hover {
+      color: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .neu-inset-box {
+      background: #ecf2fe;
+      border-radius: 16px;
+      box-shadow: inset 3px 3px 7px rgba(173, 192, 224, 0.38), inset -3px -3px 7px rgba(255, 255, 255, 0.94);
+      padding: 14px 16px;
+    }
+
+    /* Bar Chart (Weekly Tasks) */
+    .neu-bars-wrap {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      height: 162px;
+      padding: 14px 12px 8px;
+      background: #ecf2fe;
+      border-radius: 16px;
+      box-shadow: inset 3px 3px 7px rgba(173, 192, 224, 0.36), inset -3px -3px 7px rgba(255, 255, 255, 0.94);
+    }
+
+    .neu-bars-grid {
+      position: absolute;
+      left: 38px;
+      right: 12px;
+      top: 14px;
+      bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .neu-bars-grid i {
+      display: block;
+      width: 100%;
+      border-top: 1px dashed rgba(148, 163, 184, 0.28);
+    }
+
+    .neu-yaxis {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      padding-bottom: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--mu);
+      text-align: right;
+      min-width: 18px;
+    }
+
+    .neu-day-col {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .neu-day-pair {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .neu-bar {
+      width: 12px;
+      min-height: 6px;
+      border-radius: 6px 6px 3px 3px;
+      transition: height .4s ease;
+    }
+
+    .neu-bar.completed {
+      background: linear-gradient(180deg, #2563eb 0%, #3b82f6 100%);
+      box-shadow: 2px 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .neu-bar.created {
+      background: linear-gradient(180deg, #93b4ff 0%, #b8ceff 100%);
+    }
+
+    .neu-day-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--mu);
+    }
+
+    .neu-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 14px;
+      margin-top: 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mu);
+    }
+
+    .neu-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .neu-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Donut Chart (Task Overview) */
+    .neu-donut-wrap {
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      background: #ecf2fe;
+      border-radius: 16px;
+      box-shadow: inset 3px 3px 7px rgba(173, 192, 224, 0.36), inset -3px -3px 7px rgba(255, 255, 255, 0.94);
+      position: relative;
+      height: 156px;
+    }
+
+    .neu-donut-center {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f9fbff 0%, #edf3ff 100%);
+      box-shadow: 4px 4px 10px rgba(173, 192, 224, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Today's Attendance 2x2 Neumorphic Inset Grid */
+    .neu-att-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .neu-att-tile {
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+      box-shadow: inset 3px 3px 7px rgba(173, 192, 224, 0.34), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      cursor: pointer;
+      transition: transform .15s ease;
+    }
+
+    .neu-att-tile:hover {
+      transform: translateY(-1px);
+    }
+
+    .neu-att-tile b {
+      display: block;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .neu-att-tile span {
+      display: block;
+      margin-top: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .neu-att-tile.present {
+      background: linear-gradient(145deg, #edfdf5 0%, #e1f9ed 100%);
+      color: #059669;
+    }
+
+    .neu-att-tile.late {
+      background: linear-gradient(145deg, #fffbeb 0%, #fef3d6 100%);
+      color: #d97706;
+    }
+
+    .neu-att-tile.absent {
+      background: linear-gradient(145deg, #fff1f3 0%, #ffe4e8 100%);
+      color: #e11d48;
+    }
+
+    .neu-att-tile.leave {
+      background: linear-gradient(145deg, #eef2ff 0%, #e3eafe 100%);
+      color: #2563eb;
+    }
+
+    /* Upcoming Meetings & Lists */
+    .neu-meeting-card {
+      background: #ecf2fe;
+      border-radius: 16px;
+      box-shadow: inset 3px 3px 7px rgba(173, 192, 224, 0.36), inset -3px -3px 7px rgba(255, 255, 255, 0.94);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .neu-join-btn {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: linear-gradient(145deg, #f9fbff 0%, #edf3ff 100%);
+      box-shadow: 4px 4px 10px rgba(173, 192, 224, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.96);
+      color: #2563eb;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all .15s ease;
+    }
+
+    .neu-join-btn:hover {
+      color: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .neu-prog-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #e3ecfd;
+      box-shadow: inset 2px 2px 4px rgba(168, 188, 222, 0.45), inset -2px -2px 4px rgba(255, 255, 255, 0.92);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .neu-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb 0%, #5b3ad6 100%);
+    }
+
+    @media (max-width: 1120px) {
+      .neu-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .neu-charts-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .neu-dash-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .neu-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 
 <body>
+
+  <!-- Login-to-Dashboard Splash Transition Layer -->
+  <div id="hyna-entry-splash" aria-hidden="true"></div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
@@ -1908,10 +2426,11 @@
       <!-- Top Fixed Bar -->
       <header class="top-bar">
         <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
-        <span class="badge">● SUPER ADMIN</span>
+        <span class="badge">‹ ADMIN</span>
         <input class="search" id="global-search" placeholder="Search resources, records, directives…">
-        <button class="pill" id="notif-btn" title="Notifications">🔔 <span id="notif-count"
-            style="font-size:11px;color:var(--ac)">0</span></button>
+        <button class="pill" id="notif-btn" title="Notifications"
+          style="background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04);padding:8px 14px">🔔
+          <span id="notif-count" style="font-size:11px;font-weight:700;color:var(--tx)">0</span></button>
         <div class="av" title="HynaStudio Admin"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
       </header>
 
@@ -1986,86 +2505,10 @@
             </div>
           </div>
 
-          <!-- Two Column Grid: Action Required & Bulletins (Left) + Celebrations (Right) -->
+          <!-- Two Column Grid: Empty Left Space + Celebrations (Right) -->
           <div class="dash-layout-grid">
-            <!-- Left Column -->
-            <div style="display:flex;flex-direction:column;gap:20px">
-
-              <!-- Action Required Card -->
-              <div class="card"
-                style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div
-                      style="width:36px;height:36px;border-radius:10px;background:rgba(245, 158, 11, 0.12);color:#f59e0b;display:grid;place-items:center;font-size:18px">
-                      📄
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Action Required</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Pending items waiting for your review
-                        &amp; approval</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span class="tag"
-                      style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:#f3f4f6;color:var(--tx)"
-                      id="action-req-tag">0 TOTAL</span>
-                    <a href="javascript:void(0)" onclick="go('leaves', 'Leaves')"
-                      style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px">Open
-                      Queue ↗</a>
-                  </div>
-                </div>
-
-                <div id="action-req-body" style="padding:30px 16px;text-align:center">
-                  <div
-                    style="width:32px;height:32px;border-radius:50%;border:2px solid #10b981;color:#10b981;display:grid;place-items:center;font-weight:800;font-size:15px;margin:0 auto 10px">
-                    ✓</div>
-                  <div style="font-weight:800;font-size:14px;color:var(--tx)">All queues cleared</div>
-                  <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">No pending leave requests or
-                    expense reimbursement approvals.</div>
-                </div>
-              </div>
-
-              <!-- Bulletins & Directives Card -->
-              <div class="card"
-                style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div
-                      style="width:36px;height:36px;border-radius:10px;background:rgba(124, 58, 237, 0.12);color:#7c3aed;display:grid;place-items:center;font-size:18px">
-                      📢
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Bulletins &amp; Directives</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Official corporate releases &amp; policies
-                      </div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <a href="javascript:void(0)" onclick="toast('Showing all bulletins')"
-                      style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px"
-                      id="bulletin-browse-link">Browse All (0) ↗</a>
-                    <button class="pill p hide" id="dash-broadcast-btn"
-                      style="padding:4px 10px;font-size:11px;font-weight:700" onclick="openBroadcastModal()">+
-                      Broadcast</button>
-                  </div>
-                </div>
-
-                <div id="bulletin-list">
-                  <div style="padding:32px 16px;text-align:center" id="bulletin-empty">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8"
-                      stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;display:block">
-                      <path d="m3 11 18-5v12L3 14v-3z" />
-                      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-                    </svg>
-                    <div style="font-weight:800;font-size:14px;color:var(--tx)">No published bulletins</div>
-                    <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">Official corporate directives
-                      and notices will appear here once broadcasted.</div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
+            <!-- Left Column (kept empty) -->
+            <div aria-hidden="true"></div>
 
             <!-- Right Column -->
             <div style="display:flex;flex-direction:column;gap:20px">
@@ -2411,13 +2854,15 @@
           </div>
         </section>
 
-        <!-- SECTION: Generic / Other Modules -->
+        <!-- SECTION: Dynamic Admin Modules -->
         <section id="v-other" class="hide">
-          <div class="card empty" style="margin-top:20px">
-            <h1 id="otn" style="margin-bottom:8px">Module</h1>
-            <div class="sub">Module configured and ready in HynaStudio enterprise suite.</div>
-            <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Command
-              Center</button>
+          <div id="admin-module-root">
+            <div class="card empty" style="margin-top:20px">
+              <h1 id="otn" style="margin-bottom:8px">Module</h1>
+              <div class="sub">Module configured and ready in HynaStudio enterprise suite.</div>
+              <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Command
+                Center</button>
+            </div>
           </div>
         </section>
 
@@ -2471,49 +2916,69 @@
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
 
-    // Role-based access
+    // Role-based access (Admin Console page)
     const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-    const isCeoUser = storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || sessionStorage.getItem('hyna_role') === 'ceo';
-    const userRole = isCeoUser ? 'ceo' : (sessionStorage.getItem('hyna_role') || 'employee');
-    const roleBadgeMap = { ceo: 'CEO', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
+    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
+    const isCeoUser = !storedUserEmail || storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
+    if (!isCeoUser) {
+      window.location.replace('/office/employee.html');
+    }
+    const userRole = storedRoleRaw === 'admin' ? 'admin' : 'ceo';
+    const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
 
-    // Nav items visible to non-CEO roles (Employees tab removed for regular staff)
-    const limitedNav = ['dashboard', 'projects', 'attendance', 'leaves', 'helpdesk', 'announcements'];
-
-    // Real navigation definitions
-    const allNav = [
-      ["dashboard", "▦", "Dashboard"],
-      ["projects", "▣", "Projects"],
-      ["employees", "☺", "Employees"],
-      ["attendance", "◷", "Attendance"],
-      ["leaves", "▤", "Leaves"],
-      ["payroll", "₹", "Payroll"],
-      ["documents", "▥", "Documents"],
-      ["helpdesk", "◎", "Helpdesk"],
-      ["tickets", "▭", "Tickets"],
-      ["performance", "★", "Performance"],
-      ["announcements", "📢", "Announcements"],
-      ["training", "🎓", "Training & LMS"],
-      ["induction", "🎓", "Induction Academy"],
-      ["settings", "⚙", "Company Settings"]
+    // Admin Sidebar Structure: grouped sections + bottom dividers
+    const adminNavSections = [
+      {
+        label: 'GENERAL',
+        items: [
+          ["dashboard", "<svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor'><rect x='2' y='2' width='12' height='12' rx='3.5'/></svg>", "Dashboard"]
+        ]
+      },
+      {
+        label: 'WORK MANAGEMENT',
+        items: [
+          ["projects", "▣", "Projects"],
+          ["tasks", "☑", "Tasks"],
+          ["meeting", "◫", "Meeting"],
+          ["message", "✉", "Message"]
+        ]
+      },
+      {
+        label: 'STAFF MANAGEMENT',
+        items: [
+          ["employees", "☺", "Employees"],
+          ["attendance", "◷", "Attendance"],
+          ["department", "⊞", "Department"],
+          ["payroll", "₹", "Payroll"],
+          ["performance", "★", "Performance"],
+          ["helpdesk", "◎", "Helpdesk"]
+        ]
+      },
+      {
+        divider: true,
+        items: [
+          ["announcements", "📢", "Announcement"]
+        ]
+      },
+      {
+        divider: true,
+        items: [
+          ["settings", "⚙", "Setting"]
+        ]
+      }
     ];
 
-    // Filter nav based on role
-    const nav = userRole === 'ceo' ? allNav : allNav.filter(n => limitedNav.includes(n[0]));
+    const nav = adminNavSections.flatMap(s => s.items);
 
     // Update badge text and footer role label
     const badgeEl = document.querySelector('.badge');
-    if (badgeEl) badgeEl.innerHTML = '● ' + (isCeoUser ? 'CEO' : (roleBadgeMap[userRole] || 'EMPLOYEE'));
+    if (badgeEl) badgeEl.innerHTML = '‹ ' + (roleBadgeMap[userRole] || 'ADMIN');
     const sideRoleEl = document.getElementById('side-role-label');
-    if (sideRoleEl) sideRoleEl.textContent = isCeoUser ? 'Office of the CEO' : 'Staff Portal • ' + (roleBadgeMap[userRole] || 'Employee');
+    if (sideRoleEl) sideRoleEl.textContent = 'Office of the CEO';
     const sideNmEl = document.querySelector('.side-footer .nm');
     if (sideNmEl) {
-      if (isCeoUser) {
-        sideNmEl.innerHTML = `Vignesh <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Office of the CEO</small>`;
-      } else {
-        const actorName = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
-        sideNmEl.innerHTML = `${esc(actorName)} <small id="side-role-label" style="font-size:10px;color:var(--mu);font-weight:700">Staff Portal • ${roleBadgeMap[userRole] || 'Employee'}</small>`;
-      }
+      const adminLabel = sessionStorage.getItem('hyna_user_name') || 'Vignesh';
+      sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Admin Console</small>`;
     }
 
     /* ============================================================
@@ -2874,8 +3339,10 @@
         const storedName = sessionStorage.getItem("hyna_user_name") || "";
 
         const isCeo = storedRole === "ceo" ||
+          storedRole === "admin" ||
           email === "vigneshvelappan73051@gmail.com" ||
           email === "ceo@hynastudio.com" ||
+          email === "admin@hynastudio.com" ||
           storedId === "ceo";
 
         if (isCeo) {
@@ -2914,7 +3381,7 @@
       isAdmin(actor) {
         if (!actor) return false;
         const em = (actor.email || "").trim().toLowerCase();
-        return actor.role === "ceo" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || actor.id === "ceo";
+        return actor.role === "ceo" || actor.role === "admin" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || em === "admin@hynastudio.com" || actor.id === "ceo";
       },
 
       assertAdmin(actor) {
@@ -3789,93 +4256,325 @@
 
       if (isCeo) {
         // ==========================================
-        // CEO DASHBOARD: Command Center (Executive)
+        // ADMIN DASHBOARD: Neumorphic White & Blue Command Center
         // ==========================================
+        const firstName = (actor && actor.name) ? actor.name.split(" ")[0] : "Vignesh";
+        const hr = new Date().getHours();
+        const greet = hr < 12 ? "Good morning" : (hr < 17 ? "Good afternoon" : "Good evening");
+
+        const employeesList = (db.employees && db.employees.length) ? db.employees : [];
+        const projectsList = (db.projects && db.projects.length) ? db.projects : [];
+        const modulesList = (db.project_modules && db.project_modules.length) ? db.project_modules : [];
+
+        const totalProjects = projectsList.length;
+        const activeProjects = projectsList.filter(p => (p.status || "Active") !== "Completed").length;
+        const completedTasks = modulesList.filter(m => m.is_completed || m.status === "Completed" || m.status === "Done").length;
+        const pendingTasks = Math.max(0, modulesList.length - completedTasks);
+
+        const actualPresent = todayLogs.length;
+        const lateCount = todayLogs.filter(a => a.is_late || a.status === "Late").length;
+        const absentCount = Math.max(0, totalStaff - actualPresent - onLeaveCount);
+
+        // Weekly tasks bar breakdown (Mon-Fri)
+        const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+        const weekCompleted = [0, 0, 0, 0, 0];
+        const weekCreated = [0, 0, 0, 0, 0];
+        modulesList.forEach(m => {
+          const cDay = m.created_at ? new Date(m.created_at).getDay() : 1;
+          if (cDay >= 1 && cDay <= 5) weekCreated[cDay - 1]++;
+          if (m.is_completed || m.status === "Completed" || m.status === "Done") {
+            const dDay = m.completed_at ? new Date(m.completed_at).getDay() : cDay;
+            if (dDay >= 1 && dDay <= 5) weekCompleted[dDay - 1]++;
+          }
+        });
+        const maxBarVal = Math.max(16, ...weekCompleted, ...weekCreated);
+
+        // Task status donut counts
+        const inProgressCount = modulesList.filter(m => !m.is_completed && (m.status === "In Progress" || m.status === "Active")).length;
+        const inReviewCount = modulesList.filter(m => !m.is_completed && m.status === "In Review").length;
+        const blockedCount = modulesList.filter(m => !m.is_completed && m.status === "Blocked").length;
+        const todoCount = modulesList.filter(m => !m.is_completed && (!m.status || m.status === "Todo")).length;
+        const backlogCount = modulesList.filter(m => !m.is_completed && m.status === "Backlog").length;
+
+        const donutParts = [
+          { label: "Completed", count: completedTasks, color: "#10b981" },
+          { label: "In Progress", count: inProgressCount, color: "#2563eb" },
+          { label: "In Review", count: inReviewCount, color: "#6366f1" },
+          { label: "Blocked", count: blockedCount, color: "#e11d48" },
+          { label: "Todo", count: todoCount, color: "#60a5fa" },
+          { label: "Backlog", count: backlogCount, color: "#94a3b8" }
+        ];
+        const totalDonut = donutParts.reduce((s, p) => s + p.count, 0);
+        const radius = 50;
+        const circ = 2 * Math.PI * radius;
+        let offsetAcc = 0;
+        const donutSegmentsSvg = totalDonut > 0
+          ? donutParts.filter(p => p.count > 0).map(p => {
+            const segLen = (p.count / totalDonut) * circ;
+            const dash = `${Math.max(2, segLen - 3)} ${circ}`;
+            const seg = `<circle cx="66" cy="66" r="${radius}" fill="none" stroke="${p.color}" stroke-width="14" stroke-dasharray="${dash}" stroke-dashoffset="${-offsetAcc}" stroke-linecap="butt"/>`;
+            offsetAcc += segLen;
+            return seg;
+          }).join("")
+          : donutParts.map((p, idx) => {
+            const segLen = circ / donutParts.length;
+            const dash = `${segLen - 4} ${circ}`;
+            const seg = `<circle cx="66" cy="66" r="${radius}" fill="none" stroke="${p.color}" stroke-opacity="0.32" stroke-width="14" stroke-dasharray="${dash}" stroke-dashoffset="${-(idx * segLen)}"/>`;
+            return seg;
+          }).join("");
+
+        let meetings = [];
+        try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+
         vDash.innerHTML = `
-          <div class="hd">
+          <div class="hd" style="align-items:center;margin-bottom:20px">
             <div>
-              <h1>Command Center <span class="badge" id="dash-mode-badge" style="background:rgba(124, 58, 237, 0.1);color:#7c3aed;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px">OPERATIONAL MODE</span></h1>
-              <div class="sub" id="live-time">Operating System • Core Operational</div>
-            </div>
-            <div class="top" id="dash-top-actions">
-              <button class="pill" onclick="onDashboardAttendanceClick()" style="display:inline-flex;align-items:center;gap:6px">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                Attendance
-              </button>
-              <button class="pill" onclick="openLeaveModal()" style="display:inline-flex;align-items:center;gap:6px">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                Apply Leave
-              </button>
-              <button class="pill p" id="dash-broadcast-btn" onclick="openBroadcastModal()">+ Broadcast</button>
+              <h1 style="font-size:26px;font-weight:800;color:var(--tx);letter-spacing:-.025em">${esc(greet)}, ${esc(firstName)}</h1>
+              <div class="sub" id="live-time" style="margin-top:4px;font-size:13px">Here's what's happening at HynaStudio today.</div>
             </div>
           </div>
 
-          <div class="grid g5">
-            <div class="card stat"><span class="ic">👥</span><small>HEADCOUNT</small><b id="stat-headcount">${totalStaff}</b><span
-                class="sub" id="stat-div">${deptsCount} Division${deptsCount === 1 ? '' : 's'}</span></div>
-            <div class="card stat"><span class="ic ok">⏱</span><small>PRESENT</small><b id="stat-present">${presentCount}</b><span
-                class="ok sub" id="stat-present-rate">${presentRate}% rate</span></div>
-            <div class="card stat"><span class="ic wr">▤</span><small>ON LEAVE</small><b id="stat-leave">${onLeaveCount}</b><span
-                class="sub">Active Leaves</span></div>
-            <div class="card stat"><span class="ic">✓</span><small>APPROVALS</small><b id="stat-approvals">${pendingApprovals}</b><span class="sub">${pendingApprovals} Pending</span></div>
-            <div class="card stat"><span class="ic er">◎</span><small>HELPDESK</small><b id="stat-helpdesk">0</b><span class="sub">0 High Pri</span></div>
-          </div>
-
-          <div class="grid g2" style="margin-top:20px">
-            <div class="grid">
-              <div class="card">
-                <div class="hd">
-                  <div>
-                    <h2>Action Required</h2>
-                    <div class="sub">Pending items awaiting review and executive sign-off</div>
-                  </div>
-                  <span class="tag" id="action-req-tag">${pendingApprovals} TOTAL</span>
-                </div>
-                <div class="empty" id="action-req-body">
-                  ${pendingApprovals > 0 ? `<b>${pendingApprovals} pending approval requests</b>Review in Leaves / Attendance.` : '<b class="ok">✓ All queues cleared</b>No pending requests or operational blocks found.'}
-                </div>
+          <!-- 4 Minimal Neumorphic KPI Cards (single row matching reference layout) -->
+          <div class="neu-kpi-grid">
+            <div class="neu-kpi" onclick="go('employees','Employees')">
+              <div class="neu-kpi-top">
+                <span class="neu-kpi-label">Total Employees</span>
+                <span class="neu-kpi-icon" style="color:#2563eb">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
               </div>
-
-              <div class="card">
-                <div class="hd">
-                  <div>
-                    <h2>Bulletins &amp; Directives</h2>
-                    <div class="sub">Official releases, corporate protocols, and guidelines</div>
-                  </div>
-                  <button class="pill p" id="dash-new-bulletin-btn" onclick="openBroadcastModal()">+ New Bulletin</button>
-                </div>
-                <div id="bulletin-list">
-                  ${(db.broadcasts && db.broadcasts.length) ? db.broadcasts.map(b => `
-                    <div class="row" style="border-radius:20px;display:block;margin-bottom:8px">
-                      <span class="tag">${esc(b.tag || 'OPERATIONS')}</span>
-                      <span class="sub" style="float:right">${esc(b.date || '')}</span>
-                      <div class="nm" style="margin-top:8px">${esc(b.title)}<small>By ${esc(b.author || 'Office of the CEO')}</small></div>
-                      ${b.message ? `<div class="sub" style="margin-top:4px">${esc(b.message)}</div>` : ''}
-                    </div>
-                  `).join('') : `
-                    <div class="empty" id="bulletin-empty">
-                      <b>No active bulletins</b>
-                      Official executive announcements will appear here.
-                    </div>
-                  `}
-                </div>
-              </div>
+              <div class="neu-kpi-val" id="stat-headcount">${totalStaff}</div>
+              <div class="neu-kpi-divider"></div>
+              <div class="neu-kpi-foot up" id="stat-div">↗ ${deptsCount} division${deptsCount === 1 ? '' : 's'} active</div>
             </div>
 
-            <div class="grid" style="align-content:start">
-              <div class="card">
-                <div class="hd">
-                  <h2>Live Pulse</h2>
-                  <button class="pill p" onclick="toast('Pulse log refreshed')">Refresh</button>
-                </div>
-                <div class="empty">All services and systems operational</div>
+            <div class="neu-kpi" onclick="go('projects','Projects')">
+              <div class="neu-kpi-top">
+                <span class="neu-kpi-label">Total Projects</span>
+                <span class="neu-kpi-icon" style="color:#4f46e5">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                </span>
               </div>
-              <div class="card">
-                <div class="hd">
-                  <h2>Celebrations &amp; Milestones</h2>
-                </div>
-                <div class="empty">No scheduled events for this cycle</div>
+              <div class="neu-kpi-val" id="stat-projects">${totalProjects}</div>
+              <div class="neu-kpi-divider"></div>
+              <div class="neu-kpi-foot blue">↗ ${activeProjects} active projects</div>
+            </div>
+
+            <div class="neu-kpi" onclick="go('tasks','Tasks')">
+              <div class="neu-kpi-top">
+                <span class="neu-kpi-label">Pending Tasks</span>
+                <span class="neu-kpi-icon" style="color:#d97706">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
               </div>
+              <div class="neu-kpi-val" id="stat-pending-tasks">${pendingTasks}</div>
+              <div class="neu-kpi-divider"></div>
+              <div class="neu-kpi-foot warn" id="stat-completed-tasks">✓ ${completedTasks} completed tasks</div>
+            </div>
+
+            <div class="neu-kpi" onclick="go('attendance','Attendance')">
+              <div class="neu-kpi-top">
+                <span class="neu-kpi-label">Today's Attendance</span>
+                <span class="neu-kpi-icon" style="color:#059669">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+                </span>
+              </div>
+              <div class="neu-kpi-val" id="stat-present">${actualPresent}/${totalStaff || 1}</div>
+              <div class="neu-kpi-divider"></div>
+              <div class="neu-kpi-foot bad" id="stat-absent">${absentCount} absent today</div>
+            </div>
+          </div>
+
+          <!-- Main Two-Column Grid matching Layout -->
+          <div class="neu-dash-grid">
+            <!-- Left Column: Project Overview, Charts Row, Team Members -->
+            <div class="neu-col">
+
+              <!-- Project Overview -->
+              <div class="neu-card">
+                <div class="neu-card-hd">
+                  <div class="neu-card-title">Project Overview</div>
+                  <button class="neu-link" onclick="go('projects','Projects')">View all →</button>
+                </div>
+                ${projectsList.length ? `
+                  <div style="display:grid;gap:12px">
+                    ${projectsList.slice(0, 3).map(p => {
+                      const pct = Math.min(100, Math.max(0, Number(p.progress) || 0));
+                      return `
+                        <div class="neu-inset-box" style="cursor:pointer" onclick="go('projects','Projects')">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                            <div style="font-weight:700;font-size:13.5px;color:var(--tx)">${esc(p.name)}</div>
+                            <span class="tag" style="font-size:10px">${pct}% • ${esc(p.status || 'Active')}</span>
+                          </div>
+                          <div class="neu-prog-track"><div class="neu-prog-fill" style="width:${pct}%"></div></div>
+                        </div>`;
+                    }).join("")}
+                  </div>
+                ` : `
+                  <div class="neu-inset-box" style="text-align:center;padding:24px 16px">
+                    <div style="font-weight:700;color:var(--tx);margin-bottom:4px">No projects in pipeline</div>
+                    <div class="sub" style="font-size:12px;margin-bottom:12px">Launch a project to monitor delivery milestones here.</div>
+                    <button class="neu-link" onclick="openNewProjectModal()">+ Create Project</button>
+                  </div>
+                `}
+              </div>
+
+              <!-- Charts Row: Weekly Tasks + Task Overview -->
+              <div class="neu-charts-row">
+                <!-- Weekly Tasks -->
+                <div class="neu-card">
+                  <div class="neu-card-hd" style="margin-bottom:12px">
+                    <div class="neu-card-title">Weekly Tasks</div>
+                  </div>
+                  <div class="neu-bars-wrap">
+                    <div class="neu-bars-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="neu-yaxis">
+                      <span>${maxBarVal}</span>
+                      <span>${Math.round(maxBarVal * 0.75)}</span>
+                      <span>${Math.round(maxBarVal * 0.5)}</span>
+                      <span>${Math.round(maxBarVal * 0.25)}</span>
+                      <span>0</span>
+                    </div>
+                    ${weekDays.map((day, idx) => {
+                      const compH = Math.max(6, Math.round((weekCompleted[idx] / maxBarVal) * 110));
+                      const creaH = Math.max(6, Math.round((weekCreated[idx] / maxBarVal) * 110));
+                      return `
+                        <div class="neu-day-col" title="${day}: ${weekCompleted[idx]} completed, ${weekCreated[idx]} created">
+                          <div class="neu-day-pair">
+                            <div class="neu-bar completed" style="height:${weekCompleted[idx] ? compH : 8}px;opacity:${weekCompleted[idx] ? 1 : 0.28}"></div>
+                            <div class="neu-bar created" style="height:${weekCreated[idx] ? creaH : 8}px;opacity:${weekCreated[idx] ? 1 : 0.32}"></div>
+                          </div>
+                          <div class="neu-day-lbl">${day}</div>
+                        </div>`;
+                    }).join("")}
+                  </div>
+                  <div class="neu-legend">
+                    <span class="neu-legend-item"><i class="neu-dot" style="background:#2563eb"></i>Completed</span>
+                    <span class="neu-legend-item"><i class="neu-dot" style="background:#93b4ff"></i>Created</span>
+                  </div>
+                </div>
+
+                <!-- Task Overview -->
+                <div class="neu-card">
+                  <div class="neu-card-hd" style="margin-bottom:12px">
+                    <div class="neu-card-title">Task Overview</div>
+                  </div>
+                  <div class="neu-donut-wrap">
+                    <svg width="132" height="132" viewBox="0 0 132 132" style="transform:rotate(-90deg)">
+                      ${donutSegmentsSvg}
+                    </svg>
+                    <div class="neu-donut-center">
+                      <b style="font-size:18px;font-weight:800;color:var(--tx);line-height:1">${modulesList.length}</b>
+                      <span style="font-size:9.5px;font-weight:700;color:var(--mu);text-transform:uppercase;margin-top:2px">Tasks</span>
+                    </div>
+                  </div>
+                  <div class="neu-legend">
+                    ${donutParts.map(p => `<span class="neu-legend-item"><i class="neu-dot" style="background:${p.color}"></i>${p.label}</span>`).join("")}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Team Members -->
+              <div class="neu-card">
+                <div class="neu-card-hd">
+                  <div class="neu-card-title">Team Members</div>
+                  <button class="neu-link" onclick="go('employees','Employees')">View all →</button>
+                </div>
+                ${employeesList.length ? `
+                  <div style="display:grid;gap:10px">
+                    ${employeesList.slice(0, 4).map(emp => `
+                      <div class="neu-inset-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                          <div class="av" style="width:34px;height:34px;font-size:12px;background:#e3ecfd;color:#2563eb;box-shadow:none">${esc(emp.initials || (emp.name || "HS").slice(0, 2).toUpperCase())}</div>
+                          <div style="min-width:0">
+                            <div style="font-weight:700;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(emp.name)}</div>
+                            <div class="sub" style="font-size:11.5px">${esc(emp.designation || 'Staff')} • ${esc(emp.department || 'Engineering')}</div>
+                          </div>
+                        </div>
+                        <span class="tag" style="font-size:10px">${esc(emp.badge || 'ACTIVE')}</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : `
+                  <div class="neu-inset-box" style="text-align:center;padding:22px 16px">
+                    <div style="font-weight:700;color:var(--tx);margin-bottom:4px">No team members listed</div>
+                    <div class="sub" style="font-size:12px;margin-bottom:12px">Invite staff in Employees to populate your team roster.</div>
+                    <button class="neu-link" onclick="go('employees','Employees')">+ Manage Team</button>
+                  </div>
+                `}
+              </div>
+
+            </div>
+
+            <!-- Right Column: Today's Attendance + Upcoming Meetings -->
+            <div class="neu-col">
+
+              <!-- Today's Attendance -->
+              <div class="neu-card">
+                <div class="neu-card-hd">
+                  <div class="neu-card-title">Today's Attendance</div>
+                </div>
+                <div class="neu-att-grid">
+                  <div class="neu-att-tile present" onclick="go('attendance','Attendance')">
+                    <b>${actualPresent}</b>
+                    <span>Present</span>
+                  </div>
+                  <div class="neu-att-tile late" onclick="go('attendance','Attendance')">
+                    <b>${lateCount}</b>
+                    <span>Late</span>
+                  </div>
+                  <div class="neu-att-tile absent" onclick="go('attendance','Attendance')">
+                    <b>${absentCount}</b>
+                    <span>Absent</span>
+                  </div>
+                  <div class="neu-att-tile leave" onclick="go('helpdesk','Helpdesk')">
+                    <b>${onLeaveCount}</b>
+                    <span>On Leave</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upcoming Meetings -->
+              <div class="neu-card">
+                <div class="neu-card-hd">
+                  <div class="neu-card-title">Upcoming Meetings</div>
+                  <button class="neu-link" onclick="go('meeting','Meeting')">View all →</button>
+                </div>
+                ${meetings.length ? `
+                  <div style="display:flex;flex-direction:column;gap:12px">
+                    ${meetings.slice(0, 3).map(mt => `
+                      <div class="neu-meeting-card">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                          <div style="font-weight:700;font-size:13.5px;color:var(--tx)">${esc(mt.title)}</div>
+                          <span class="tag" style="font-size:9.5px">TEAM</span>
+                        </div>
+                        <div class="sub" style="font-size:11.5px;display:flex;align-items:center;gap:6px">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                          ${esc(mt.when)}
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                          <div style="display:flex;align-items:center">
+                            <span style="width:22px;height:22px;border-radius:50%;background:#dbeafe;color:#2563eb;font-size:9px;font-weight:800;display:grid;place-items:center;border:1.5px solid #fff">HS</span>
+                            <span style="width:22px;height:22px;border-radius:50%;background:#e0e7ff;color:#4f46e5;font-size:9px;font-weight:800;display:grid;place-items:center;border:1.5px solid #fff;margin-left:-6px">AD</span>
+                          </div>
+                          <span class="sub" style="font-size:11px">${esc(mt.host || 'Leadership')}</span>
+                        </div>
+                        <button class="neu-join-btn" onclick="toast('Joining ${esc(mt.title)}…')">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                          Join Meeting
+                        </button>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : `
+                  <div class="neu-inset-box" style="text-align:center;padding:24px 16px">
+                    <div style="font-weight:700;color:var(--tx);margin-bottom:4px">No upcoming meetings</div>
+                    <div class="sub" style="font-size:12px;margin-bottom:12px">Schedule leadership syncs or team standups.</div>
+                    <button class="neu-link" onclick="go('meeting','Meeting')">+ Schedule Meeting</button>
+                  </div>
+                `}
+              </div>
+
             </div>
           </div>
         `;
@@ -3883,8 +4582,8 @@
         // ==========================================
         // EMPLOYEE DASHBOARD: Personal Workspace Hub
         // ==========================================
-        const rawName = (actor && actor.name && actor.name !== "CEO") ? actor.name : "Team Member";
-        const firstName = rawName.split(" ")[0] || "Member";
+        const rawName = (actor && actor.name && actor.name !== "CEO") ? actor.name : "Employee";
+        const firstName = rawName.split(" ")[0] || "Employee";
         const fullName = rawName;
         const email = (actor && actor.email) ? actor.email : "employee@hynastudio.com";
         const dept = (actor && actor.department) ? actor.department.toUpperCase() : "ENGINEERING";
@@ -3892,7 +4591,7 @@
 
         const now = new Date();
         const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const months = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
         const fullMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
         const dateStr = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()} • System Operational`;
         const cohortStr = `${fullMonths[now.getMonth()].toUpperCase()} COHORT`;
@@ -3903,12 +4602,12 @@
             <div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                 <h1 style="font-size:24px;font-weight:800;color:var(--tx);margin:0" id="dash-welcome-title">Welcome, ${esc(firstName)}</h1>
-                <span style="font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:6px;background:#f3f4f6;color:#4b5563" id="dash-dept-badge">${esc(dept)}</span>
+                <span style="font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:7px;background:#e6eef8;color:#334155" id="dash-dept-badge">${esc(dept)}</span>
               </div>
               <div class="sub" style="font-size:13px;color:var(--mu);margin-top:4px" id="dash-date-subtitle">${esc(dateStr)}</div>
             </div>
             <div class="top">
-              <button class="pill" onclick="onDashboardAttendanceClick()" style="padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">
+              <button class="pill" onclick="onDashboardAttendanceClick()" style="padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 Attendance
               </button>
@@ -3916,9 +4615,9 @@
           </div>
 
           <!-- User Profile Strip Card -->
-          <div class="card" style="padding:16px 22px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;background:#ffffff;border:1px solid var(--border)">
+          <div class="card" style="padding:15px 22px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:14px">
-              <div style="width:44px;height:44px;border-radius:12px;background:rgba(124, 58, 237, 0.1);color:#7c3aed;display:grid;place-items:center;font-size:20px">
+              <div style="width:42px;height:42px;border-radius:12px;background:#ede9fe;color:#5b3ad6;display:grid;place-items:center;font-size:19px">
                 💼
               </div>
               <div>
@@ -3926,7 +4625,7 @@
                   ${esc(fullName)} <span style="font-size:13px;font-weight:500;color:var(--mu)">(${esc(email)})</span>
                 </div>
                 <div class="sub" style="font-size:12px;margin-top:2px;color:var(--mu)" id="dash-profile-lead">
-                  Reporting to <span style="color:var(--tx);font-weight:600">${esc(reportingTo)}</span>
+                  Reporting to <span style="color:var(--tx);font-weight:700">${esc(reportingTo)}</span>
                 </div>
               </div>
             </div>
@@ -3942,88 +4641,16 @@
             </div>
           </div>
 
-          <!-- Two Column Grid: Action Required & Bulletins (Left) + Celebrations (Right) -->
+          <!-- Two Column Grid: Empty Left Space + Celebrations (Right) -->
           <div class="dash-layout-grid">
-            <!-- Left Column -->
-            <div style="display:flex;flex-direction:column;gap:20px">
-              
-              <!-- Action Required Card -->
-              <div class="card" style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(245, 158, 11, 0.12);color:#f59e0b;display:grid;place-items:center;font-size:18px">
-                      📄
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Action Required</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Pending items waiting for your review &amp; approval</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span class="tag" style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:#f3f4f6;color:var(--tx)" id="action-req-tag">${pendingApprovals} TOTAL</span>
-                    <a href="javascript:void(0)" onclick="go('leaves', 'Leaves')" style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px">Open Queue ↗</a>
-                  </div>
-                </div>
-
-                <div id="action-req-body" style="padding:30px 16px;text-align:center">
-                  ${pendingApprovals > 0 ? `
-                    <div style="font-weight:800;font-size:15px;color:var(--tx);margin-bottom:6px">${pendingApprovals} pending requests awaiting review</div>
-                    <div class="sub" style="font-size:12px;margin-bottom:14px">Team members submitted leave applications requiring review.</div>
-                    <button class="pill p" onclick="go('leaves', 'Leaves')" style="font-size:12px;font-weight:700">Review Leave Applications →</button>
-                  ` : `
-                    <div style="width:32px;height:32px;border-radius:50%;border:2px solid #10b981;color:#10b981;display:grid;place-items:center;font-weight:800;font-size:15px;margin:0 auto 10px">✓</div>
-                    <div style="font-weight:800;font-size:14px;color:var(--tx)">All queues cleared</div>
-                    <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">No pending leave requests or expense reimbursement approvals.</div>
-                  `}
-                </div>
-              </div>
-
-              <!-- Bulletins & Directives Card -->
-              <div class="card" style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(124, 58, 237, 0.12);color:#7c3aed;display:grid;place-items:center;font-size:18px">
-                      📢
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Bulletins &amp; Directives</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Official corporate releases &amp; policies</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <a href="javascript:void(0)" onclick="toast('Showing all bulletins')" style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px" id="bulletin-browse-link">Browse All (${broadcastCount}) ↗</a>
-                  </div>
-                </div>
-
-                <div id="bulletin-list">
-                  ${(db.broadcasts && db.broadcasts.length) ? db.broadcasts.map(b => `
-                    <div class="row" style="border-radius:14px;display:block;margin-bottom:10px;padding:12px 14px;background:#f9fafb;border:1px solid var(--border)">
-                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                        <span class="tag" style="font-size:10px;font-weight:800">${esc(b.tag || 'OPERATIONS')}</span>
-                        <span class="sub" style="font-size:11px">${esc(b.date || '')}</span>
-                      </div>
-                      <div style="font-weight:800;font-size:13px;color:var(--tx)">${esc(b.title)}</div>
-                      ${b.message ? `<div class="sub" style="font-size:12px;margin-top:4px">${esc(b.message)}</div>` : ''}
-                    </div>
-                  `).join('') : `
-                    <div style="padding:32px 16px;text-align:center" id="bulletin-empty">
-                      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;display:block">
-                        <path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
-                      </svg>
-                      <div style="font-weight:800;font-size:14px;color:var(--tx)">No published bulletins</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">Official corporate directives and notices will appear here once broadcasted.</div>
-                    </div>
-                  `}
-                </div>
-              </div>
-
-            </div>
+            <!-- Left Column (kept empty) -->
+            <div aria-hidden="true"></div>
 
             <!-- Right Column -->
             <div style="display:flex;flex-direction:column;gap:20px">
               
               <!-- Celebrations Card -->
-              <div class="card" style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
+              <div class="card" style="padding:20px 22px;border-radius:18px">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
                   <div style="display:flex;align-items:center;gap:12px">
                     <div style="width:36px;height:36px;border-radius:10px;background:rgba(244, 63, 94, 0.12);color:#f43f5e;display:grid;place-items:center;font-size:18px">
@@ -4031,11 +4658,11 @@
                     </div>
                     <div style="font-size:15px;font-weight:800;color:var(--tx)">Celebrations</div>
                   </div>
-                  <span style="font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 10px;border-radius:999px;background:#ffe4e6;color:#e11d48" id="dash-cohort-badge">${esc(cohortStr)}</span>
+                  <span style="font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:999px;background:#ffe4e6;color:#e11d48" id="dash-cohort-badge">${esc(cohortStr)}</span>
                 </div>
 
                 <div style="padding:40px 16px;text-align:center;min-height:160px;display:grid;place-items:center">
-                  <div class="sub" style="font-size:12px;color:var(--mu)">No upcoming birthdays or work anniversaries in this cohort cycle.</div>
+                  <div class="sub" style="font-size:12.5px;color:var(--mu);line-height:1.5">No upcoming birthdays or work anniversaries in this cohort cycle.</div>
                 </div>
               </div>
 
@@ -4047,7 +4674,281 @@
 
     const known = ["dashboard", "projects", "employees", "attendance", "leaves", "payroll"];
 
-    $("#nav").innerHTML = nav.map(n => `<button class="nav" data-k="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("");
+    $("#nav").innerHTML = adminNavSections.map(sec => {
+      const header = sec.label
+        ? `<div class="nav-group-label">${esc(sec.label)}</div>`
+        : (sec.divider ? `<div class="nav-sep"></div>` : '');
+      const items = sec.items.map(n => `<button class="nav" data-k="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("");
+      return header + items;
+    }).join("");
+
+    function renderAdminModule(k, label) {
+      const root = document.getElementById("admin-module-root");
+      if (!root) return;
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [], projects: [], project_modules: [], leave_requests: [], broadcasts: [], attendance: [] };
+      const titleMap = {
+        tasks: "Tasks Overview",
+        meeting: "Meetings & Schedule",
+        message: "Team Messages",
+        department: "Department Directory",
+        performance: "Performance & XP",
+        helpdesk: "Helpdesk & Leave Queue",
+        announcements: "Announcements & Bulletins",
+        settings: "Company Settings"
+      };
+      const pageTitle = titleMap[k] || label || k.toUpperCase();
+
+      if (k === "tasks") {
+        const mods = db.project_modules || [];
+        const projs = db.projects || [];
+        const projMap = Object.fromEntries(projs.map(p => [p.id, p.name]));
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Track deliverables and module assignments across all active projects.</div>
+            </div>
+            <button class="pill p" onclick="go('projects','Projects')">Manage Projects</button>
+          </div>
+          <div class="card">
+            ${mods.length ? mods.map(m => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(m.title || 'Untitled Task')}</div>
+                  <div class="sub">${esc(projMap[m.project_id] || 'Workspace')} • ${m.xp_reward || 0} XP</div>
+                </div>
+                <span class="tag">${esc(m.status || 'Active')}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No tasks logged yet</b>Create modules inside any Project workspace to track tasks here.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "meeting") {
+        let meetings = [];
+        try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Coordinate leadership syncs, sprint reviews, and all-hands meetings.</div>
+            </div>
+            <button class="pill p" id="add-meeting-btn">+ Schedule Meeting</button>
+          </div>
+          <div class="card" id="meeting-list-card">
+            ${meetings.length ? meetings.map((mt, idx) => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(mt.title)}</div>
+                  <div class="sub">${esc(mt.when)} • ${esc(mt.host || 'Admin')}</div>
+                </div>
+                <button class="pill er" onclick="removeAdminMeeting(${idx})">Cancel</button>
+              </div>
+            `).join('') : `<div class="empty"><b>No upcoming meetings</b>Use Schedule Meeting to post a session for your team.</div>`}
+          </div>`;
+        const btn = document.getElementById('add-meeting-btn');
+        if (btn) btn.onclick = () => {
+          const title = prompt('Meeting title (e.g. Weekly Sprint Sync):');
+          if (!title || !title.trim()) return;
+          const when = prompt('Date & Time (e.g. Tomorrow, 10:30 AM):') || 'Scheduled';
+          meetings.unshift({ title: title.trim(), when: when.trim(), host: 'Admin' });
+          localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+          renderAdminModule('meeting', 'Meeting');
+          toast('Meeting scheduled');
+        };
+        return;
+      }
+
+      if (k === "message") {
+        let msgs = [];
+        try { msgs = JSON.parse(localStorage.getItem('hyna_admin_messages') || '[]'); } catch (e) { }
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Direct executive notes and staff communications.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;gap:10px;margin-bottom:16px">
+              <input id="admin-msg-input" class="search" style="max-width:100%" placeholder="Write an internal team update or note…">
+              <button class="pill p" id="admin-msg-send">Send</button>
+            </div>
+            ${msgs.length ? msgs.map(m => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(m.text)}</div>
+                  <div class="sub">${esc(m.at)}</div>
+                </div>
+              </div>
+            `).join('') : `<div class="empty"><b>No messages yet</b>Send a team update above to start the thread.</div>`}
+          </div>`;
+        const sendBtn = document.getElementById('admin-msg-send');
+        const inp = document.getElementById('admin-msg-input');
+        if (sendBtn && inp) sendBtn.onclick = () => {
+          const text = (inp.value || '').trim();
+          if (!text) return;
+          msgs.unshift({ text, at: new Date().toLocaleString() });
+          localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          renderAdminModule('message', 'Message');
+          toast('Message posted');
+        };
+        return;
+      }
+
+      if (k === "department") {
+        const emps = db.employees || [];
+        const groups = {};
+        emps.forEach(e => {
+          const d = (e.department || 'Engineering').trim();
+          if (!groups[d]) groups[d] = [];
+          groups[d].push(e);
+        });
+        const keys = Object.keys(groups);
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Organization units and headcount distribution across HynaStudio.</div>
+            </div>
+            <button class="pill p" onclick="go('employees','Employees')">Manage Employees</button>
+          </div>
+          <div class="grid g5">
+            ${keys.length ? keys.map(d => `
+              <div class="card stat">
+                <small>${esc(d.toUpperCase())}</small>
+                <b>${groups[d].length}</b>
+                <span class="sub">${groups[d].map(x => esc(x.name)).slice(0, 3).join(', ')}</span>
+              </div>
+            `).join('') : `<div class="card empty"><b>No departments populated</b>Add staff in Employees to view department breakdowns.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "performance") {
+        const emps = db.employees || [];
+        const txs = db.xp_transactions || [];
+        const xpByEmp = {};
+        txs.forEach(t => { xpByEmp[t.employee_id] = (xpByEmp[t.employee_id] || 0) + (Number(t.amount) || 0); });
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Staff XP earnings and delivery velocity metrics.</div>
+            </div>
+          </div>
+          <div class="card">
+            ${emps.length ? emps.map(e => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(e.name)}</div>
+                  <div class="sub">${esc(e.designation || 'Staff')} • ${esc(e.department || 'Engineering')}</div>
+                </div>
+                <span class="tag ok">${xpByEmp[e.id] || 0} XP</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No performance records yet</b>Assign project modules to staff to track XP.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "helpdesk") {
+        const reqs = db.leave_requests || [];
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Review employee leave applications and support tickets.</div>
+            </div>
+            <button class="pill p" onclick="go('leaves','Leaves')">Open Full Leave Queue</button>
+          </div>
+          <div class="card">
+            ${reqs.length ? reqs.map(r => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(r.employee_name)} — ${esc(r.leave_type)}</div>
+                  <div class="sub">${esc(r.start_date)} to ${esc(r.end_date)} (${r.days || 1}d) • ${esc(r.reason)}</div>
+                </div>
+                <span class="tag ${r.status === 'Approved' ? 'ok' : (r.status === 'Rejected' ? 'er' : 'wr')}">${esc(r.status)}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>All helpdesk &amp; leave queues cleared</b>No open requests at this time.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "announcements") {
+        const list = db.broadcasts || [];
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Publish official corporate directives and company-wide notices.</div>
+            </div>
+            <button class="pill p" onclick="openBroadcastModal()">+ New Announcement</button>
+          </div>
+          <div class="card">
+            ${list.length ? list.map(b => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(b.title)}</div>
+                  <div class="sub">${esc(b.date || '')} • ${esc(b.message || '')}</div>
+                </div>
+                <span class="tag">${esc(b.tag || 'NOTICE')}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No announcements published</b>Click "+ New Announcement" to broadcast a corporate bulletin.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "settings") {
+        const shift = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Configure organization defaults, attendance policy, and workspace preferences.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+              <div>
+                <div style="font-weight:800;font-size:15px">Standard Shift Check-In Cutoff</div>
+                <div class="sub">Used to flag On-Time vs Late employee attendance logs.</div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center">
+                <input id="admin-shift-input" class="search" style="width:150px" value="${esc(shift)}">
+                <button class="pill p" id="admin-shift-save">Save Policy</button>
+              </div>
+            </div>
+          </div>`;
+        const saveBtn = document.getElementById('admin-shift-save');
+        const shiftInp = document.getElementById('admin-shift-input');
+        if (saveBtn && shiftInp) saveBtn.onclick = () => {
+          const val = (shiftInp.value || '').trim();
+          if (!val) return;
+          const d = HynaDB.load();
+          d.shift_policy = val;
+          HynaDB.save(d);
+          toast('Shift policy updated to ' + val);
+        };
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="card empty" style="margin-top:20px">
+          <h1 style="margin-bottom:8px">${esc(pageTitle)}</h1>
+          <div class="sub">Module configured and ready in HynaStudio Admin Console.</div>
+          <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
+        </div>`;
+    }
+
+    function removeAdminMeeting(idx) {
+      let meetings = [];
+      try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+      meetings.splice(idx, 1);
+      localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+      renderAdminModule('meeting', 'Meeting');
+      toast('Meeting cancelled');
+    }
 
     function toggleMobileSidebar(show) {
       const sidebar = $("#app-sidebar");
@@ -4060,11 +4961,6 @@
     }
 
     function go(k, l) {
-      if (k === "employees" && !isCeoUser) {
-        toast("Access restricted: Staff Directory is for CEO / Admin only.");
-        go("dashboard", "Dashboard");
-        return;
-      }
       $$("section").forEach(s => s.classList.add("hide"));
       const id = known.includes(k) ? k : "other";
       const el = $("#v-" + id);
@@ -4072,7 +4968,9 @@
       if (id === "dashboard") {
         initDashboardView();
       }
-      if (id === "other") $("#otn").textContent = l || k.toUpperCase();
+      if (id === "other") {
+        renderAdminModule(k, l);
+      }
       $$(".nav").forEach(b => b.classList.toggle("on", b.dataset.k === k));
       const container = $(".content-area");
       if (container) container.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4189,6 +5087,10 @@
       closeModal();
       toast("Bulletin published");
       initDashboardView();
+      const activeNav = document.querySelector('.nav.on');
+      if (activeNav && activeNav.dataset.k === 'announcements') {
+        renderAdminModule('announcements', 'Announcement');
+      }
     }
 
     let currentLeaveFilter = "all";
@@ -6758,6 +7660,32 @@ Chief Executive Officer | HynaStudio`;
 
     /* Initialize Application */
     renderEmployees();
+
+    /* Complete Login-to-Dashboard Top-Left Circular Reveal */
+    (function () {
+      if (!document.documentElement.classList.contains('hyna-entering')) return;
+      try {
+        sessionStorage.removeItem('hyna_transition_in');
+      } catch (e) { }
+      const splashEl = document.getElementById('hyna-entry-splash');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        document.documentElement.classList.remove('hyna-entering');
+        if (splashEl) splashEl.remove();
+        return;
+      }
+      setTimeout(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            document.documentElement.classList.add('hyna-reveal');
+          });
+        });
+      }, 120);
+      setTimeout(() => {
+        document.documentElement.classList.remove('hyna-entering', 'hyna-reveal');
+        if (splashEl) splashEl.remove();
+      }, 960);
+    })();
   </script>
 </body>
 
