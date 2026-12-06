@@ -46,6 +46,7 @@
         linear-gradient(128deg, #7cdaf0 0%, #249fd0 34%, #065d8c 68%, #021c34 100%);
       pointer-events: all;
     }
+
     html.hyna-entering .app {
       position: relative;
       z-index: 9999;
@@ -1954,49 +1955,7 @@
       }
     }
 
-    /* Smooth Top-Left to Bottom-Right Paper-Turn Open Reveal (zero white-to-black flash) */
-    @keyframes hynaCurlSweep {
-      0% {
-        opacity: 0;
-        transform: translate3d(-45vw, -45vh, 0) rotate(-42deg);
-      }
-
-      25% {
-        opacity: .95;
-      }
-
-      80% {
-        opacity: .65;
-      }
-
-      100% {
-        opacity: 0;
-        transform: translate3d(115vw, 115vh, 0) rotate(-42deg);
-      }
-    }
-
-    #hyna-page-curl {
-      display: none;
-    }
-
-    html.hyna-entering #hyna-page-curl {
-      display: block;
-      position: fixed;
-      top: -50vmax;
-      left: -50vmax;
-      width: 220vmax;
-      height: 110px;
-      z-index: 10000;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(2, 28, 52, 0) 0%, rgba(2, 28, 52, .14) 38%, rgba(255, 255, 255, .42) 56%, rgba(255, 255, 255, 0) 100%);
-      opacity: 0;
-      will-change: transform, opacity;
-    }
-
-    html.hyna-entering.hyna-reveal #hyna-page-curl {
-      animation: hynaCurlSweep 1.45s cubic-bezier(.22, 1, .36, 1) forwards;
-    }
-
+    /* Smooth Single-Page Reveal from Top-Left to Bottom-Right */
     .hyna-entry-core {
       display: flex;
       flex-direction: column;
@@ -2005,13 +1964,8 @@
       width: 240px;
       gap: 18px;
       transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.42);
-      transition: opacity .5s ease;
-      will-change: opacity, transform;
+      will-change: transform;
       backface-visibility: hidden;
-    }
-
-    html.hyna-entering.hyna-reveal .hyna-entry-core {
-      opacity: 0;
     }
 
     .hyna-entry-word {
@@ -2031,7 +1985,7 @@
         linear-gradient(135deg, #ecf4ff 0%, #f1f4ff 52%, #eaf3ff 100%);
       clip-path: circle(0px at 0px 0px);
       -webkit-clip-path: circle(0px at 0px 0px);
-      transition: clip-path 1.45s cubic-bezier(.22, 1, .36, 1), -webkit-clip-path 1.45s cubic-bezier(.22, 1, .36, 1);
+      transition: clip-path 1.55s cubic-bezier(.16, 1, .3, 1), -webkit-clip-path 1.55s cubic-bezier(.16, 1, .3, 1);
       will-change: clip-path;
     }
 
@@ -2044,17 +1998,13 @@
       .hyna-entry-core {
         transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.36);
       }
-
-      html.hyna-entering.hyna-reveal .hyna-entry-core {
-        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.36);
-      }
     }
 
     /* Smooth Glitch-Free GPU Entrance Animations for All Dashboard Elements */
     html.hyna-anim-prep .side {
       opacity: 0;
-      transform: translate3d(-18px, 0, 0);
-      transition: opacity .7s cubic-bezier(.22, 1, .36, 1), transform .75s cubic-bezier(.22, 1, .36, 1);
+      transform: translate3d(-16px, 0, 0);
+      transition: opacity .78s cubic-bezier(.16, 1, .3, 1), transform .82s cubic-bezier(.16, 1, .3, 1);
       will-change: opacity, transform;
     }
 
@@ -2064,14 +2014,14 @@
     html.hyna-anim-prep .side .side-footer {
       opacity: 0;
       transform: translate3d(-10px, 0, 0);
-      transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
+      transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
       will-change: opacity, transform;
     }
 
     html.hyna-anim-prep .top-bar>* {
       opacity: 0;
       transform: translate3d(0, -10px, 0);
-      transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
+      transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
       will-change: opacity, transform;
     }
 
@@ -2079,8 +2029,8 @@
     html.hyna-anim-prep #v-dashboard>.card,
     html.hyna-anim-prep #v-dashboard .dash-layout-grid .card {
       opacity: 0;
-      transform: translate3d(0, 16px, 0) scale3d(.985, .985, 1);
-      transition: opacity .68s cubic-bezier(.22, 1, .36, 1), transform .72s cubic-bezier(.22, 1, .36, 1);
+      transform: translate3d(0, 16px, 0) scale3d(.988, .988, 1);
+      transition: opacity .76s cubic-bezier(.16, 1, .3, 1), transform .8s cubic-bezier(.16, 1, .3, 1);
       will-change: opacity, transform;
     }
 
@@ -2179,7 +2129,6 @@
       <div class="hyna-entry-word">HYNA STUDIO</div>
     </div>
   </div>
-  <div id="hyna-page-curl" aria-hidden="true"></div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
@@ -7193,14 +7142,12 @@ Chief Executive Officer | HynaStudio`;
     (function () {
       const rootEl = document.documentElement;
       const splashEl = document.getElementById('hyna-entry-splash');
-      const curlEl = document.getElementById('hyna-page-curl');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isEntering = rootEl.classList.contains('hyna-entering');
 
       if (reduced) {
         rootEl.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
         if (splashEl) splashEl.remove();
-        if (curlEl) curlEl.remove();
         return;
       }
 
@@ -7240,8 +7187,7 @@ Chief Executive Officer | HynaStudio`;
       setTimeout(() => {
         rootEl.classList.remove('hyna-entering', 'hyna-reveal');
         if (splashEl) splashEl.remove();
-        if (curlEl) curlEl.remove();
-      }, 1620);
+      }, 1680);
     })();
   </script>
 </body>
