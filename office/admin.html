@@ -4,25 +4,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>HynaStudio – Report Manager</title>
+  <title>HynaStudio – Admin Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
+        var rl = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
+        var uid = sessionStorage.getItem('hyna_user_id') || '';
+        var isAdm = rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com';
+        if (!isAdm && (em || rl)) {
+          window.location.replace('/office/employee.html');
+          return;
+        }
+        if (sessionStorage.getItem('hyna_transition_in') === '1') {
+          document.documentElement.classList.add('hyna-entering');
+        }
+        if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('hyna-anim-prep');
+        }
+      } catch (e) { }
+    })();
+  </script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #ffffff;
       --card-bg: #ffffff;
-      --tx: #1e2025;
-      --mu: #6b7280;
-      --ac: #6d4de0;
-      --ac-glow: rgba(109, 77, 224, 0.2);
-      --ok: #10b981;
+      --tx: #0f1230;
+      --mu: #5b6275;
+      --ac: #2f5bff;
+      --ac-glow: rgba(47, 91, 255, 0.2);
+      --ok: #10b26c;
       --wr: #f59e0b;
-      --er: #ef4444;
-      --border: #e5e7eb;
-      c --sh1: rgba(0, 0, 0, 0.04);
-      --sh2: rgba(0, 0, 0, 0.08);
-      --o: 0 4px 16px -2px var(--sh1), 0 2px 6px -1px var(--sh2);
-      --os: 0 2px 8px -1px var(--sh1), 0 1px 3px 0 var(--sh2);
-      --i: none;
-      --side-w: 240px;
+      --er: #ef2b2b;
+      --border: #eaedf5;
+      --sh1: rgba(30, 40, 90, 0.08);
+      --sh2: rgba(255, 255, 255, 0.96);
+      --o: 0 4px 18px rgba(30, 40, 90, 0.08);
+      --os: 0 2px 10px rgba(30, 40, 90, 0.06);
+      --i: inset 2px 2px 6px rgba(30, 40, 90, 0.05), inset -2px -2px 6px rgba(255, 255, 255, 0.9);
+      --side-w: 232px;
     }
 
     * {
@@ -39,7 +63,7 @@
       overflow: hidden;
       background: var(--bg);
       color: var(--tx);
-      font: 14px/1.4 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font: 14px/1.4 "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       transition: background 0.25s ease, color 0.25s ease;
     }
 
@@ -48,22 +72,22 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      padding: 16px;
-      gap: 18px;
+      padding: 18px 22px;
+      gap: 22px;
     }
 
     /* Sidebar: Perfectly fitted and scrollable */
     .side {
       width: var(--side-w);
       flex-shrink: 0;
-      height: calc(100vh - 32px);
-      border-radius: 20px;
-      border: 1px solid var(--border);
+      height: calc(100vh - 36px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
       box-shadow: var(--o);
-      background: var(--card-bg);
+      background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
       display: flex;
       flex-direction: column;
-      padding: 18px 12px;
+      padding: 20px 14px 16px;
       overflow: hidden;
     }
 
@@ -71,24 +95,25 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 4px 6px 16px;
-      border-bottom: 1px solid var(--border);
+      padding: 2px 6px 14px;
+      border-bottom: none;
       flex-shrink: 0;
     }
 
     .brand-frame {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-      background: #ffffff;
-      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      background: transparent;
+      border: none;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      padding: 3px;
+      padding: 0;
       position: relative;
+      overflow: hidden;
     }
 
     .brand-frame::before {
@@ -122,8 +147,8 @@
       padding-right: 2px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      margin-top: 10px;
+      gap: 3px;
+      margin-top: 8px;
     }
 
     .nav-container::-webkit-scrollbar {
@@ -138,32 +163,52 @@
     .nav {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      border: 1.5px solid transparent;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid transparent;
       background: transparent;
-      color: var(--mu);
+      color: #4b5563;
       font: inherit;
-      font-weight: 600;
+      font-size: 13.5px;
+      font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: all .18s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
       width: 100%;
       white-space: nowrap;
     }
 
     .nav:hover {
-      color: var(--tx);
-      background: #f3f4f6;
+      color: #0f1230;
+      background: rgba(47, 91, 255, 0.06);
     }
 
     .nav.on {
-      color: var(--ac);
-      background: rgba(109, 77, 224, 0.08);
-      border: 1.5px solid var(--ac);
-      box-shadow: 0 2px 6px rgba(109, 77, 224, 0.12);
+      color: #2f5bff;
+      background: #eef2ff;
+      border-color: rgba(47, 91, 255, 0.22);
       font-weight: 700;
+    }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: #8c95aa;
+      padding: 12px 14px 4px;
+      user-select: none;
+    }
+
+    .nav-group-label:first-child {
+      padding-top: 2px;
+    }
+
+    .nav-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 10px;
+      flex-shrink: 0;
     }
 
     .nav span {
@@ -179,21 +224,21 @@
     .side-footer {
       flex-shrink: 0;
       padding-top: 12px;
-      border-top: 1px solid var(--border);
+      border-top: none;
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
     .logout-btn {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      border: 1px solid var(--border);
+      border: 1px solid #eef2f7;
       background: #ffffff;
-      box-shadow: var(--os);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       color: var(--er);
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
       display: grid;
       place-items: center;
@@ -216,7 +261,7 @@
     .main {
       flex: 1;
       min-width: 0;
-      height: calc(100vh - 32px);
+      height: calc(100vh - 36px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -225,23 +270,24 @@
     /* Top bar: Fixed height */
     .top-bar {
       flex-shrink: 0;
-      height: 54px;
+      height: 50px;
       display: flex;
       gap: 14px;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .search {
       flex: 1;
-      max-width: 480px;
+      max-width: 440px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-      background: var(--card-bg);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      background: rgba(255, 255, 255, 0.96);
       color: var(--tx);
-      padding: 10px 18px;
+      padding: 10px 20px;
       font: inherit;
+      font-size: 13px;
       outline: 0;
       transition: border-color .15s, box-shadow .15s;
     }
@@ -315,11 +361,11 @@
     }
 
     .av {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      border: 1px solid var(--border);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      border: none;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
       display: grid;
       place-items: center;
       font-weight: 800;
@@ -327,8 +373,8 @@
       user-select: none;
       flex-shrink: 0;
       overflow: hidden;
-      padding: 2px;
-      background: var(--card-bg);
+      padding: 0;
+      background: transparent;
     }
 
     .av img {
@@ -340,13 +386,14 @@
     }
 
     .badge {
-      font: 700 10px/1 ui-monospace, monospace;
-      letter-spacing: .08em;
-      color: var(--ac);
-      padding: 6px 10px;
+      font: 700 10.5px/1 Inter, system-ui, sans-serif;
+      letter-spacing: .06em;
+      color: #5b3ad6;
+      padding: 7px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(109, 77, 224, 0.2);
+      border: 1px solid rgba(109, 77, 224, 0.16);
       background: rgba(109, 77, 224, 0.08);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -405,10 +452,10 @@
 
     .card {
       border-radius: 20px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.88);
       box-shadow: var(--o);
       padding: 20px;
-      background: var(--card-bg);
+      background: linear-gradient(145deg, #f8fbff 0%, #eff5ff 100%);
     }
 
     .grid {
@@ -990,7 +1037,7 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-        background: var(--bg);
+        background: #ffffff;
         transform: translateX(-105%);
         transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
         overflow: hidden;
@@ -1005,14 +1052,14 @@
         align-items: center;
         gap: 12px;
         padding: 4px 4px 14px 4px;
-        border-bottom: 1px solid rgba(124, 124, 134, 0.15);
+        border-bottom: none;
         flex-shrink: 0;
       }
 
       .brand-frame {
-        width: 42px;
-        height: 42px;
-        padding: 3px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
       }
 
       .brand-text {
@@ -1024,8 +1071,8 @@
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        border: 0;
-        background: var(--bg);
+        border: 1px solid var(--border);
+        background: #ffffff;
         box-shadow: var(--os);
         color: var(--mu);
         margin-left: auto;
@@ -1043,7 +1090,7 @@
         overflow-y: auto;
         overflow-x: hidden;
         margin-top: 6px;
-        gap: 7px;
+        gap: 3px;
         padding: 2px 4px 10px 2px;
         -webkit-overflow-scrolling: touch;
       }
@@ -1051,26 +1098,18 @@
       .nav {
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 10px 16px;
-        font-size: 14px;
-        border-radius: 999px;
+        padding: 9px 14px;
+        font-size: 13.5px;
+        border-radius: 12px;
         width: 100%;
         white-space: nowrap;
         text-align: left;
       }
 
       .nav.on {
-        border: 1.8px solid #2365e8;
-        color: #6842ff;
-        box-shadow: 3px 3px 8px var(--sh1), -3px -3px 8px var(--sh2);
-      }
-
-      .nav span {
-        width: 20px;
-        font-size: 16px;
-        text-align: center;
-        flex-shrink: 0;
+        color: #2f5bff;
+        background: #eef2ff;
+        border: 1px solid rgba(47, 91, 255, 0.22);
       }
 
       .side-footer {
@@ -1110,8 +1149,8 @@
         height: 36px;
         border-radius: 50%;
         box-shadow: var(--os);
-        border: 0;
-        background: var(--bg);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        background: #ffffff;
         color: var(--tx);
         font-size: 16px;
         cursor: pointer;
@@ -1133,7 +1172,7 @@
         grid-area: av;
         width: 34px;
         height: 34px;
-        padding: 2px;
+        padding: 0;
       }
 
       .top-bar .search {
@@ -1713,18 +1752,70 @@
       transform: translateX(3px);
     }
 
+    .grid.g4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1180px) {
+      .grid.g4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .grid.g4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Workspace Detail Screen */
     .ws-topbar {
       background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
       padding: 16px 22px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 16px;
+      box-shadow: 0 4px 16px rgba(30, 40, 90, 0.05);
+    }
+
+    .ws-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: 0 4px 16px rgba(30, 40, 90, 0.05);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .ws-kpi-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .ws-two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1040px) {
+      .ws-two-col {
+        grid-template-columns: 1fr;
+      }
     }
 
     .ws-tabs-bar {
@@ -1864,7 +1955,7 @@
 
     .dash-layout-grid {
       display: grid;
-      grid-template-columns: 1.6fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 20px;
       align-items: start;
     }
@@ -1874,10 +1965,964 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* Login-to-Dashboard Splash Transition Reveal */
+    #hyna-entry-splash {
+      display: none;
+    }
+
+    html.hyna-entering body {
+      background: #021c34;
+    }
+
+    html.hyna-entering #hyna-entry-splash {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background:
+        radial-gradient(circle at 12% 28%, #9be9f7 0%, rgba(155, 233, 247, 0) 46%),
+        radial-gradient(circle at 86% 78%, #011526 0%, rgba(1, 21, 38, 0) 58%),
+        linear-gradient(128deg, #7cdaf0 0%, #249fd0 34%, #065d8c 68%, #021c34 100%);
+      opacity: 1;
+      transition: opacity 1.15s cubic-bezier(.22, 1, .36, 1) .15s;
+      pointer-events: all;
+      will-change: opacity;
+    }
+
+    html.hyna-entering.hyna-reveal #hyna-entry-splash {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hyna-entry-core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 240px;
+      gap: 18px;
+      transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.42);
+      transition: opacity .65s ease .05s, transform .85s cubic-bezier(.22, 1, .36, 1);
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    html.hyna-entering.hyna-reveal .hyna-entry-core {
+      opacity: 0;
+      transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.38);
+    }
+
+    .hyna-entry-word {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: .16em;
+      white-space: nowrap;
+      color: rgba(255, 255, 255, .94);
+    }
+
+    html.hyna-entering .app {
+      position: relative;
+      z-index: 9999;
+      background: #ffffff;
+      transform-origin: 0% 0%;
+      transform: perspective(2200px) rotateY(-12deg) scale3d(.965, .965, 1) translate3d(-14px, 0, 0);
+      opacity: 0;
+      backface-visibility: hidden;
+      transition:
+        transform 1.35s cubic-bezier(.16, 1, .3, 1),
+        opacity .85s cubic-bezier(.22, 1, .36, 1);
+      will-change: transform, opacity;
+    }
+
+    html.hyna-entering.hyna-reveal .app {
+      transform: perspective(2200px) rotateY(0deg) scale3d(1, 1, 1) translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+      .hyna-entry-core {
+        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.36);
+      }
+
+      html.hyna-entering.hyna-reveal .hyna-entry-core {
+        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.32);
+      }
+    }
+
+    /* Smooth Glitch-Free GPU Entrance Animations for All Dashboard Elements */
+    html.hyna-anim-prep .side {
+      opacity: 0;
+      transform: translate3d(-18px, 0, 0);
+      transition: opacity .7s cubic-bezier(.22, 1, .36, 1), transform .75s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-prep .side .brand,
+    html.hyna-anim-prep .side .nav-group-label,
+    html.hyna-anim-prep .side .nav,
+    html.hyna-anim-prep .side .side-footer {
+      opacity: 0;
+      transform: translate3d(-10px, 0, 0);
+      transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-prep .top-bar > * {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0);
+      transition: opacity .55s cubic-bezier(.22, 1, .36, 1), transform .6s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-prep #v-dashboard .adm-h1,
+    html.hyna-anim-prep #v-dashboard .adm-sub,
+    html.hyna-anim-prep #v-dashboard .adm-stat,
+    html.hyna-anim-prep #v-dashboard .adm-bar-card,
+    html.hyna-anim-prep #v-dashboard .adm-chart-card,
+    html.hyna-anim-prep #v-dashboard .adm-att,
+    html.hyna-anim-prep #v-dashboard .adm-meet,
+    html.hyna-anim-prep #v-dashboard .adm-pill,
+    html.hyna-anim-prep #v-dashboard .adm-m-item {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0) scale3d(.985, .985, 1);
+      transition: opacity .68s cubic-bezier(.22, 1, .36, 1), transform .72s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    html.hyna-anim-go .side,
+    html.hyna-anim-go .side .brand,
+    html.hyna-anim-go .side .nav-group-label,
+    html.hyna-anim-go .side .nav,
+    html.hyna-anim-go .side .side-footer,
+    html.hyna-anim-go .top-bar > *,
+    html.hyna-anim-go #v-dashboard .adm-h1,
+    html.hyna-anim-go #v-dashboard .adm-sub,
+    html.hyna-anim-go #v-dashboard .adm-stat,
+    html.hyna-anim-go #v-dashboard .adm-bar-card,
+    html.hyna-anim-go #v-dashboard .adm-chart-card,
+    html.hyna-anim-go #v-dashboard .adm-att,
+    html.hyna-anim-go #v-dashboard .adm-meet,
+    html.hyna-anim-go #v-dashboard .adm-pill,
+    html.hyna-anim-go #v-dashboard .adm-m-item {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    }
+
+    html.hyna-anim-go .side { transition-delay: .02s; }
+    html.hyna-anim-go .side .brand { transition-delay: .06s; }
+    html.hyna-anim-go .side .nav-group-label { transition-delay: .1s; }
+    html.hyna-anim-go .side .nav:nth-of-type(1) { transition-delay: .12s; }
+    html.hyna-anim-go .side .nav:nth-of-type(2) { transition-delay: .15s; }
+    html.hyna-anim-go .side .nav:nth-of-type(3) { transition-delay: .18s; }
+    html.hyna-anim-go .side .nav:nth-of-type(4) { transition-delay: .21s; }
+    html.hyna-anim-go .side .nav:nth-of-type(5) { transition-delay: .24s; }
+    html.hyna-anim-go .side .nav:nth-of-type(6) { transition-delay: .27s; }
+    html.hyna-anim-go .side .nav:nth-of-type(n+7) { transition-delay: .3s; }
+    html.hyna-anim-go .side .side-footer { transition-delay: .34s; }
+
+    html.hyna-anim-go .top-bar > :nth-child(1),
+    html.hyna-anim-go .top-bar > :nth-child(2) { transition-delay: .08s; }
+    html.hyna-anim-go .top-bar > :nth-child(3) { transition-delay: .14s; }
+    html.hyna-anim-go .top-bar > :nth-child(4),
+    html.hyna-anim-go .top-bar > :nth-child(5) { transition-delay: .2s; }
+
+    html.hyna-anim-go #v-dashboard .adm-h1 { transition-delay: .12s; }
+    html.hyna-anim-go #v-dashboard .adm-sub { transition-delay: .18s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) { transition-delay: .22s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) { transition-delay: .28s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) { transition-delay: .34s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) { transition-delay: .4s; }
+    html.hyna-anim-go #v-dashboard .adm-left > .adm-bar-card:first-child { transition-delay: .44s; }
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1) { transition-delay: .5s; }
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2) { transition-delay: .56s; }
+    html.hyna-anim-go #v-dashboard .adm-left > .adm-bar-card:last-child { transition-delay: .62s; }
+    html.hyna-anim-go #v-dashboard .adm-att { transition-delay: .46s; }
+    html.hyna-anim-go #v-dashboard .adm-meet { transition-delay: .54s; }
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(1) { transition-delay: .52s; }
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(2) { transition-delay: .57s; }
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(3) { transition-delay: .62s; }
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(4) { transition-delay: .67s; }
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(1) { transition-delay: .6s; }
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(2) { transition-delay: .66s; }
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(3) { transition-delay: .72s; }
+
+    /* Admin Home Dashboard Screen (Plus Jakarta Sans, #2f5bff, 26px cards) */
+    #v-dashboard {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      letter-spacing: -.01em;
+      padding: 4px 6px 24px;
+    }
+
+    #v-dashboard .adm-h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      color: #0f1230;
+      margin: 0;
+    }
+
+    #v-dashboard .adm-sub {
+      font-size: 14.5px;
+      color: #5b6275;
+      margin: 5px 0 22px;
+    }
+
+    #v-dashboard .adm-card {
+      background: #ffffff;
+      border-radius: 26px;
+      box-shadow: 0 4px 18px rgba(30, 40, 90, .08);
+      border: 1px solid rgba(235, 239, 250, 0.9);
+      min-width: 0;
+    }
+
+    #v-dashboard a.adm-view {
+      color: #2243e6;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    #v-dashboard a.adm-view:hover {
+      color: #1633c7;
+    }
+
+    #v-dashboard .adm-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    #v-dashboard .adm-stat {
+      padding: 22px 24px 20px;
+      position: relative;
+      min-height: 144px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    #v-dashboard .adm-stat:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(30, 40, 90, .11);
+    }
+
+    #v-dashboard .adm-stat .lbl {
+      font-size: 15px;
+      font-weight: 500;
+      color: #5a6075;
+      padding-right: 52px;
+    }
+
+    #v-dashboard .adm-stat .val {
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: #0f1230;
+      margin: 6px 0 8px;
+    }
+
+    #v-dashboard .adm-stat .ico {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+    }
+
+    #v-dashboard .adm-stat .ico svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    #v-dashboard .adm-trend {
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    #v-dashboard .adm-trend small {
+      font-size: 13px;
+      font-weight: 400;
+      color: #5b6275;
+      margin-left: 3px;
+    }
+
+    #v-dashboard .adm-up {
+      color: #10b26c;
+    }
+
+    #v-dashboard .adm-down {
+      color: #ef2b2b;
+    }
+
+    #v-dashboard .adm-trend svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    #v-dashboard .adm-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.68fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    #v-dashboard .adm-left {
+      display: grid;
+      gap: 22px;
+      min-width: 0;
+    }
+
+    #v-dashboard .adm-right {
+      display: grid;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    #v-dashboard .adm-bar-card {
+      padding: 20px 26px;
+    }
+
+    #v-dashboard .adm-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #v-dashboard .adm-bar-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f1230;
+    }
+
+    #v-dashboard .adm-charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    #v-dashboard .adm-chart-card {
+      padding: 22px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    #v-dashboard .adm-chart-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f1230;
+      margin-bottom: 10px;
+    }
+
+    #v-dashboard .adm-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      justify-content: center;
+      font-size: 12px;
+      color: #4a5068;
+      margin-top: 8px;
+    }
+
+    #v-dashboard .adm-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+
+    #v-dashboard .adm-weekly-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #v-dashboard .adm-donut-wrap {
+      display: grid;
+      place-items: center;
+      height: 196px;
+    }
+
+    #v-dashboard .adm-donut-svg {
+      width: 168px;
+      height: 168px;
+    }
+
+    #v-dashboard .adm-att {
+      padding: 22px;
+    }
+
+    #v-dashboard .adm-att h3,
+    #v-dashboard .adm-meet h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f1230;
+    }
+
+    #v-dashboard .adm-att-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    #v-dashboard .adm-pill {
+      border-radius: 22px;
+      text-align: center;
+      padding: 12px 8px 10px;
+      min-height: 74px;
+      cursor: pointer;
+      transition: transform .15s ease;
+    }
+
+    #v-dashboard .adm-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    #v-dashboard .adm-pill b {
+      display: block;
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.1;
+    }
+
+    #v-dashboard .adm-pill span {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #4a5068;
+    }
+
+    #v-dashboard .p-present {
+      background: #d4f5e6;
+    }
+
+    #v-dashboard .p-present b {
+      color: #0b8a56;
+    }
+
+    #v-dashboard .p-late {
+      background: #fdebc8;
+    }
+
+    #v-dashboard .p-late b {
+      color: #e89207;
+    }
+
+    #v-dashboard .p-absent {
+      background: #fbd6d9;
+    }
+
+    #v-dashboard .p-absent b {
+      color: #d61f2c;
+    }
+
+    #v-dashboard .p-leave {
+      background: #e4e8fb;
+    }
+
+    #v-dashboard .p-leave b {
+      color: #2f4be0;
+    }
+
+    #v-dashboard .adm-meet {
+      padding: 22px 22px 18px;
+    }
+
+    #v-dashboard .adm-meet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e6e8ef;
+    }
+
+    #v-dashboard .adm-m-item {
+      padding: 16px 0 18px;
+      border-bottom: 1px solid #e6e8ef;
+    }
+
+    #v-dashboard .adm-m-item:last-child {
+      border: 0;
+      padding-bottom: 4px;
+    }
+
+    #v-dashboard .adm-m-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #v-dashboard .adm-m-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #0f1230;
+    }
+
+    #v-dashboard .adm-time {
+      background: #e1e6fb;
+      color: #2f3fd0;
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    #v-dashboard .adm-m-date {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #4f6a9a;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    #v-dashboard .adm-m-date svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    #v-dashboard .adm-m-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      color: #4a5068;
+      font-size: 13px;
+    }
+
+    #v-dashboard .adm-avs {
+      display: flex;
+    }
+
+    #v-dashboard .adm-av {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f7b92b;
+      border: 2px solid #fff;
+      margin-right: -7px;
+      display: grid;
+      place-items: center;
+    }
+
+    #v-dashboard .adm-av:nth-child(2) {
+      background: #f5c04a;
+    }
+
+    #v-dashboard .adm-av svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    @media(max-width:1240px) {
+      #v-dashboard .adm-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #v-dashboard .adm-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(max-width:980px) {
+      #v-dashboard .adm-charts {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(max-width:560px) {
+      #v-dashboard .adm-stats {
+        grid-template-columns: 1fr;
+      }
+
+      #v-dashboard .adm-h1 {
+        font-size: 26px;
+      }
+    }
+
+    /* Projects & Teams Page (White Background & Blue Theme) */
+    #v-projects .pt-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    #v-projects .pt-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #0f1230;
+      margin: 0 0 4px;
+    }
+
+    #v-projects .pt-sub {
+      font-size: 14px;
+      color: #5b6275;
+      margin: 0;
+    }
+
+    #v-projects .pt-new-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: none;
+      background: #2f5bff;
+      color: #ffffff;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(47, 91, 255, 0.24);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    #v-projects .pt-new-btn:hover {
+      background: #2248e6;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(47, 91, 255, 0.3);
+    }
+
+    #v-projects .pt-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    #v-projects .pt-search {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 340px;
+    }
+
+    #v-projects .pt-search svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: #7b849b;
+      pointer-events: none;
+    }
+
+    #v-projects .pt-search input {
+      width: 100%;
+      padding: 10px 16px 10px 38px;
+      border-radius: 999px;
+      border: 1px solid #e4e8f3;
+      background: #ffffff;
+      color: #0f1230;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+      box-shadow: 0 2px 8px rgba(30, 40, 90, 0.04);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    #v-projects .pt-search input:focus {
+      border-color: #2f5bff;
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.12);
+    }
+
+    #v-projects .pt-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: #f3f6fc;
+      border: 1px solid #e6ebf5;
+      flex-wrap: wrap;
+    }
+
+    #v-projects .pt-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #5b6275;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+
+    #v-projects .pt-pill-btn:hover {
+      color: #0f1230;
+    }
+
+    #v-projects .pt-pill-btn.active {
+      background: #ffffff;
+      color: #0f1230;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(30, 40, 90, 0.08);
+    }
+
+    #v-projects .pt-pill-btn.active-blue {
+      background: #2f5bff;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(47, 91, 255, 0.25);
+    }
+
+    #v-projects .pt-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 360px;
+      padding: 48px 20px;
+      background: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef1f8;
+      box-shadow: 0 4px 18px rgba(30, 40, 90, 0.05);
+    }
+
+    #v-projects .pt-empty-ico {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: #f3f6fc;
+      border: 1px solid #e6ebf5;
+      display: grid;
+      place-items: center;
+      color: #5b6275;
+      margin-bottom: 14px;
+    }
+
+    #v-projects .pt-empty h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f1230;
+      margin: 0 0 6px;
+    }
+
+    #v-projects .pt-empty p {
+      font-size: 13px;
+      color: #6b7280;
+      max-width: 340px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    #v-projects .pt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    #v-projects .pt-card {
+      background: #ffffff;
+      border: 1px solid #eaedf5;
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 4px 18px rgba(30, 40, 90, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+
+    #v-projects .pt-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(30, 40, 90, 0.1);
+    }
+
+    #v-projects .pt-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* White Create New Project Modal */
+    .modal-card.np-modal {
+      background: #ffffff;
+      border: 1px solid #e8ecf6;
+      border-radius: 24px;
+      padding: 26px 28px;
+      max-width: 540px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+    }
+
+    .np-modal .np-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .np-modal .np-head h2 {
+      font-size: 19px;
+      font-weight: 700;
+      color: #0f1230;
+      margin: 0;
+    }
+
+    .np-modal .np-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: #f4f6fb;
+      color: #5b6275;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background .15s, color .15s;
+    }
+
+    .np-modal .np-close:hover {
+      background: #e8ecf6;
+      color: #0f1230;
+    }
+
+    .np-modal .np-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5b6275;
+      margin-bottom: 7px;
+    }
+
+    .np-modal .np-input,
+    .np-modal .np-select,
+    .np-modal .np-textarea {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 18px;
+      border: 1px solid #e2e7f2;
+      background: #ffffff;
+      color: #0f1230;
+      font: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .np-modal .np-input,
+    .np-modal .np-select {
+      border-radius: 999px;
+    }
+
+    .np-modal .np-input:focus,
+    .np-modal .np-select:focus,
+    .np-modal .np-textarea:focus {
+      border-color: #2f5bff;
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.12);
+    }
+
+    .np-modal .np-members-box {
+      border: 1px solid #e4e9f4;
+      border-radius: 18px;
+      background: #f8faff;
+      padding: 14px 16px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .np-modal .np-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .np-modal .np-btn-cancel {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid #e2e7f2;
+      background: #f5f7fc;
+      color: #0f1230;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .np-modal .np-btn-cancel:hover {
+      background: #eaeff9;
+    }
+
+    .np-modal .np-btn-submit {
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: none;
+      background: #2f5bff;
+      color: #ffffff;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(47, 91, 255, 0.28);
+    }
+
+    .np-modal .np-btn-submit:hover {
+      background: #2248e6;
+    }
   </style>
 </head>
 
 <body>
+
+  <!-- Login-to-Dashboard Splash Transition Layer -->
+  <div id="hyna-entry-splash" aria-hidden="true">
+    <div class="hyna-entry-core">
+      <svg width="92" height="92" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 12H54V35C54 46.6 44.6 56 33 56C21.4 56 12 46.6 12 35V12Z" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M66 12H108C99 17 97 23 97 33C97 44 89 55 77 55C69 55 64 49 64 41C64 31 73 26 73 20C73 16 70 13.5 66 12Z" fill="#FFFFFF" opacity="0.94" />
+        <path d="M12 108H54C45 103 43 97 43 87C43 76 35 65 23 65C15 65 10 71 10 79C10 89 19 94 19 100C19 104 16 106.5 12 108Z" fill="#FFFFFF" opacity="0.94" />
+        <path d="M66 108V85C66 73.4 75.4 64 87 64C98.6 64 108 73.4 108 85V108H66Z" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+      </svg>
+      <div class="hyna-entry-word">HYNA STUDIO</div>
+    </div>
+  </div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
@@ -1908,10 +2953,11 @@
       <!-- Top Fixed Bar -->
       <header class="top-bar">
         <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
-        <span class="badge">● SUPER ADMIN</span>
+        <span class="badge">‹ ADMIN</span>
         <input class="search" id="global-search" placeholder="Search resources, records, directives…">
-        <button class="pill" id="notif-btn" title="Notifications">🔔 <span id="notif-count"
-            style="font-size:11px;color:var(--ac)">0</span></button>
+        <button class="pill" id="notif-btn" title="Notifications"
+          style="background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04);padding:8px 14px">🔔
+          <span id="notif-count" style="font-size:11px;font-weight:700;color:var(--tx)">0</span></button>
         <div class="av" title="HynaStudio Admin"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
       </header>
 
@@ -1919,182 +2965,7 @@
       <div class="content-area">
 
         <!-- SECTION: Dashboard -->
-        <section id="v-dashboard">
-          <div class="hd" style="align-items:center;margin-bottom:18px">
-            <div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <h1 style="font-size:24px;font-weight:800;color:var(--tx);margin:0" id="dash-welcome-title">Welcome,
-                  Vignesh</h1>
-                <span
-                  style="font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:6px;background:#f3f4f6;color:#4b5563"
-                  id="dash-dept-badge">ENGINEERING</span>
-              </div>
-              <div class="sub" style="font-size:13px;color:var(--mu);margin-top:4px" id="dash-date-subtitle">Monday, Nov
-                30, 2026 • System Operational</div>
-            </div>
-            <div class="top">
-              <button class="pill" onclick="onDashboardAttendanceClick()"
-                style="padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-                Attendance
-              </button>
-            </div>
-          </div>
-
-          <!-- User Profile Strip Card -->
-          <div class="card"
-            style="padding:16px 22px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;background:#ffffff;border:1px solid var(--border)">
-            <div style="display:flex;align-items:center;gap:14px">
-              <div
-                style="width:44px;height:44px;border-radius:12px;background:rgba(124, 58, 237, 0.1);color:#7c3aed;display:grid;place-items:center;font-size:20px">
-                💼
-              </div>
-              <div>
-                <div style="font-size:14px;font-weight:800;color:var(--tx)" id="dash-profile-name">
-                  Vignesh V.L <span
-                    style="font-size:13px;font-weight:500;color:var(--mu)">(vigneshvelappan73051@gmail.com)</span>
-                </div>
-                <div class="sub" style="font-size:12px;margin-top:2px;color:var(--mu)" id="dash-profile-lead">
-                  Reporting to <span style="color:var(--tx);font-weight:600">Managing & Director</span>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:18px">
-              <button class="pill" onclick="go('projects', 'Projects')"
-                style="border:none;box-shadow:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx);background:transparent;cursor:pointer;padding:6px 8px">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path
-                    d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
-                </svg>
-                Sprints
-              </button>
-              <button class="pill" onclick="openLeaveModal()"
-                style="border:none;box-shadow:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx);background:transparent;cursor:pointer;padding:6px 8px">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3" />
-                  <path
-                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-                Raise Request
-              </button>
-            </div>
-          </div>
-
-          <!-- Two Column Grid: Action Required & Bulletins (Left) + Celebrations (Right) -->
-          <div class="dash-layout-grid">
-            <!-- Left Column -->
-            <div style="display:flex;flex-direction:column;gap:20px">
-
-              <!-- Action Required Card -->
-              <div class="card"
-                style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div
-                      style="width:36px;height:36px;border-radius:10px;background:rgba(245, 158, 11, 0.12);color:#f59e0b;display:grid;place-items:center;font-size:18px">
-                      📄
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Action Required</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Pending items waiting for your review
-                        &amp; approval</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span class="tag"
-                      style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:#f3f4f6;color:var(--tx)"
-                      id="action-req-tag">0 TOTAL</span>
-                    <a href="javascript:void(0)" onclick="go('leaves', 'Leaves')"
-                      style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px">Open
-                      Queue ↗</a>
-                  </div>
-                </div>
-
-                <div id="action-req-body" style="padding:30px 16px;text-align:center">
-                  <div
-                    style="width:32px;height:32px;border-radius:50%;border:2px solid #10b981;color:#10b981;display:grid;place-items:center;font-weight:800;font-size:15px;margin:0 auto 10px">
-                    ✓</div>
-                  <div style="font-weight:800;font-size:14px;color:var(--tx)">All queues cleared</div>
-                  <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">No pending leave requests or
-                    expense reimbursement approvals.</div>
-                </div>
-              </div>
-
-              <!-- Bulletins & Directives Card -->
-              <div class="card"
-                style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div
-                      style="width:36px;height:36px;border-radius:10px;background:rgba(124, 58, 237, 0.12);color:#7c3aed;display:grid;place-items:center;font-size:18px">
-                      📢
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Bulletins &amp; Directives</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Official corporate releases &amp; policies
-                      </div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <a href="javascript:void(0)" onclick="toast('Showing all bulletins')"
-                      style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px"
-                      id="bulletin-browse-link">Browse All (0) ↗</a>
-                    <button class="pill p hide" id="dash-broadcast-btn"
-                      style="padding:4px 10px;font-size:11px;font-weight:700" onclick="openBroadcastModal()">+
-                      Broadcast</button>
-                  </div>
-                </div>
-
-                <div id="bulletin-list">
-                  <div style="padding:32px 16px;text-align:center" id="bulletin-empty">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8"
-                      stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;display:block">
-                      <path d="m3 11 18-5v12L3 14v-3z" />
-                      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-                    </svg>
-                    <div style="font-weight:800;font-size:14px;color:var(--tx)">No published bulletins</div>
-                    <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">Official corporate directives
-                      and notices will appear here once broadcasted.</div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Right Column -->
-            <div style="display:flex;flex-direction:column;gap:20px">
-
-              <!-- Celebrations Card -->
-              <div class="card"
-                style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div
-                      style="width:36px;height:36px;border-radius:10px;background:rgba(244, 63, 94, 0.12);color:#f43f5e;display:grid;place-items:center;font-size:18px">
-                      🎁
-                    </div>
-                    <div style="font-size:15px;font-weight:800;color:var(--tx)">Celebrations</div>
-                  </div>
-                  <span
-                    style="font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 10px;border-radius:999px;background:#ffe4e6;color:#e11d48"
-                    id="dash-cohort-badge">NOVEMBER COHORT</span>
-                </div>
-
-                <div style="padding:40px 16px;text-align:center;min-height:160px;display:grid;place-items:center">
-                  <div class="sub" style="font-size:12px;color:var(--mu)">No upcoming birthdays or work anniversaries in
-                    this cohort cycle.</div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </section>
+        <section id="v-dashboard"></section>
 
         <!-- SECTION: Projects (CEO View vs Employee Assigned Workflows View) -->
         <section id="v-projects" class="hide">
@@ -2411,13 +3282,15 @@
           </div>
         </section>
 
-        <!-- SECTION: Generic / Other Modules -->
+        <!-- SECTION: Dynamic Admin Modules -->
         <section id="v-other" class="hide">
-          <div class="card empty" style="margin-top:20px">
-            <h1 id="otn" style="margin-bottom:8px">Module</h1>
-            <div class="sub">Module configured and ready in HynaStudio enterprise suite.</div>
-            <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Command
-              Center</button>
+          <div id="admin-module-root">
+            <div class="card empty" style="margin-top:20px">
+              <h1 id="otn" style="margin-bottom:8px">Module</h1>
+              <div class="sub">Module configured and ready in HynaStudio enterprise suite.</div>
+              <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Command
+                Center</button>
+            </div>
           </div>
         </section>
 
@@ -2471,49 +3344,64 @@
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
 
-    // Role-based access
+    // Role-based access (Admin Console page)
     const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-    const isCeoUser = storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || sessionStorage.getItem('hyna_role') === 'ceo';
-    const userRole = isCeoUser ? 'ceo' : (sessionStorage.getItem('hyna_role') || 'employee');
-    const roleBadgeMap = { ceo: 'CEO', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
+    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
+    const isCeoUser = !storedUserEmail || storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
+    if (!isCeoUser) {
+      window.location.replace('/office/employee.html');
+    }
+    const userRole = storedRoleRaw === 'admin' ? 'admin' : 'ceo';
+    const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
 
-    // Nav items visible to non-CEO roles (Employees tab removed for regular staff)
-    const limitedNav = ['dashboard', 'projects', 'attendance', 'leaves', 'helpdesk', 'announcements'];
-
-    // Real navigation definitions
-    const allNav = [
-      ["dashboard", "▦", "Dashboard"],
-      ["projects", "▣", "Projects"],
-      ["employees", "☺", "Employees"],
-      ["attendance", "◷", "Attendance"],
-      ["leaves", "▤", "Leaves"],
-      ["payroll", "₹", "Payroll"],
-      ["documents", "▥", "Documents"],
-      ["helpdesk", "◎", "Helpdesk"],
-      ["tickets", "▭", "Tickets"],
-      ["performance", "★", "Performance"],
-      ["announcements", "📢", "Announcements"],
-      ["training", "🎓", "Training & LMS"],
-      ["induction", "🎓", "Induction Academy"],
-      ["settings", "⚙", "Company Settings"]
+    // Admin Sidebar Structure: clean text-only grouped sections
+    const adminNavSections = [
+      {
+        label: 'GENERAL',
+        items: [
+          ["dashboard", "", "Dashboard"]
+        ]
+      },
+      {
+        label: 'WORK MANAGEMENT',
+        items: [
+          ["projects", "", "Projects"],
+          ["tasks", "", "Tasks"],
+          ["meeting", "", "Meeting"],
+          ["message", "", "Message"]
+        ]
+      },
+      {
+        label: 'STAFF MANAGEMENT',
+        items: [
+          ["employees", "", "Employees"],
+          ["attendance", "", "Attendance"],
+          ["department", "", "Department"],
+          ["payroll", "", "Payroll"],
+          ["performance", "", "Performance"],
+          ["helpdesk", "", "Helpdesk"]
+        ]
+      },
+      {
+        label: 'OTHERS',
+        items: [
+          ["announcements", "", "Announcement"],
+          ["settings", "", "Setting"]
+        ]
+      }
     ];
 
-    // Filter nav based on role
-    const nav = userRole === 'ceo' ? allNav : allNav.filter(n => limitedNav.includes(n[0]));
+    const nav = adminNavSections.flatMap(s => s.items);
 
     // Update badge text and footer role label
     const badgeEl = document.querySelector('.badge');
-    if (badgeEl) badgeEl.innerHTML = '● ' + (isCeoUser ? 'CEO' : (roleBadgeMap[userRole] || 'EMPLOYEE'));
+    if (badgeEl) badgeEl.innerHTML = '‹ ' + (roleBadgeMap[userRole] || 'ADMIN');
     const sideRoleEl = document.getElementById('side-role-label');
-    if (sideRoleEl) sideRoleEl.textContent = isCeoUser ? 'Office of the CEO' : 'Staff Portal • ' + (roleBadgeMap[userRole] || 'Employee');
+    if (sideRoleEl) sideRoleEl.textContent = 'Office of the CEO';
     const sideNmEl = document.querySelector('.side-footer .nm');
     if (sideNmEl) {
-      if (isCeoUser) {
-        sideNmEl.innerHTML = `Vignesh <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Office of the CEO</small>`;
-      } else {
-        const actorName = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
-        sideNmEl.innerHTML = `${esc(actorName)} <small id="side-role-label" style="font-size:10px;color:var(--mu);font-weight:700">Staff Portal • ${roleBadgeMap[userRole] || 'Employee'}</small>`;
-      }
+      const adminLabel = sessionStorage.getItem('hyna_user_name') || 'Vignesh';
+      sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Admin Console</small>`;
     }
 
     /* ============================================================
@@ -2661,6 +3549,28 @@
                 parsed.seed_purged_v5 = true;
                 this.save(parsed);
               }
+              if (!parsed.seed_purged_v6) {
+                const removedProjIds = new Set();
+                parsed.projects = (parsed.projects || []).filter(p => {
+                  const pName = (p.name || "").trim().toLowerCase();
+                  const pDesc = (p.description || "").trim().toLowerCase();
+                  const isSeedOrDemo = p.id === "proj_agenta" ||
+                    p.key === "AGENTA" ||
+                    pName === "agentic ai & automation" ||
+                    (pName === "login page" && pDesc === "opening page");
+                  if (isSeedOrDemo && p.id) removedProjIds.add(p.id);
+                  return !isSeedOrDemo;
+                });
+                if (removedProjIds.size) {
+                  parsed.project_members = (parsed.project_members || []).filter(pm => !removedProjIds.has(pm.project_id));
+                  parsed.project_modules = (parsed.project_modules || []).filter(m => !removedProjIds.has(m.project_id));
+                  parsed.module_assignments = (parsed.module_assignments || []).filter(ma => !removedProjIds.has(ma.project_id));
+                  parsed.xp_transactions = (parsed.xp_transactions || []).filter(t => !removedProjIds.has(t.project_id));
+                }
+                parsed.deleted_project_ids = Array.from(new Set([...(parsed.deleted_project_ids || []), "proj_agenta", ...removedProjIds]));
+                parsed.seed_purged_v6 = true;
+                this.save(parsed);
+              }
               this.seedDefaultCompanyData(parsed);
               return parsed;
             }
@@ -2679,7 +3589,8 @@
           attendance: [],
           shift_policy: "09:00 AM",
           leave_requests: [],
-          seed_purged_v5: true
+          seed_purged_v5: true,
+          seed_purged_v6: true
         };
         this.seedDefaultCompanyData(emptyDb);
         this.save(emptyDb);
@@ -2696,43 +3607,7 @@
 
         db.deleted_employee_ids = db.deleted_employee_ids || [];
         db.deleted_employee_emails = db.deleted_employee_emails || [];
-
-        // Employees are purely user-created in the directory (no hardcoded employees automatically injected)
-        // db.employees retains only actual directory records
-
         db.deleted_project_ids = db.deleted_project_ids || [];
-        let agenta = db.projects.find(p => p.id === "proj_agenta" || p.key === "AGENTA");
-        if (!agenta && !db.deleted_project_ids.includes("proj_agenta")) {
-          agenta = JSON.parse(JSON.stringify(AGENTA_PROJECT_SEED));
-          db.projects.push(agenta);
-          changed = true;
-        } else if (agenta) {
-          if (!agenta.tasks || !agenta.tasks.length) {
-            agenta.tasks = JSON.parse(JSON.stringify(AGENTA_PROJECT_SEED.tasks));
-            changed = true;
-          }
-          if (!agenta.key) { agenta.key = "AGENTA"; changed = true; }
-          if (!agenta.health) { agenta.health = "ON TRACK"; changed = true; }
-          if (!agenta.lead_name) { agenta.lead_name = "Vignesh V.L (Software Engineering)"; changed = true; }
-        }
-
-        if (agenta && db.employees.length) {
-          db.employees.forEach(emp => {
-            const isMember = db.project_members.some(pm => pm.project_id === agenta.id && (pm.employee_id === emp.id || pm.employee_email === emp.email));
-            if (!isMember) {
-              db.project_members.push({
-                id: "pm_" + emp.id,
-                project_id: agenta.id,
-                employee_id: emp.id,
-                employee_email: emp.email,
-                role: "member",
-                assigned_by: "vigneshvelappan73051@gmail.com",
-                assigned_at: new Date().toISOString()
-              });
-              changed = true;
-            }
-          });
-        }
 
         if (changed) {
           this.save(db);
@@ -2740,9 +3615,31 @@
         return db;
       },
 
+      getProjectOrTaskWorkspace(db, projectId) {
+        if (projectId === "tasks_default") {
+          if (!db.tasks_workspace) {
+            db.tasks_workspace = {
+              id: "tasks_default",
+              key: "TASKS",
+              name: "Tasks & Operations",
+              description: "Manage timeline milestones, backlog issues, sprint boards, and risks.",
+              deadline: "—",
+              lead_name: "Vignesh V.L (Software Engineering)",
+              tasks: [],
+              milestones: [],
+              risks: [],
+              audit_trail: [],
+              docs: "### Tasks & Operations\n\nTrack team tasks, timeline milestones, and sprint deliverables."
+            };
+          }
+          return db.tasks_workspace;
+        }
+        return (db.projects || []).find(p => p.id === projectId) || null;
+      },
+
       updateProjectTaskStatus(projectId, taskId, newStatus, actor) {
         const db = this.load();
-        const project = db.projects.find(p => p.id === projectId);
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
         project.tasks = project.tasks || [];
         const task = project.tasks.find(t => t.id === taskId);
@@ -2766,7 +3663,7 @@
 
       createProjectTask(projectId, taskInput, actor) {
         const db = this.load();
-        const project = db.projects.find(p => p.id === projectId);
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
         project.tasks = project.tasks || [];
         const key = project.key || "PROJ";
@@ -2802,7 +3699,7 @@
 
       addProjectMilestone(projectId, milestoneInput, actor) {
         const db = this.load();
-        const project = db.projects.find(p => p.id === projectId);
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
         project.milestones = project.milestones || [];
         const ms = {
@@ -2825,7 +3722,7 @@
 
       addProjectRisk(projectId, riskInput, actor) {
         const db = this.load();
-        const project = db.projects.find(p => p.id === projectId);
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
         project.risks = project.risks || [];
         const risk = {
@@ -2849,7 +3746,7 @@
 
       saveProjectDocs(projectId, content, actor) {
         const db = this.load();
-        const project = db.projects.find(p => p.id === projectId);
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
         project.docs = content;
         project.audit_trail = project.audit_trail || [];
@@ -2869,14 +3766,17 @@
 
       resolveCurrentUser() {
         const email = (sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
-        const storedRole = sessionStorage.getItem("hyna_role") || "employee";
+        const storedRole = (sessionStorage.getItem("hyna_role") || (!email ? "ceo" : "employee")).trim().toLowerCase();
         const storedId = sessionStorage.getItem("hyna_user_id") || "";
         const storedName = sessionStorage.getItem("hyna_user_name") || "";
 
         const isCeo = storedRole === "ceo" ||
+          storedRole === "admin" ||
           email === "vigneshvelappan73051@gmail.com" ||
           email === "ceo@hynastudio.com" ||
-          storedId === "ceo";
+          email === "admin@hynastudio.com" ||
+          storedId === "ceo" ||
+          !email;
 
         if (isCeo) {
           return {
@@ -2914,7 +3814,7 @@
       isAdmin(actor) {
         if (!actor) return false;
         const em = (actor.email || "").trim().toLowerCase();
-        return actor.role === "ceo" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || actor.id === "ceo";
+        return actor.role === "ceo" || actor.role === "admin" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || em === "admin@hynastudio.com" || actor.id === "ceo";
       },
 
       assertAdmin(actor) {
@@ -3168,16 +4068,16 @@
         const projectId = uid("p");
         const priorityColor = payload.priority === "High" ? "#ef4444" : payload.priority === "Medium" ? "#f59e0b" : "#3b82f6";
 
-        const uniqueMembers = Array.from(new Set(payload.memberIds && payload.memberIds.length ? payload.memberIds : (payload.leadId ? [payload.leadId] : db.employees.map(e => e.id))));
+        const uniqueMembers = Array.from(new Set(payload.memberIds && payload.memberIds.length ? payload.memberIds : (payload.leadId ? [payload.leadId] : [])));
         const validLeadId = payload.leadId && db.employees.some(e => e.id === payload.leadId)
           ? payload.leadId
-          : (uniqueMembers.find(id => db.employees.some(e => e.id === id)) || (db.employees[0] ? db.employees[0].id : null));
+          : null;
         if (validLeadId && !uniqueMembers.includes(validLeadId)) {
           uniqueMembers.unshift(validLeadId);
         }
 
-        const leadEmp = db.employees.find(e => e.id === validLeadId);
-        const leadName = leadEmp ? leadEmp.name + " (" + (leadEmp.designation || "Engineering") + ")" : "Vignesh V.L (Software Engineering)";
+        const leadEmp = validLeadId ? db.employees.find(e => e.id === validLeadId) : null;
+        const leadName = leadEmp ? leadEmp.name + " (" + (leadEmp.designation || "Engineering") + ")" : "Unassigned";
         const projKey = (payload.key || payload.name.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 6) || "PROJ");
 
         const defaultTasks = [
@@ -3197,7 +4097,10 @@
           start: payload.start || toDisplayDate(new Date().toISOString().slice(0, 10)),
           deadline: payload.deadline || "",
           amount: payload.amount || "₹0",
-          status: payload.status || "Active",
+          status: payload.status || "Planning",
+          project_type: payload.project_type || "Application",
+          assignment_type: payload.assignment_type || (uniqueMembers.length > 1 ? "Teams" : "Solo"),
+          client_name: payload.client_name || "",
           health: "ON TRACK",
           priority: payload.priority || "Medium",
           priorityColor,
@@ -3283,9 +4186,10 @@
         project.name = payload.name;
         project.description = payload.description || "";
         project.start = payload.start || project.start;
-        project.deadline = payload.deadline || project.deadline;
+        project.deadline = payload.deadline !== undefined ? payload.deadline : project.deadline;
         project.amount = payload.amount || project.amount;
         project.status = payload.status || project.status;
+        project.client_name = payload.client_name !== undefined ? payload.client_name : (project.client_name || "");
         project.priority = payload.priority || project.priority;
         project.priorityColor = project.priority === "High" ? "#ef4444" : project.priority === "Medium" ? "#f59e0b" : "#3b82f6";
         project.updated_at = now;
@@ -3296,36 +4200,60 @@
         const validLeadId = requestedLeadId && db.employees.some(e => e.id === requestedLeadId) ? requestedLeadId : null;
         const prevLeadId = project.lead_id || null;
         project.lead_id = validLeadId;
+        const leadEmp = validLeadId ? db.employees.find(e => e.id === validLeadId) : null;
+        project.lead_name = leadEmp ? leadEmp.name + " (" + (leadEmp.designation || "Engineering") + ")" : "Unassigned";
 
-        const removedIds = new Set();
-        db.project_members = db.project_members.filter(pm => {
-          if (pm.project_id !== projectId) return true;
-          const isOldLead = (prevLeadId && pm.employee_id === prevLeadId) || pm.role === "lead" || !pm.role;
-          if (isOldLead && pm.employee_id !== validLeadId) {
-            removedIds.add(pm.employee_id);
-            return false;
+        const memberIds = Array.isArray(payload.memberIds) ? Array.from(new Set(payload.memberIds)) : [];
+        if (validLeadId && !memberIds.includes(validLeadId)) memberIds.unshift(validLeadId);
+        project.allocated_count = memberIds.length;
+        project.project_type = payload.project_type || project.project_type || "Application";
+        project.assignment_type = payload.assignment_type || (memberIds.length > 1 ? "Teams" : "Solo");
+
+        if (Array.isArray(payload.memberIds)) {
+          db.project_members = db.project_members.filter(pm => pm.project_id !== projectId);
+          memberIds.forEach(empId => {
+            if (db.employees.some(e => e.id === empId)) {
+              db.project_members.push({
+                id: uid("pm"),
+                project_id: projectId,
+                employee_id: empId,
+                role: empId === validLeadId ? "lead" : "member",
+                assigned_by: actor.email,
+                assigned_at: now
+              });
+            }
+          });
+        } else {
+          const removedIds = new Set();
+          db.project_members = db.project_members.filter(pm => {
+            if (pm.project_id !== projectId) return true;
+            const isOldLead = (prevLeadId && pm.employee_id === prevLeadId) || pm.role === "lead" || !pm.role;
+            if (isOldLead && pm.employee_id !== validLeadId) {
+              removedIds.add(pm.employee_id);
+              return false;
+            }
+            return true;
+          });
+          if (removedIds.size > 0) {
+            db.module_assignments = db.module_assignments.filter(
+              ma => !(ma.project_id === projectId && removedIds.has(ma.employee_id))
+            );
           }
-          return true;
-        });
-        if (removedIds.size > 0) {
-          db.module_assignments = db.module_assignments.filter(
-            ma => !(ma.project_id === projectId && removedIds.has(ma.employee_id))
-          );
-        }
 
-        if (validLeadId) {
-          const existingPm = db.project_members.find(pm => pm.project_id === projectId && pm.employee_id === validLeadId);
-          if (existingPm) {
-            existingPm.role = "lead";
-          } else {
-            db.project_members.push({
-              id: uid("pm"),
-              project_id: projectId,
-              employee_id: validLeadId,
-              role: "lead",
-              assigned_by: actor.email,
-              assigned_at: now
-            });
+          if (validLeadId) {
+            const existingPm = db.project_members.find(pm => pm.project_id === projectId && pm.employee_id === validLeadId);
+            if (existingPm) {
+              existingPm.role = "lead";
+            } else {
+              db.project_members.push({
+                id: uid("pm"),
+                project_id: projectId,
+                employee_id: validLeadId,
+                role: "lead",
+                assigned_by: actor.email,
+                assigned_at: now
+              });
+            }
           }
         }
 
@@ -3765,281 +4693,251 @@
       }
     }
 
-    // Render dashboard content based on role: CEO gets Command Center, Employees get Personal Workspace
+    // Render Admin Dashboard Home Screen in #v-dashboard
     function initDashboardView() {
       const vDash = document.getElementById("v-dashboard");
       if (!vDash) return;
 
-      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : { role: userRole, name: "User", email: "" };
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : { role: userRole, name: "Vignesh", email: "" };
       const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [], attendance: [], leave_requests: [] };
-      const isCeo = HynaDB.isAdmin(actor);
 
-      const totalStaff = (db.employees && db.employees.length) ? db.employees.length : (Array.isArray(E) ? E.length : 1);
-      const depts = new Set((db.employees && db.employees.length ? db.employees : E).map(e => e.department || e[3] || "Engineering"));
-      const deptsCount = depts.size || (totalStaff > 0 ? 1 : 0);
-
+      const totalStaff = (db.employees && db.employees.length) ? db.employees.length : (Array.isArray(E) ? E.length : 0);
       const todayStr = new Date().toISOString().slice(0, 10);
       const todayLogs = (db.attendance || []).filter(a => a.date === todayStr);
-      const presentCount = todayLogs.length || 1;
-      const presentRate = totalStaff > 0 ? ((presentCount / totalStaff) * 100).toFixed(1) : "100.0";
-
       const onLeaveCount = (db.leave_requests || []).filter(l => l.status === "Approved").length;
-      const pendingApprovals = (db.leave_requests || []).filter(l => l.status === "Pending").length;
-      const broadcastCount = (db.broadcasts || []).length;
 
-      if (isCeo) {
+      {
         // ==========================================
-        // CEO DASHBOARD: Command Center (Executive)
+        // ADMIN DASHBOARD: Load dynamic backend / HynaDB data into `data`
         // ==========================================
+        const firstName = (actor && actor.name) ? actor.name.split(" ")[0] : "Vignesh";
+        const employeesList = (db.employees && db.employees.length) ? db.employees : [];
+        const projectsList = (db.projects && db.projects.length) ? db.projects : [];
+        const modulesList = (db.project_modules && db.project_modules.length) ? db.project_modules : [];
+
+        const totalProjects = projectsList.length;
+        const activeProjects = projectsList.filter(p => (p.status || "Active") !== "Completed").length;
+        const completedTasks = modulesList.filter(m => m.is_completed || m.status === "Completed" || m.status === "Done").length;
+        const pendingTasks = Math.max(0, modulesList.length - completedTasks);
+
+        const actualPresent = todayLogs.length;
+        const lateCount = todayLogs.filter(a => a.is_late || a.status === "Late").length;
+        const absentCount = Math.max(0, totalStaff - actualPresent - onLeaveCount);
+
+        const weekCompleted = [0, 0, 0, 0, 0];
+        const weekCreated = [0, 0, 0, 0, 0];
+        modulesList.forEach(m => {
+          const cDay = m.created_at ? new Date(m.created_at).getDay() : 1;
+          if (cDay >= 1 && cDay <= 5) weekCreated[cDay - 1]++;
+          if (m.is_completed || m.status === "Completed" || m.status === "Done") {
+            const dDay = m.completed_at ? new Date(m.completed_at).getDay() : cDay;
+            if (dDay >= 1 && dDay <= 5) weekCompleted[dDay - 1]++;
+          }
+        });
+
+        const inProgressCount = modulesList.filter(m => !m.is_completed && (m.status === "In Progress" || m.status === "Active")).length;
+        const onHoldCount = modulesList.filter(m => !m.is_completed && (m.status === "On Hold" || m.status === "In Review")).length;
+        const blockedCount = modulesList.filter(m => !m.is_completed && m.status === "Blocked").length;
+        const toolsCount = modulesList.filter(m => !m.is_completed && (m.status === "Tools" || m.status === "Todo")).length;
+        const backlogCount = modulesList.filter(m => !m.is_completed && m.status === "Backlog").length;
+
+        let savedMeetings = [];
+        try { savedMeetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+
+        const attendanceRate = totalStaff > 0 ? Math.round((actualPresent / totalStaff) * 100) : 0;
+        const memberTrend = totalStaff > 0 ? `+${Math.min(100, totalStaff * 4)}%` : "+0%";
+        const projectTrend = activeProjects > 0 ? `+${Math.min(100, activeProjects * 11)}%` : "+0%";
+        const taskTrend = pendingTasks > 0 ? `-${Math.min(100, pendingTasks * 5)}%` : "-0%";
+
+        const ext = (typeof window !== "undefined" && window.HynaBackendData) ? window.HynaBackendData : null;
+        const data = {
+          user: (ext && ext.user) || firstName,
+          stats: (ext && ext.stats) || [
+            { label: "Total Members", value: String(totalStaff), delta: memberTrend, up: true, c: "#2f5bff", bg: "#e6ecff", icon: "users", target: "employees" },
+            { label: "Active Projects", value: String(activeProjects), delta: projectTrend, up: true, c: "#7c3aed", bg: "#efe7fd", icon: "folder", target: "projects" },
+            { label: "Pending Tasks", value: String(pendingTasks), delta: taskTrend, up: pendingTasks === 0, c: "#f59e0b", bg: "#fdf0d6", icon: "check", target: "tasks" },
+            { label: "Today's Attendance", value: `${actualPresent}/${totalStaff || 1}`, delta: `+${attendanceRate}%`, up: true, c: "#10b26c", bg: "#d8f4e6", icon: "calendar", target: "attendance" }
+          ],
+          weekly: (ext && ext.weekly) || {
+            days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            completed: modulesList.length ? weekCompleted : [0, 0, 0, 0, 0],
+            created: modulesList.length ? weekCreated : [0, 0, 0, 0, 0]
+          },
+          tasks: (ext && ext.tasks) || [
+            { name: "In Progress", v: inProgressCount, c: "#2f5bff" },
+            { name: "Completed", v: completedTasks, c: "#4cd694" },
+            { name: "On Hold", v: onHoldCount, c: "#cfcfd2" },
+            { name: "Backlog", v: backlogCount, c: "#9cb0fb" },
+            { name: "Blocked", v: blockedCount, c: "#f23a2f" },
+            { name: "Tools", v: toolsCount, c: "#ebeefb" }
+          ],
+          legend: [["Completed", "#10b26c"], ["In Progress", "#2f5bff"], ["On Hold", "#c4c4c8"], ["Blocked", "#ef2b2b"], ["Tools", "#7c4fe0"], ["Backlog", "#2b3363"]],
+          attendance: (ext && ext.attendance) || { present: actualPresent, late: lateCount, absent: absentCount, leave: onLeaveCount },
+          meetings: (ext && ext.meetings) || savedMeetings.map(m => ({
+            title: m.title || "Meeting",
+            date: m.when || "",
+            badge: m.badge || (m.when ? m.when.split(",").pop().trim() : "TEAM"),
+            participants: Number(m.participants) || 2
+          }))
+        };
+
+        const h = new Date().getHours();
+        const part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+        const arrowRight = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+
+        const icons = {
+          users: '<path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="3.5"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8"/>',
+          folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+          check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/>',
+          calendar: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/>'
+        };
+        const upArrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg>';
+        const downArrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 9M14 8v6H8M14 14l5 5" /></svg>';
+
+        // Weekly SVG builder (matches exact viewBox="0 0 505 270")
+        const W = 505, L = 50, R = 500, T = 14, B = 215;
+        const maxW = Math.max(10, ...data.weekly.completed, ...data.weekly.created);
+        const stepY = Math.ceil(maxW / 5 / 2) * 2 || 2;
+        const topVal = stepY * 5;
+        let weeklySvg = "";
+        for (let v = 0; v <= topVal; v += stepY) {
+          const y = B - (v / topVal) * (B - T);
+          weeklySvg += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="#e8eaf0"/><text x="${L - 12}" y="${y + 5}" text-anchor="end" font-size="15" fill="#4a5068">${v}</text>`;
+        }
+        weeklySvg += `<line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="#e8eaf0"/>`;
+        const stepX = (R - L) / data.weekly.days.length, bw = 26;
+        data.weekly.days.forEach((d, i) => {
+          const cx = L + stepX * i + stepX / 2;
+          [[data.weekly.completed[i], "#2f5bff", cx - bw], [data.weekly.created[i], "#b5c0fb", cx + 1]].forEach(([v, c, x]) => {
+            const valNum = Math.max(0, Number(v) || 0);
+            const hh = valNum > 0 ? Math.max(8, (valNum / topVal) * (B - T)) : 0;
+            if (hh > 0) {
+              weeklySvg += `<path d="M${x} ${B}V${B - hh + 5}a5 5 0 0 1 5-5h${bw - 10}a5 5 0 0 1 5 5V${B}z" fill="${c}"/>`;
+            }
+          });
+          weeklySvg += `<text x="${cx}" y="${B + 30}" text-anchor="middle" font-size="16" fill="#4a5068">${d}</text>`;
+        });
+
+        // Donut SVG builder (viewBox="0 0 200 200")
+        const r = 78, C = 2 * Math.PI * r, gap = 2.5;
+        const totalDonut = data.tasks.reduce((a, t) => a + (Number(t.v) || 0), 0);
+        let off = -C * 0.04, donutSvg = "";
+        if (totalDonut > 0) {
+          data.tasks.filter(t => t.v > 0).forEach(t => {
+            const len = (t.v / totalDonut) * C;
+            donutSvg += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${t.c}" stroke-width="28" stroke-dasharray="${Math.max(1, len - gap)} ${C - Math.max(1, len - gap)}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;
+            off += len;
+          });
+        } else {
+          data.tasks.forEach(t => {
+            const len = C / data.tasks.length;
+            donutSvg += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${t.c}" stroke-opacity="0.35" stroke-width="28" stroke-dasharray="${len - gap} ${C - len + gap}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;
+            off += len;
+          });
+        }
+
+        const clockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        const personSvg = '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>';
+
         vDash.innerHTML = `
-          <div class="hd">
-            <div>
-              <h1>Command Center <span class="badge" id="dash-mode-badge" style="background:rgba(124, 58, 237, 0.1);color:#7c3aed;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px">OPERATIONAL MODE</span></h1>
-              <div class="sub" id="live-time">Operating System • Core Operational</div>
-            </div>
-            <div class="top" id="dash-top-actions">
-              <button class="pill" onclick="onDashboardAttendanceClick()" style="display:inline-flex;align-items:center;gap:6px">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                Attendance
-              </button>
-              <button class="pill" onclick="openLeaveModal()" style="display:inline-flex;align-items:center;gap:6px">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                Apply Leave
-              </button>
-              <button class="pill p" id="dash-broadcast-btn" onclick="openBroadcastModal()">+ Broadcast</button>
-            </div>
+          <h1 class="adm-h1" id="adm-greeting">Good ${part}, ${esc(data.user)} <span>👋</span></h1>
+          <p class="adm-sub" id="adm-live-time">Here's what's happening at Hyna Studio today.</p>
+
+          <div class="adm-stats" id="adm-stats">
+            ${data.stats.map(s => `
+              <div class="adm-card adm-stat" onclick="go('${s.target || 'dashboard'}', '${esc(s.label)}')">
+                <div class="lbl">${esc(s.label)}</div>
+                <div class="val">${esc(s.value)}</div>
+                <div class="adm-trend ${s.up ? 'adm-up' : 'adm-down'}">${s.up ? upArrow : downArrow}<span>${s.up ? '+ ' : '- '}${esc(String(s.delta).replace(/[+-]/, ''))}</span><small>vs last period</small></div>
+                <div class="ico" style="background:${s.bg};color:${s.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icons[s.icon]}</svg></div>
+              </div>
+            `).join("")}
           </div>
 
-          <div class="grid g5">
-            <div class="card stat"><span class="ic">👥</span><small>HEADCOUNT</small><b id="stat-headcount">${totalStaff}</b><span
-                class="sub" id="stat-div">${deptsCount} Division${deptsCount === 1 ? '' : 's'}</span></div>
-            <div class="card stat"><span class="ic ok">⏱</span><small>PRESENT</small><b id="stat-present">${presentCount}</b><span
-                class="ok sub" id="stat-present-rate">${presentRate}% rate</span></div>
-            <div class="card stat"><span class="ic wr">▤</span><small>ON LEAVE</small><b id="stat-leave">${onLeaveCount}</b><span
-                class="sub">Active Leaves</span></div>
-            <div class="card stat"><span class="ic">✓</span><small>APPROVALS</small><b id="stat-approvals">${pendingApprovals}</b><span class="sub">${pendingApprovals} Pending</span></div>
-            <div class="card stat"><span class="ic er">◎</span><small>HELPDESK</small><b id="stat-helpdesk">0</b><span class="sub">0 High Pri</span></div>
-          </div>
-
-          <div class="grid g2" style="margin-top:20px">
-            <div class="grid">
-              <div class="card">
-                <div class="hd">
-                  <div>
-                    <h2>Action Required</h2>
-                    <div class="sub">Pending items awaiting review and executive sign-off</div>
-                  </div>
-                  <span class="tag" id="action-req-tag">${pendingApprovals} TOTAL</span>
+          <div class="adm-main">
+            <div class="adm-left">
+              <div class="adm-card adm-bar-card">
+                <div class="adm-bar-head">
+                  <h3>Project Overview</h3>
+                  <a class="adm-view" href="javascript:void(0)" onclick="go('projects','Projects')">View all ${arrowRight}</a>
                 </div>
-                <div class="empty" id="action-req-body">
-                  ${pendingApprovals > 0 ? `<b>${pendingApprovals} pending approval requests</b>Review in Leaves / Attendance.` : '<b class="ok">✓ All queues cleared</b>No pending requests or operational blocks found.'}
+                ${projectsList.length ? `
+                  <div style="display:grid;gap:10px;margin-top:14px">
+                    ${projectsList.slice(0, 3).map(p => {
+          const pct = Math.min(100, Math.max(0, Number(p.progress) || 0));
+          return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:14px;background:#f7f9ff;cursor:pointer" onclick="go('projects','Projects')">
+                          <span style="font-weight:600;font-size:13.5px;color:#0f1230">${esc(p.name)}</span>
+                          <span class="tag" style="font-size:10px">${pct}% • ${esc(p.status || 'Active')}</span>
+                        </div>`;
+        }).join("")}
+                  </div>
+                ` : ``}
+              </div>
+
+              <div class="adm-charts">
+                <div class="adm-card adm-chart-card">
+                  <h3>Weekly Tasks</h3>
+                  <svg class="adm-weekly-svg" id="adm-weekly" viewBox="0 0 505 270">${weeklySvg}</svg>
+                  <div class="adm-legend"><span><i style="background:#2f5bff"></i>Completed</span><span><i style="background:#b5c0fb"></i>Created</span></div>
+                </div>
+                <div class="adm-card adm-chart-card">
+                  <h3>Task Overview</h3>
+                  <div class="adm-donut-wrap"><svg class="adm-donut-svg" id="adm-donut" viewBox="0 0 200 200">${donutSvg}</svg></div>
+                  <div class="adm-legend" id="adm-donut-legend" style="gap:10px;font-size:11.5px">
+                    ${data.legend.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}
+                  </div>
                 </div>
               </div>
 
-              <div class="card">
-                <div class="hd">
-                  <div>
-                    <h2>Bulletins &amp; Directives</h2>
-                    <div class="sub">Official releases, corporate protocols, and guidelines</div>
-                  </div>
-                  <button class="pill p" id="dash-new-bulletin-btn" onclick="openBroadcastModal()">+ New Bulletin</button>
+              <div class="adm-card adm-bar-card">
+                <div class="adm-bar-head">
+                  <h3>Team Members</h3>
+                  <a class="adm-view" href="javascript:void(0)" onclick="go('employees','Employees')">View all</a>
                 </div>
-                <div id="bulletin-list">
-                  ${(db.broadcasts && db.broadcasts.length) ? db.broadcasts.map(b => `
-                    <div class="row" style="border-radius:20px;display:block;margin-bottom:8px">
-                      <span class="tag">${esc(b.tag || 'OPERATIONS')}</span>
-                      <span class="sub" style="float:right">${esc(b.date || '')}</span>
-                      <div class="nm" style="margin-top:8px">${esc(b.title)}<small>By ${esc(b.author || 'Office of the CEO')}</small></div>
-                      ${b.message ? `<div class="sub" style="margin-top:4px">${esc(b.message)}</div>` : ''}
+                ${employeesList.length ? `
+                  <div style="display:grid;gap:10px;margin-top:14px">
+                    ${employeesList.slice(0, 4).map(emp => `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:14px;background:#f7f9ff">
+                        <span style="font-weight:600;font-size:13.5px;color:#0f1230">${esc(emp.name)} <small style="color:#5b6275;font-weight:400">(${esc(emp.designation || 'Staff')})</small></span>
+                        <span class="tag" style="font-size:10px">${esc(emp.department || 'Engineering')}</span>
+                      </div>`).join("")}
+                  </div>
+                ` : ``}
+              </div>
+            </div>
+
+            <aside class="adm-right">
+              <div class="adm-card adm-att">
+                <h3>Today's Attendance</h3>
+                <div class="adm-att-grid" id="adm-att-grid">
+                  <div class="adm-pill p-present" onclick="go('attendance','Attendance')"><b>${data.attendance.present}</b><span>Present</span></div>
+                  <div class="adm-pill p-late" onclick="go('attendance','Attendance')"><b>${data.attendance.late}</b><span>Late</span></div>
+                  <div class="adm-pill p-absent" onclick="go('attendance','Attendance')"><b>${data.attendance.absent}</b><span>Absent</span></div>
+                  <div class="adm-pill p-leave" onclick="go('helpdesk','Helpdesk')"><b>${data.attendance.leave}</b><span>On Leave</span></div>
+                </div>
+              </div>
+
+              <div class="adm-card adm-meet">
+                <div class="adm-meet-head">
+                  <h3>Upcoming Meetings</h3>
+                  <a class="adm-view" href="javascript:void(0)" onclick="go('meeting','Meeting')">View all ${arrowRight}</a>
+                </div>
+                <div id="adm-meetings">
+                  ${data.meetings.length ? data.meetings.slice(0, 3).map(m => `
+                    <div class="adm-m-item">
+                      <div class="adm-m-top"><span class="adm-m-title">${esc(m.title)}</span><span class="adm-time">${esc(m.badge)}</span></div>
+                      ${m.date ? `<div class="adm-m-date">${clockSvg}${esc(m.date)}</div>` : ""}
+                      ${m.participants ? `<div class="adm-m-foot"><div class="adm-avs">${Array(Math.min(m.participants, 3)).fill(`<div class="adm-av">${personSvg}</div>`).join("")}</div><span>${m.participants} participants</span></div>` : ""}
                     </div>
-                  `).join('') : `
-                    <div class="empty" id="bulletin-empty">
-                      <b>No active bulletins</b>
-                      Official executive announcements will appear here.
+                  `).join("") : `
+                    <div style="padding:20px 6px;text-align:center;color:#5b6275;font-size:13px">
+                      No upcoming meetings scheduled.
                     </div>
                   `}
                 </div>
               </div>
-            </div>
-
-            <div class="grid" style="align-content:start">
-              <div class="card">
-                <div class="hd">
-                  <h2>Live Pulse</h2>
-                  <button class="pill p" onclick="toast('Pulse log refreshed')">Refresh</button>
-                </div>
-                <div class="empty">All services and systems operational</div>
-              </div>
-              <div class="card">
-                <div class="hd">
-                  <h2>Celebrations &amp; Milestones</h2>
-                </div>
-                <div class="empty">No scheduled events for this cycle</div>
-              </div>
-            </div>
-          </div>
-        `;
-      } else {
-        // ==========================================
-        // EMPLOYEE DASHBOARD: Personal Workspace Hub
-        // ==========================================
-        const rawName = (actor && actor.name && actor.name !== "CEO") ? actor.name : "Team Member";
-        const firstName = rawName.split(" ")[0] || "Member";
-        const fullName = rawName;
-        const email = (actor && actor.email) ? actor.email : "employee@hynastudio.com";
-        const dept = (actor && actor.department) ? actor.department.toUpperCase() : "ENGINEERING";
-        const reportingTo = (actor && actor.manager) ? actor.manager : "Managing & Director";
-
-        const now = new Date();
-        const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        const fullMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-        const dateStr = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()} • System Operational`;
-        const cohortStr = `${fullMonths[now.getMonth()].toUpperCase()} COHORT`;
-
-        vDash.innerHTML = `
-          <!-- Top Welcome Header -->
-          <div class="hd" style="align-items:center;margin-bottom:18px">
-            <div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <h1 style="font-size:24px;font-weight:800;color:var(--tx);margin:0" id="dash-welcome-title">Welcome, ${esc(firstName)}</h1>
-                <span style="font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:6px;background:#f3f4f6;color:#4b5563" id="dash-dept-badge">${esc(dept)}</span>
-              </div>
-              <div class="sub" style="font-size:13px;color:var(--mu);margin-top:4px" id="dash-date-subtitle">${esc(dateStr)}</div>
-            </div>
-            <div class="top">
-              <button class="pill" onclick="onDashboardAttendanceClick()" style="padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                Attendance
-              </button>
-            </div>
-          </div>
-
-          <!-- User Profile Strip Card -->
-          <div class="card" style="padding:16px 22px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;background:#ffffff;border:1px solid var(--border)">
-            <div style="display:flex;align-items:center;gap:14px">
-              <div style="width:44px;height:44px;border-radius:12px;background:rgba(124, 58, 237, 0.1);color:#7c3aed;display:grid;place-items:center;font-size:20px">
-                💼
-              </div>
-              <div>
-                <div style="font-size:14px;font-weight:800;color:var(--tx)" id="dash-profile-name">
-                  ${esc(fullName)} <span style="font-size:13px;font-weight:500;color:var(--mu)">(${esc(email)})</span>
-                </div>
-                <div class="sub" style="font-size:12px;margin-top:2px;color:var(--mu)" id="dash-profile-lead">
-                  Reporting to <span style="color:var(--tx);font-weight:600">${esc(reportingTo)}</span>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:18px">
-              <button class="pill" onclick="go('projects', 'Projects')" style="border:none;box-shadow:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx);background:transparent;cursor:pointer;padding:6px 8px">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-                Sprints
-              </button>
-              <button class="pill" onclick="openLeaveModal()" style="border:none;box-shadow:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx);background:transparent;cursor:pointer;padding:6px 8px">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                Raise Request
-              </button>
-            </div>
-          </div>
-
-          <!-- Two Column Grid: Action Required & Bulletins (Left) + Celebrations (Right) -->
-          <div class="dash-layout-grid">
-            <!-- Left Column -->
-            <div style="display:flex;flex-direction:column;gap:20px">
-              
-              <!-- Action Required Card -->
-              <div class="card" style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(245, 158, 11, 0.12);color:#f59e0b;display:grid;place-items:center;font-size:18px">
-                      📄
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Action Required</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Pending items waiting for your review &amp; approval</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span class="tag" style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:#f3f4f6;color:var(--tx)" id="action-req-tag">${pendingApprovals} TOTAL</span>
-                    <a href="javascript:void(0)" onclick="go('leaves', 'Leaves')" style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px">Open Queue ↗</a>
-                  </div>
-                </div>
-
-                <div id="action-req-body" style="padding:30px 16px;text-align:center">
-                  ${pendingApprovals > 0 ? `
-                    <div style="font-weight:800;font-size:15px;color:var(--tx);margin-bottom:6px">${pendingApprovals} pending requests awaiting review</div>
-                    <div class="sub" style="font-size:12px;margin-bottom:14px">Team members submitted leave applications requiring review.</div>
-                    <button class="pill p" onclick="go('leaves', 'Leaves')" style="font-size:12px;font-weight:700">Review Leave Applications →</button>
-                  ` : `
-                    <div style="width:32px;height:32px;border-radius:50%;border:2px solid #10b981;color:#10b981;display:grid;place-items:center;font-weight:800;font-size:15px;margin:0 auto 10px">✓</div>
-                    <div style="font-weight:800;font-size:14px;color:var(--tx)">All queues cleared</div>
-                    <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">No pending leave requests or expense reimbursement approvals.</div>
-                  `}
-                </div>
-              </div>
-
-              <!-- Bulletins & Directives Card -->
-              <div class="card" style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(124, 58, 237, 0.12);color:#7c3aed;display:grid;place-items:center;font-size:18px">
-                      📢
-                    </div>
-                    <div>
-                      <div style="font-size:15px;font-weight:800;color:var(--tx)">Bulletins &amp; Directives</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu)">Official corporate releases &amp; policies</div>
-                    </div>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <a href="javascript:void(0)" onclick="toast('Showing all bulletins')" style="font-size:13px;font-weight:700;color:#7c3aed;text-decoration:none;display:inline-flex;align-items:center;gap:4px" id="bulletin-browse-link">Browse All (${broadcastCount}) ↗</a>
-                  </div>
-                </div>
-
-                <div id="bulletin-list">
-                  ${(db.broadcasts && db.broadcasts.length) ? db.broadcasts.map(b => `
-                    <div class="row" style="border-radius:14px;display:block;margin-bottom:10px;padding:12px 14px;background:#f9fafb;border:1px solid var(--border)">
-                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                        <span class="tag" style="font-size:10px;font-weight:800">${esc(b.tag || 'OPERATIONS')}</span>
-                        <span class="sub" style="font-size:11px">${esc(b.date || '')}</span>
-                      </div>
-                      <div style="font-weight:800;font-size:13px;color:var(--tx)">${esc(b.title)}</div>
-                      ${b.message ? `<div class="sub" style="font-size:12px;margin-top:4px">${esc(b.message)}</div>` : ''}
-                    </div>
-                  `).join('') : `
-                    <div style="padding:32px 16px;text-align:center" id="bulletin-empty">
-                      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;display:block">
-                        <path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
-                      </svg>
-                      <div style="font-weight:800;font-size:14px;color:var(--tx)">No published bulletins</div>
-                      <div class="sub" style="font-size:12px;color:var(--mu);margin-top:4px">Official corporate directives and notices will appear here once broadcasted.</div>
-                    </div>
-                  `}
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Right Column -->
-            <div style="display:flex;flex-direction:column;gap:20px">
-              
-              <!-- Celebrations Card -->
-              <div class="card" style="padding:20px;border-radius:16px;background:#ffffff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-                  <div style="display:flex;align-items:center;gap:12px">
-                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(244, 63, 94, 0.12);color:#f43f5e;display:grid;place-items:center;font-size:18px">
-                      🎁
-                    </div>
-                    <div style="font-size:15px;font-weight:800;color:var(--tx)">Celebrations</div>
-                  </div>
-                  <span style="font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 10px;border-radius:999px;background:#ffe4e6;color:#e11d48" id="dash-cohort-badge">${esc(cohortStr)}</span>
-                </div>
-
-                <div style="padding:40px 16px;text-align:center;min-height:160px;display:grid;place-items:center">
-                  <div class="sub" style="font-size:12px;color:var(--mu)">No upcoming birthdays or work anniversaries in this cohort cycle.</div>
-                </div>
-              </div>
-
-            </div>
+            </aside>
           </div>
         `;
       }
@@ -4047,7 +4945,270 @@
 
     const known = ["dashboard", "projects", "employees", "attendance", "leaves", "payroll"];
 
-    $("#nav").innerHTML = nav.map(n => `<button class="nav" data-k="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("");
+    $("#nav").innerHTML = adminNavSections.map(sec => {
+      const header = sec.label
+        ? `<div class="nav-group-label">${esc(sec.label)}</div>`
+        : (sec.divider ? `<div class="nav-sep"></div>` : '');
+      const items = sec.items.map(n => `<button class="nav" data-k="${n[0]}">${esc(n[2])}</button>`).join("");
+      return header + items;
+    }).join("");
+
+    function renderAdminModule(k, label) {
+      const root = document.getElementById("admin-module-root");
+      if (!root) return;
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [], projects: [], project_modules: [], leave_requests: [], broadcasts: [], attendance: [] };
+      const titleMap = {
+        tasks: "Tasks Overview",
+        meeting: "Meetings & Schedule",
+        message: "Team Messages",
+        department: "Department Directory",
+        performance: "Performance & XP",
+        helpdesk: "Helpdesk & Leave Queue",
+        announcements: "Announcements & Bulletins",
+        settings: "Company Settings"
+      };
+      const pageTitle = titleMap[k] || label || k.toUpperCase();
+
+      if (k === "tasks") {
+        currentWorkspaceSectionContext = "tasks";
+        const projs = db.projects || [];
+        let targetProj = null;
+        if (projs.length) {
+          targetProj = (currentTaskWorkspaceProjectId && projs.find(p => p.id === currentTaskWorkspaceProjectId)) || projs[0];
+          currentTaskWorkspaceProjectId = targetProj.id;
+        } else {
+          targetProj = HynaDB.getProjectOrTaskWorkspace(db, "tasks_default");
+          currentTaskWorkspaceProjectId = "tasks_default";
+        }
+        renderWorkspaceInto(root, targetProj, { context: "tasks", projects: projs });
+        return;
+      }
+
+      if (k === "meeting") {
+        let meetings = [];
+        try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Coordinate leadership syncs, sprint reviews, and all-hands meetings.</div>
+            </div>
+            <button class="pill p" id="add-meeting-btn">+ Schedule Meeting</button>
+          </div>
+          <div class="card" id="meeting-list-card">
+            ${meetings.length ? meetings.map((mt, idx) => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(mt.title)}</div>
+                  <div class="sub">${esc(mt.when)} • ${esc(mt.host || 'Admin')}</div>
+                </div>
+                <button class="pill er" onclick="removeAdminMeeting(${idx})">Cancel</button>
+              </div>
+            `).join('') : `<div class="empty"><b>No upcoming meetings</b>Use Schedule Meeting to post a session for your team.</div>`}
+          </div>`;
+        const btn = document.getElementById('add-meeting-btn');
+        if (btn) btn.onclick = () => {
+          const title = prompt('Meeting title (e.g. Weekly Sprint Sync):');
+          if (!title || !title.trim()) return;
+          const when = prompt('Date & Time (e.g. Tomorrow, 10:30 AM):') || 'Scheduled';
+          meetings.unshift({ title: title.trim(), when: when.trim(), host: 'Admin' });
+          localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+          renderAdminModule('meeting', 'Meeting');
+          toast('Meeting scheduled');
+        };
+        return;
+      }
+
+      if (k === "message") {
+        let msgs = [];
+        try { msgs = JSON.parse(localStorage.getItem('hyna_admin_messages') || '[]'); } catch (e) { }
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Direct executive notes and staff communications.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;gap:10px;margin-bottom:16px">
+              <input id="admin-msg-input" class="search" style="max-width:100%" placeholder="Write an internal team update or note…">
+              <button class="pill p" id="admin-msg-send">Send</button>
+            </div>
+            ${msgs.length ? msgs.map(m => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(m.text)}</div>
+                  <div class="sub">${esc(m.at)}</div>
+                </div>
+              </div>
+            `).join('') : `<div class="empty"><b>No messages yet</b>Send a team update above to start the thread.</div>`}
+          </div>`;
+        const sendBtn = document.getElementById('admin-msg-send');
+        const inp = document.getElementById('admin-msg-input');
+        if (sendBtn && inp) sendBtn.onclick = () => {
+          const text = (inp.value || '').trim();
+          if (!text) return;
+          msgs.unshift({ text, at: new Date().toLocaleString() });
+          localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          renderAdminModule('message', 'Message');
+          toast('Message posted');
+        };
+        return;
+      }
+
+      if (k === "department") {
+        const emps = db.employees || [];
+        const groups = {};
+        emps.forEach(e => {
+          const d = (e.department || 'Engineering').trim();
+          if (!groups[d]) groups[d] = [];
+          groups[d].push(e);
+        });
+        const keys = Object.keys(groups);
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Organization units and headcount distribution across HynaStudio.</div>
+            </div>
+            <button class="pill p" onclick="go('employees','Employees')">Manage Employees</button>
+          </div>
+          <div class="grid g5">
+            ${keys.length ? keys.map(d => `
+              <div class="card stat">
+                <small>${esc(d.toUpperCase())}</small>
+                <b>${groups[d].length}</b>
+                <span class="sub">${groups[d].map(x => esc(x.name)).slice(0, 3).join(', ')}</span>
+              </div>
+            `).join('') : `<div class="card empty"><b>No departments populated</b>Add staff in Employees to view department breakdowns.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "performance") {
+        const emps = db.employees || [];
+        const txs = db.xp_transactions || [];
+        const xpByEmp = {};
+        txs.forEach(t => { xpByEmp[t.employee_id] = (xpByEmp[t.employee_id] || 0) + (Number(t.amount) || 0); });
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Staff XP earnings and delivery velocity metrics.</div>
+            </div>
+          </div>
+          <div class="card">
+            ${emps.length ? emps.map(e => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(e.name)}</div>
+                  <div class="sub">${esc(e.designation || 'Staff')} • ${esc(e.department || 'Engineering')}</div>
+                </div>
+                <span class="tag ok">${xpByEmp[e.id] || 0} XP</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No performance records yet</b>Assign project modules to staff to track XP.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "helpdesk") {
+        const reqs = db.leave_requests || [];
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Review employee leave applications and support tickets.</div>
+            </div>
+            <button class="pill p" onclick="go('leaves','Leaves')">Open Full Leave Queue</button>
+          </div>
+          <div class="card">
+            ${reqs.length ? reqs.map(r => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(r.employee_name)} — ${esc(r.leave_type)}</div>
+                  <div class="sub">${esc(r.start_date)} to ${esc(r.end_date)} (${r.days || 1}d) • ${esc(r.reason)}</div>
+                </div>
+                <span class="tag ${r.status === 'Approved' ? 'ok' : (r.status === 'Rejected' ? 'er' : 'wr')}">${esc(r.status)}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>All helpdesk &amp; leave queues cleared</b>No open requests at this time.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "announcements") {
+        const list = db.broadcasts || [];
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Publish official corporate directives and company-wide notices.</div>
+            </div>
+            <button class="pill p" onclick="openBroadcastModal()">+ New Announcement</button>
+          </div>
+          <div class="card">
+            ${list.length ? list.map(b => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(b.title)}</div>
+                  <div class="sub">${esc(b.date || '')} • ${esc(b.message || '')}</div>
+                </div>
+                <span class="tag">${esc(b.tag || 'NOTICE')}</span>
+              </div>
+            `).join('') : `<div class="empty"><b>No announcements published</b>Click "+ New Announcement" to broadcast a corporate bulletin.</div>`}
+          </div>`;
+        return;
+      }
+
+      if (k === "settings") {
+        const shift = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Configure organization defaults, attendance policy, and workspace preferences.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+              <div>
+                <div style="font-weight:800;font-size:15px">Standard Shift Check-In Cutoff</div>
+                <div class="sub">Used to flag On-Time vs Late employee attendance logs.</div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center">
+                <input id="admin-shift-input" class="search" style="width:150px" value="${esc(shift)}">
+                <button class="pill p" id="admin-shift-save">Save Policy</button>
+              </div>
+            </div>
+          </div>`;
+        const saveBtn = document.getElementById('admin-shift-save');
+        const shiftInp = document.getElementById('admin-shift-input');
+        if (saveBtn && shiftInp) saveBtn.onclick = () => {
+          const val = (shiftInp.value || '').trim();
+          if (!val) return;
+          const d = HynaDB.load();
+          d.shift_policy = val;
+          HynaDB.save(d);
+          toast('Shift policy updated to ' + val);
+        };
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="card empty" style="margin-top:20px">
+          <h1 style="margin-bottom:8px">${esc(pageTitle)}</h1>
+          <div class="sub">Module configured and ready in HynaStudio Admin Console.</div>
+          <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
+        </div>`;
+    }
+
+    function removeAdminMeeting(idx) {
+      let meetings = [];
+      try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+      meetings.splice(idx, 1);
+      localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+      renderAdminModule('meeting', 'Meeting');
+      toast('Meeting cancelled');
+    }
 
     function toggleMobileSidebar(show) {
       const sidebar = $("#app-sidebar");
@@ -4060,11 +5221,6 @@
     }
 
     function go(k, l) {
-      if (k === "employees" && !isCeoUser) {
-        toast("Access restricted: Staff Directory is for CEO / Admin only.");
-        go("dashboard", "Dashboard");
-        return;
-      }
       $$("section").forEach(s => s.classList.add("hide"));
       const id = known.includes(k) ? k : "other";
       const el = $("#v-" + id);
@@ -4072,7 +5228,12 @@
       if (id === "dashboard") {
         initDashboardView();
       }
-      if (id === "other") $("#otn").textContent = l || k.toUpperCase();
+      if (id === "other") {
+        if (k === "tasks") {
+          currentWorkspaceTab = "overview";
+        }
+        renderAdminModule(k, l);
+      }
       $$(".nav").forEach(b => b.classList.toggle("on", b.dataset.k === k));
       const container = $(".content-area");
       if (container) container.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4116,7 +5277,10 @@
     function closeModal() {
       $("#modal-layer").classList.add("hide");
       const box = $("#modal-box");
-      if (box) box.classList.remove("wide");
+      if (box) {
+        box.classList.remove("wide");
+        box.classList.remove("np-modal");
+      }
     }
 
     /* Modals */
@@ -4189,6 +5353,10 @@
       closeModal();
       toast("Bulletin published");
       initDashboardView();
+      const activeNav = document.querySelector('.nav.on');
+      if (activeNav && activeNav.dataset.k === 'announcements') {
+        renderAdminModule('announcements', 'Announcement');
+      }
     }
 
     let currentLeaveFilter = "all";
@@ -5342,7 +6510,10 @@ Chief Executive Officer | HynaStudio`;
 
 
     let currentWorkspaceTab = "board";
+    let currentTaskWorkspaceProjectId = null;
+    let currentWorkspaceSectionContext = "projects";
     let projectSearchQuery = "";
+    let projectTypeFilter = "all";
     let projectStatusFilter = "all";
     let projectHealthFilter = "all";
     let backlogSearchQuery = "";
@@ -5350,7 +6521,20 @@ Chief Executive Officer | HynaStudio`;
     let backlogPriorityFilter = "all";
 
     function filterProjectsByKeyword(val) {
-      projectSearchQuery = (val || "").trim().toLowerCase();
+      const inpBefore = document.getElementById("pt-search-input");
+      const pos = inpBefore && typeof inpBefore.selectionStart === "number" ? inpBefore.selectionStart : null;
+      projectSearchQuery = val || "";
+      renderProjectsSection();
+      const inpAfter = document.getElementById("pt-search-input");
+      if (inpAfter) {
+        inpAfter.focus();
+        const p = pos !== null ? pos : inpAfter.value.length;
+        try { inpAfter.setSelectionRange(p, p); } catch (e) { }
+      }
+    }
+
+    function filterProjectsByType(val) {
+      projectTypeFilter = val || "all";
       renderProjectsSection();
     }
 
@@ -5425,19 +6609,30 @@ Chief Executive Officer | HynaStudio`;
     }
 
 
-    function switchWorkspaceTab(tab) {
-      currentWorkspaceTab = tab;
-      const detailShell = $("#proj-detail-shell");
-      if (activeProjectId && detailShell) {
+    function refreshActiveWorkspace(projectId) {
+      if (currentWorkspaceSectionContext === "tasks") {
+        currentTaskWorkspaceProjectId = projectId || currentTaskWorkspaceProjectId;
+        renderAdminModule("tasks", "Tasks");
+      } else if (activeProjectId) {
         renderProjectDetail(activeProjectId);
       }
     }
 
+    function switchTaskWorkspaceProject(projectId) {
+      currentTaskWorkspaceProjectId = projectId;
+      renderAdminModule("tasks", "Tasks");
+    }
+
+    function switchWorkspaceTab(tab) {
+      currentWorkspaceTab = tab;
+      refreshActiveWorkspace(currentWorkspaceSectionContext === "tasks" ? currentTaskWorkspaceProjectId : activeProjectId);
+    }
+
     function liveSyncProject(projectId) {
       const db = HynaDB.load();
-      const p = db.projects.find(proj => proj.id === projectId);
-      toast("Workspace synchronized in real-time (" + (p ? p.name : "Project") + ")");
-      renderProjectDetail(projectId);
+      const p = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      toast("Workspace synchronized in real-time (" + (p ? p.name : "Tasks") + ")");
+      refreshActiveWorkspace(projectId);
     }
 
     function onKanbanStatusChange(projectId, taskId, newStatus) {
@@ -5445,7 +6640,7 @@ Chief Executive Officer | HynaStudio`;
       try {
         HynaDB.updateProjectTaskStatus(projectId, taskId, newStatus, actor);
         toast("Updated " + taskId + " to " + newStatus);
-        renderProjectDetail(projectId);
+        refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
       }
@@ -5479,7 +6674,7 @@ Chief Executive Officer | HynaStudio`;
         }, actor);
         toast("Created issue " + newTask.id);
         if (titleInput) titleInput.value = "";
-        renderProjectDetail(projectId);
+        refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
       }
@@ -5499,7 +6694,7 @@ Chief Executive Officer | HynaStudio`;
         HynaDB.addProjectMilestone(projectId, { title, dueDate }, actor);
         toast("Milestone added: " + title);
         if (titleInput) titleInput.value = "";
-        renderProjectDetail(projectId);
+        refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
       }
@@ -5521,7 +6716,7 @@ Chief Executive Officer | HynaStudio`;
         HynaDB.addProjectRisk(projectId, { title, impact, likelihood }, actor);
         toast("Impediment risk logged");
         if (titleInput) titleInput.value = "";
-        renderProjectDetail(projectId);
+        refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
       }
@@ -5534,7 +6729,7 @@ Chief Executive Officer | HynaStudio`;
       try {
         HynaDB.saveProjectDocs(projectId, content, actor);
         toast("Documentation saved");
-        renderProjectDetail(projectId);
+        refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
       }
@@ -5566,175 +6761,197 @@ Chief Executive Officer | HynaStudio`;
       let projects = db.projects || [];
 
       // Filter by search query
-      if (projectSearchQuery) {
+      const q = (projectSearchQuery || "").trim().toLowerCase();
+      if (q) {
         projects = projects.filter(p =>
-          (p.name && p.name.toLowerCase().includes(projectSearchQuery)) ||
-          (p.key && p.key.toLowerCase().includes(projectSearchQuery)) ||
-          (p.description && p.description.toLowerCase().includes(projectSearchQuery))
+          (p.name && p.name.toLowerCase().includes(q)) ||
+          (p.key && p.key.toLowerCase().includes(q)) ||
+          (p.description && p.description.toLowerCase().includes(q)) ||
+          (p.client_name && p.client_name.toLowerCase().includes(q)) ||
+          (p.project_type && p.project_type.toLowerCase().includes(q)) ||
+          (p.lead_name && p.lead_name.toLowerCase().includes(q))
         );
       }
 
-      // Filter by status
-      if (projectStatusFilter !== "all") {
-        projects = projects.filter(p => (p.status || "").toLowerCase() === projectStatusFilter.toLowerCase());
+      // Filter by assignment mode (All Projects / Teams / Solo)
+      if (projectTypeFilter !== "all") {
+        projects = projects.filter(p => {
+          const assignMode = p.assignment_type || ((Number(p.allocated_count) || 0) > 1 ? "Teams" : "Solo");
+          return assignMode.toLowerCase() === projectTypeFilter.toLowerCase();
+        });
       }
 
-      // Filter by health
-      if (projectHealthFilter !== "all") {
-        projects = projects.filter(p => (p.health || "ON TRACK").toLowerCase() === projectHealthFilter.toLowerCase());
+      // Filter by status (All / Active / Planning / On-Hold / Completed)
+      if (projectStatusFilter !== "all") {
+        projects = projects.filter(p => (p.status || "Planning").toLowerCase() === projectStatusFilter.toLowerCase());
       }
+
+      const searchIconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`;
+      const teamsIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+      const soloIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const inboxIconSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`;
+      const pencilIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      const trashIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
+
+      const statusColors = {
+        Planning: { bg: "#eef2ff", fg: "#2f5bff" },
+        Active: { bg: "#dcfce7", fg: "#0b8a56" },
+        "On-Hold": { bg: "#fef3c7", fg: "#b45309" },
+        Completed: { bg: "#e0f2fe", fg: "#0369a1" }
+      };
 
       listShell.innerHTML = `
-        <!-- Company OS Project Hub Header -->
-        <div class="proj-hub-header">
-          <div class="proj-hub-brand">
-            <div class="proj-hub-icon-box">▣</div>
+          <div class="pt-head">
             <div>
-              <h1 class="proj-hub-title">Company OS Project Hub</h1>
-              <div class="proj-hub-sub">SaaS operating terminal tracking developer sprints, roadmap milestones, and resource capacities.</div>
+              <h1 class="pt-title">Projects &amp; Teams</h1>
+              <p class="pt-sub">Organize team collaborations and solo assignments with dedicated member modules.</p>
             </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:12px">
-            <div style="position:relative;display:flex;align-items:center">
-              <span style="position:absolute;left:12px;color:var(--mu);font-size:13px">🔍</span>
-              <input type="text" placeholder="Global Search..." style="padding:8px 14px 8px 34px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff;width:200px">
-            </div>
-            <button class="pill" style="padding:8px 12px;font-size:14px" title="Notifications">🔔</button>
-          </div>
-        </div>
-
-        <!-- Operational Projects Banner -->
-        <div class="proj-hub-banner">
-          <div>
-            <h2 class="proj-hub-banner-title">Operational Projects</h2>
-            <p class="proj-hub-banner-sub">Explore modular sprints, roadmap milestones, issue backlogs, and developer task boards.</p>
-          </div>
-          <div>
             ${isCeo ? `
-              <button class="pill p" style="background:#d92662;color:#ffffff;border:none;box-shadow:0 2px 8px rgba(217,38,98,0.25);padding:9px 18px;font-weight:700" onclick="openNewProjectModal()">+ New Project</button>
-            ` : `
-              <span class="pill" style="cursor:default;opacity:0.85;background:#f3f4f6;color:var(--mu);font-size:12px;font-weight:600">Super Admin required to create projects</span>
-            `}
+              <button class="pt-new-btn" onclick="openNewProjectModal()">+ &nbsp;New Project</button>
+            ` : ''}
           </div>
-        </div>
 
-        <!-- Search and Filters Bar -->
-        <div class="proj-filter-row">
-          <div class="proj-search-box">
-            <span class="proj-search-icon">🔍</span>
-            <input type="text" class="proj-search-input" value="${esc(projectSearchQuery)}" placeholder="Search projects by key or name..." oninput="filterProjectsByKeyword(this.value)">
+          <div class="pt-toolbar">
+            <div class="pt-search">
+              ${searchIconSvg}
+              <input type="text" id="pt-search-input" value="${esc(projectSearchQuery)}" placeholder="Search projects or team..." oninput="filterProjectsByKeyword(this.value)">
+            </div>
+
+            <div class="pt-seg" role="group" aria-label="Project assignment type">
+              <button type="button" class="pt-pill-btn ${projectTypeFilter === 'all' ? 'active' : ''}" onclick="filterProjectsByType('all')">All Projects</button>
+              <button type="button" class="pt-pill-btn ${projectTypeFilter === 'Teams' ? 'active' : ''}" onclick="filterProjectsByType('Teams')">${teamsIconSvg} Teams</button>
+              <button type="button" class="pt-pill-btn ${projectTypeFilter === 'Solo' ? 'active' : ''}" onclick="filterProjectsByType('Solo')">${soloIconSvg} Solo</button>
+            </div>
+
+            <div class="pt-seg" role="group" aria-label="Project status filter">
+              ${['all', 'Active', 'Planning', 'On-Hold', 'Completed'].map(st => `
+                <button type="button" class="pt-pill-btn ${projectStatusFilter === st ? 'active-blue' : ''}" onclick="filterProjectsByStatus('${st}')">${st === 'all' ? 'All' : st}</button>
+              `).join("")}
+            </div>
           </div>
-          <select class="proj-select-pill" onchange="filterProjectsByStatus(this.value)">
-            <option value="all" ${projectStatusFilter === 'all' ? 'selected' : ''}>All Statuses</option>
-            <option value="Active" ${projectStatusFilter === 'Active' ? 'selected' : ''}>Active</option>
-            <option value="Design" ${projectStatusFilter === 'Design' ? 'selected' : ''}>Design</option>
-            <option value="Brief" ${projectStatusFilter === 'Brief' ? 'selected' : ''}>Brief</option>
-            <option value="Completed" ${projectStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
-          </select>
-          <select class="proj-select-pill" onchange="filterProjectsByHealth(this.value)">
-            <option value="all" ${projectHealthFilter === 'all' ? 'selected' : ''}>All Health Flags</option>
-            <option value="ON TRACK" ${projectHealthFilter === 'ON TRACK' ? 'selected' : ''}>ON TRACK</option>
-            <option value="AT RISK" ${projectHealthFilter === 'AT RISK' ? 'selected' : ''}>AT RISK</option>
-            <option value="DELAYED" ${projectHealthFilter === 'DELAYED' ? 'selected' : ''}>DELAYED</option>
-          </select>
-        </div>
 
-        <!-- Project Cards Grid -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:18px">
-          ${projects.length ? projects.map(p => {
-        const key = p.key || "PROJ";
-        const tasks = p.tasks || [];
-        const completedCount = tasks.filter(t => t.status === "Completed").length;
-        const totalCount = tasks.length || 9;
-        const doneTasks = tasks.length ? completedCount : (p.completed_modules || 2);
-        const allTasks = tasks.length ? totalCount : (p.total_modules || 9);
-        const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : 0;
-        const leadName = p.lead_name || "Vignesh";
-        const allocated = p.allocated_count || (p.members ? p.members.length : 9);
-        const health = p.health || "ON TRACK";
-        const healthClass = health === "AT RISK" ? "at-risk" : (health === "DELAYED" ? "delayed" : "");
+          ${projects.length ? `
+            <div class="card scroll" style="padding:0;background:#ffffff;border-radius:20px;border:1px solid #eaedf5;box-shadow:0 4px 18px rgba(30,40,90,.06)">
+              <table>
+                <thead>
+                  <tr>
+                    <th>PROJECT NAME</th>
+                    <th>PROJECT TYPE</th>
+                    <th>CLIENT</th>
+                    <th>TIMELINE</th>
+                    <th>PROGRESS</th>
+                    <th>STATUS</th>
+                    <th>PROJECT LEAD</th>
+                    <th style="text-align:right"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${projects.map(p => {
+                    const tasks = p.tasks || [];
+                    const completedCount = tasks.filter(t => t.status === "Completed").length;
+                    const totalCount = tasks.length || 0;
+                    const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+                    const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+                    const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+                    const pStatus = p.status || "Planning";
+                    const stStyle = statusColors[pStatus] || statusColors.Planning;
+                    const pType = p.project_type || "Application";
+                    const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+                    const allocated = Number(p.allocated_count) || 0;
 
-        return `
-              <div class="proj-hub-card">
-                <div>
-                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-                    <span class="proj-key-pill">${esc(key)}</span>
-                    <span style="font-size:16px;font-weight:800;color:var(--tx)">${esc(p.name)}</span>
-                  </div>
-                  <div class="sub" style="font-size:13px;line-height:1.4">${esc(p.description || "Research AI agents and Intelligent automation.")}</div>
-                </div>
-
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                  <span style="font-size:12px;color:var(--mu);font-weight:600">📅 ${esc(p.start || "2026-11-27")} to ${esc(p.deadline || "2026-12-12")}</span>
-                  <span class="proj-health-pill ${healthClass}">${esc(health)}</span>
-                </div>
-
-                <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700">
-                    <span style="color:var(--mu)">Workspace Progress</span>
-                    <span style="color:var(--tx)">${doneTasks}/${allTasks} Done (${pct}%)</span>
-                  </div>
-                  <div class="proj-progress-bar-bg">
-                    <div class="proj-progress-bar-fill" style="width:${pct}%"></div>
-                  </div>
-                </div>
-
-                <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mu);font-weight:600;padding-top:6px;border-top:1px solid var(--border)">
-                  <span>Lead: <b style="color:var(--tx)">${esc(leadName.split(" ")[0])}</b></span>
-                  <span>👥 ${allocated} allocated</span>
-                </div>
-
-                <div style="display:flex;align-items:center;justify-content:space-between;padding-top:4px;gap:8px;flex-wrap:wrap">
-                  <button class="proj-enter-ws-btn" onclick="openProjectWorkspace('${p.id}')">Enter Workspace →</button>
-                  ${isCeo ? `
-                    <div style="display:flex;gap:6px">
-                      <button class="pill" style="padding:4px 9px;font-size:11px" onclick="event.stopPropagation(); openNewProjectModal('${p.id}')" title="Edit Project">✎ Edit</button>
-                      <button class="pill er" style="padding:4px 9px;font-size:11px;font-weight:700" onclick="event.stopPropagation(); deleteProjectConfirm('${p.id}', '${esc(p.name)}')" title="Delete Project">🗑 Delete</button>
-                    </div>
-                  ` : ''}
-                </div>
-              </div>
-            `;
-      }).join("") : `
-            <div class="card" style="grid-column:1/-1;text-align:center;padding:40px 20px">
-              <b style="font-size:16px">No operational projects found</b>
-              <div class="sub" style="margin-top:6px">Try resetting your filters or create a new project above.</div>
+                    return `
+                      <tr style="cursor:pointer" onclick="openProjectWorkspace('${p.id}')">
+                        <td>
+                          <div class="nm">${esc(p.name)}<small>${esc(p.description || 'No description')}</small></div>
+                        </td>
+                        <td><span class="tag">${esc(pType)}</span></td>
+                        <td>${esc(p.client_name || '—')}</td>
+                        <td class="sub">${esc(p.start || '—')} → ${esc(p.deadline || '—')}</td>
+                        <td style="min-width:110px">
+                          <div style="display:flex;align-items:center;gap:8px">
+                            <div style="flex:1;height:6px;border-radius:999px;background:#eef2fa;overflow:hidden">
+                              <div style="height:100%;width:${pct}%;border-radius:999px;background:#2f5bff"></div>
+                            </div>
+                            <span style="font-size:12px;font-weight:700;color:#0f1230">${pct}%</span>
+                          </div>
+                        </td>
+                        <td><span class="tag" style="background:${stStyle.bg};color:${stStyle.fg}">${esc(pStatus)}</span></td>
+                        <td>
+                          <div class="nm" style="font-weight:600">${esc(leadName)}<small>${allocated} member${allocated === 1 ? '' : 's'}</small></div>
+                        </td>
+                        <td style="white-space:nowrap;text-align:right" onclick="event.stopPropagation()">
+                          <div style="display:inline-flex;align-items:center;gap:6px">
+                            <button type="button" class="pill p" onclick="openProjectWorkspace('${p.id}')">View</button>
+                            ${isCeo ? `
+                              <button type="button" class="pill" style="padding:7px 9px" title="Edit Project" aria-label="Edit Project" onclick="openNewProjectModal('${p.id}')">${pencilIconSvg}</button>
+                              <button type="button" class="pill er" style="padding:7px 9px" title="Delete Project" aria-label="Delete Project" onclick="deleteProjectConfirm('${p.id}', '${esc(p.name)}')">${trashIconSvg}</button>
+                            ` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="pt-empty">
+              <div class="pt-empty-ico">${inboxIconSvg}</div>
+              <h3>No projects found</h3>
+              <p>Try adjusting your filters or click New Project to allocate one.</p>
             </div>
           `}
-        </div>
-      `;
+        `;
     }
 
     function renderProjectDetail(projectId) {
-      const actor = HynaDB.resolveCurrentUser();
-      const isCeo = HynaDB.isAdmin(actor);
+      currentWorkspaceSectionContext = "projects";
       const db = HynaDB.load();
       let p = db.projects.find(proj => proj.id === projectId);
       if (!p) {
         p = db.projects[0];
         if (!p) throw new Error("Project not found");
       }
-
       const shell = $("#proj-detail-shell");
       if (!shell) return;
+      renderWorkspaceInto(shell, p, { context: "projects", projects: db.projects || [] });
+    }
 
+    function renderWorkspaceInto(shell, p, opts = {}) {
+      const actor = HynaDB.resolveCurrentUser();
+      const isCeo = HynaDB.isAdmin(actor);
+      const db = HynaDB.load();
+      if (!shell || !p) return;
+
+      const isTasksPage = opts.context === "tasks";
+      const projsList = opts.projects || [];
       const tasks = p.tasks || [];
       const completedTasks = tasks.filter(t => t.status === "Completed");
       const inProgressTasks = tasks.filter(t => t.status === "In Progress");
       const inReviewTasks = tasks.filter(t => t.status === "In Review");
       const testingTasks = tasks.filter(t => t.status === "Testing");
       const toDoTasks = tasks.filter(t => !t.status || t.status === "To Do");
-      const totalCount = tasks.length || 9;
+      const totalCount = tasks.length;
       const completedCount = completedTasks.length;
-      const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-      const key = p.key || "AGENTA";
-      const leadName = p.lead_name || "Vignesh V.L (Software Engineering)";
+      const key = p.key || "TASKS";
+      const leadName = p.lead_name || "Unassigned";
       const projectMemberIds = new Set((db.project_members || []).filter(pm => pm.project_id === p.id).map(pm => pm.employee_id));
       const allocatedEmps = db.employees.filter(e => projectMemberIds.has(e.id) || (p.lead_id && e.id === p.lead_id));
-      let displayTeam = allocatedEmps.length ? allocatedEmps : db.employees;
-      if ((!displayTeam || !displayTeam.length) && (p.id === "proj_agenta" || p.key === "AGENTA")) {
-        displayTeam = DEFAULT_AGENTA_TEAM;
-      }
+      const displayTeam = allocatedEmps.length ? allocatedEmps : (db.employees || []);
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const icCheck = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`;
+      const icPlay = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      const icAlert = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+      const icFlame = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+      const icRefresh = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`;
+      const icSignpost = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M18.5 6H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h13.5l2.5-3-2.5-3Z"/><path d="M12 12v9"/></svg>`;
+      const icWarnTri = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+      const icTabOver = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`;
+      const icTabBack = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>`;
+      const icTabBoard = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>`;
+      const icTabTeam = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+      const icTabDocs = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
 
       let tabContentHtml = "";
 
@@ -5746,115 +6963,125 @@ Chief Executive Officer | HynaStudio`;
         tabContentHtml = `
           <!-- 4 KPI Cards -->
           <div class="grid g4" style="margin-bottom:20px">
-            <div class="card stat">
-              <span class="ic ok" style="border-radius:50%">✓</span>
-              <small>TASKS COMPLETED</small>
-              <b class="ok">${completedCount} / ${totalCount}</b>
-              <span class="sub">${progressPct}% operational velocity</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#dcfce7;color:#10b981">${icCheck}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">TASKS COMPLETED</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${completedCount} / ${totalCount}</div>
+              </div>
             </div>
-            <div class="card stat">
-              <span class="ic" style="border-radius:50%">▶</span>
-              <small>ACTIVE IN PROGRESS</small>
-              <b>${inProgressTasks.length} Tasks</b>
-              <span class="sub">Currently undergoing sprints</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#ede9fe;color:#6342f5">${icPlay}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">ACTIVE IN PROGRESS</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${inProgressTasks.length} Tasks</div>
+              </div>
             </div>
-            <div class="card stat">
-              <span class="ic er" style="border-radius:50%">!</span>
-              <small>BLOCKED IMPEDIMENTS</small>
-              <b class="er">${risks.length} Issues</b>
-              <span class="sub">Requiring technical review</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#fee2e2;color:#ef4444">${icAlert}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">BLOCKED IMPEDIMENTS</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${risks.length} Issues</div>
+              </div>
             </div>
-            <div class="card stat">
-              <span class="ic wr" style="border-radius:50%">🔥</span>
-              <small>ACTIVE SPRINT</small>
-              <b style="font-size:18px">No Active Sprint</b>
-              <span class="sub">Backlog execution mode</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#fef3c7;color:#f59e0b">${icFlame}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">ACTIVE SPRINT</div>
+                <div style="font-size:15px;font-weight:800;color:#0f1230;margin-top:2px">No Active Sprint</div>
+              </div>
             </div>
           </div>
 
           <!-- Two Column Grid: Milestones & Risks (Left) + Audit Trail (Right) -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+          <div class="ws-two-col">
             <!-- Left Column -->
-            <div style="display:flex;flex-direction:column;gap:18px">
+            <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
               <!-- Milestones Card -->
-              <div class="card" style="padding:20px;border-radius:16px">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-                  <span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu)">TIMELINE MILESTONES</span>
-                  <span class="pill" style="font-size:11px;padding:3px 9px;background:#f3f4f6;color:var(--mu)">Manager Controls Active</span>
+              <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05)">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275">${icSignpost} TIMELINE MILESTONES</span>
+                  <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#4f46e5">Manager Controls Active</span>
                 </div>
 
                 <div style="margin-bottom:14px">
                   ${milestones.length ? milestones.map(m => `
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f9fafb;border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px">
                       <div>
-                        <b>${esc(m.title)}</b>
+                        <b style="font-size:13px;color:#0f1230">${esc(m.title)}</b>
                         <div class="sub" style="font-size:11px">Target: ${esc(m.dueDate)}</div>
                       </div>
                       <span class="tag ok">${esc(m.status || "Active")}</span>
                     </div>
                   `).join("") : `
-                    <div class="sub" style="font-style:italic;padding:8px 0">No key timeline milestones defined.</div>
+                    <div style="font-size:13px;color:#6b7280;font-style:italic;padding:10px 14px;border-radius:12px;background:#f8faff;border:1px solid #eef1f8">No key timeline milestones defined.</div>
                   `}
                 </div>
 
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <input id="ws-ms-title" placeholder="Add milestone title..." style="flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                  <input id="ws-ms-date" type="date" value="2026-11-29" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                  <button class="pill p" style="padding:9px 14px;font-size:12px;font-weight:700" onclick="addWorkspaceMilestone('${p.id}')">Add Milestone</button>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                  <input id="ws-ms-title" placeholder="Add milestone title..." style="flex:1;min-width:180px;padding:10px 14px;border:1px solid #e2e7f2;border-radius:12px;font-size:13px;background:#ffffff;color:#0f1230;outline:none">
+                  <input id="ws-ms-date" type="date" value="${todayIso}" style="padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                  <button type="button" class="pill" style="padding:10px 16px;font-size:12.5px;font-weight:700;border-radius:12px" onclick="addWorkspaceMilestone('${p.id}')">Add Milestone</button>
                 </div>
               </div>
 
               <!-- Risk Register Card -->
-              <div class="card" style="padding:20px;border-radius:16px">
-                <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:12px">ACTIVE RISK REGISTER</div>
+              <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05)">
+                <div style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:12px">${icWarnTri} ACTIVE RISK REGISTER</div>
 
                 <div style="margin-bottom:14px">
                   ${risks.length ? risks.map(r => `
-                    <div style="padding:10px 12px;background:#fff5f5;border:1px solid #fed7d7;border-radius:10px;margin-bottom:8px">
+                    <div style="padding:10px 14px;background:#fff5f5;border:1px solid #fed7d7;border-radius:12px;margin-bottom:8px">
                       <div style="display:flex;align-items:center;justify-content:space-between">
-                        <b>${esc(r.title)}</b>
+                        <b style="font-size:13px;color:#0f1230">${esc(r.title)}</b>
                         <span class="tag er">${esc(r.impact)} Impact</span>
                       </div>
                       <div class="sub" style="font-size:11px;margin-top:4px">Likelihood: ${esc(r.likelihood)} · Status: ${esc(r.status || "Logged")}</div>
                     </div>
                   `).join("") : `
-                    <div class="sub" style="font-style:italic;padding:8px 0">No risks logged. Maintain strict auditing protocols.</div>
+                    <div style="font-size:13px;color:#6b7280;font-style:italic;padding:6px 0">No risks logged. Maintain strict auditing protocols.</div>
                   `}
                 </div>
 
-                <div style="border-top:1px dashed var(--border);padding-top:12px">
-                  <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:6px">LOG NEW IMPEDIMENT RISK</label>
-                  <input id="ws-risk-title" placeholder="e.g. Inbound API server throttling latency limits" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;margin-bottom:8px">
-                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                    <select id="ws-risk-impact" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                      <option value="Medium">Medium Impact</option>
-                      <option value="High">High Impact</option>
-                      <option value="Critical">Critical Impact</option>
-                      <option value="Low">Low Impact</option>
-                    </select>
-                    <select id="ws-risk-likelihood" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                      <option value="Medium">Medium Likelihood</option>
-                      <option value="High">High Likelihood</option>
-                      <option value="Low">Low Likelihood</option>
-                    </select>
-                    <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:8px 16px;font-size:12px;font-weight:700" onclick="logWorkspaceRisk('${p.id}')">Log Risk</button>
+                <div style="background:#f9fafd;border:1px solid #edf0f7;border-radius:14px;padding:16px">
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:8px">LOG NEW IMPEDIMENT RISK</label>
+                  <input id="ws-risk-title" placeholder="e.g. Inbound API server throttling latency limits" style="width:100%;padding:10px 14px;border:1px solid #e2e7f2;border-radius:999px;font-size:13px;margin-bottom:12px;background:#ffffff;color:#0f1230;outline:none">
+                  <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+                    <div>
+                      <label style="display:block;font-size:11px;font-weight:600;color:#5b6275;margin-bottom:5px">Impact</label>
+                      <select id="ws-risk-impact" style="width:100%;padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style="display:block;font-size:11px;font-weight:600;color:#5b6275;margin-bottom:5px">Likelihood</label>
+                      <select id="ws-risk-likelihood" style="width:100%;padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <button type="button" class="pill p" style="background:#6342f5;color:#fff;border:none;border-radius:999px;padding:10px 26px;font-size:12.5px;font-weight:700" onclick="logWorkspaceRisk('${p.id}')">Log Risk</button>
                   </div>
                 </div>
               </div>
             </div>
 
             <!-- Right Column: Audit Trail -->
-            <div class="card" style="padding:20px;border-radius:16px">
-              <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:14px">PROJECT WORK AUDIT TRAIL</div>
-              <div style="display:flex;flex-direction:column;gap:12px;max-height:560px;overflow-y:auto;padding-right:6px">
+            <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05);display:flex;flex-direction:column">
+              <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:14px">PROJECT WORK AUDIT TRAIL</div>
+              <div style="display:flex;flex-direction:column;gap:14px;max-height:480px;overflow-y:auto;padding-right:6px">
                 ${auditTrail.length ? auditTrail.map(at => `
-                  <div style="border-left:3px solid #7c3aed;padding-left:12px">
-                    <div style="font-size:13px;font-weight:700;color:var(--tx)">${esc(at.user)}</div>
-                    <div style="font-size:12px;color:var(--tx);margin:2px 0">${esc(at.action)}</div>
-                    <div class="sub" style="font-size:11px">${esc(at.timestamp)}</div>
+                  <div style="padding-bottom:12px;border-bottom:1px solid #f1f4fa">
+                    <div style="font-size:13px;font-weight:700;color:#0f1230">${esc(at.user)}</div>
+                    <div style="font-size:12.5px;color:#5b6275;margin:3px 0">${esc(at.action)}</div>
+                    <div style="font-size:11px;color:#8c95aa">${esc(at.timestamp)}</div>
                   </div>
                 `).join("") : `
-                  <div class="sub" style="font-style:italic">No audit events logged yet.</div>
+                  <div style="font-size:13px;color:#6b7280;font-style:italic;padding:12px 0">No audit events logged yet.</div>
                 `}
               </div>
             </div>
@@ -5916,15 +7143,15 @@ Chief Executive Officer | HynaStudio`;
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px;position:relative;display:flex;align-items:center">
               <span style="position:absolute;left:12px;color:var(--mu)">🔍</span>
-              <input type="text" placeholder="Search backlog issues by ID, title or tags..." value="${esc(backlogSearchQuery)}" oninput="backlogSearchQuery = this.value.toLowerCase(); renderProjectDetail('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
+              <input type="text" placeholder="Search backlog issues by ID, title or tags..." value="${esc(backlogSearchQuery)}" oninput="backlogSearchQuery = this.value.toLowerCase(); refreshActiveWorkspace('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
             </div>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogTypeFilter = this.value; renderProjectDetail('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogTypeFilter = this.value; refreshActiveWorkspace('${p.id}');">
               <option value="all">All Issue Types</option>
               <option value="Task">Task</option>
               <option value="Bug">Bug</option>
               <option value="Feature">Feature</option>
             </select>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogPriorityFilter = this.value; renderProjectDetail('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogPriorityFilter = this.value; refreshActiveWorkspace('${p.id}');">
               <option value="all">All Priorities</option>
               <option value="High">High</option>
               <option value="Medium">Medium</option>
@@ -6163,7 +7390,7 @@ Chief Executive Officer | HynaStudio`;
               <span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu)">PROJECT ARCHITECTURE &amp; DOCUMENTATION</span>
               <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:6px 16px;font-weight:700" onclick="saveWorkspaceDocs('${p.id}')">Save Docs</button>
             </div>
-            <textarea id="ws-docs-textarea" rows="12" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-family:ui-monospace, monospace;font-size:13px;line-height:1.6;color:var(--tx)">${esc(p.docs || AGENTA_PROJECT_SEED.docs)}</textarea>
+            <textarea id="ws-docs-textarea" rows="12" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-family:ui-monospace, monospace;font-size:13px;line-height:1.6;color:var(--tx)">${esc(p.docs || '')}</textarea>
           </div>
         `;
       }
@@ -6172,30 +7399,41 @@ Chief Executive Officer | HynaStudio`;
         <!-- Workspace Top Bar -->
         <div class="ws-topbar">
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-            <button class="pill" onclick="closeProjectWorkspace()" style="padding:6px 12px;font-size:14px;font-weight:800" title="Back to Project Hub">↺</button>
-            <span class="proj-key-pill">${esc(key)}</span>
+            ${isTasksPage ? `
+              <button type="button" class="pill" onclick="liveSyncProject('${p.id}')" style="width:34px;height:34px;padding:0;justify-content:center;border-radius:50%" title="Refresh Workspace">${icRefresh}</button>
+            ` : `
+              <button type="button" class="pill" onclick="closeProjectWorkspace()" style="padding:6px 12px;font-size:14px;font-weight:800" title="Back to Projects">${icRefresh}</button>
+            `}
+            <span class="proj-key-pill" style="background:#eef2ff;color:#5b3ad6">${esc(key)}</span>
             <div>
-              <div style="font-size:20px;font-weight:800;color:var(--tx)">${esc(p.name)}</div>
-              <div class="sub" style="font-size:12px">${esc(p.description || "Research AI agents and Intelligent automation.")}</div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <div style="font-size:19px;font-weight:800;color:#0f1230">${esc(p.name)}</div>
+                ${isTasksPage && projsList.length > 1 ? `
+                  <select onchange="switchTaskWorkspaceProject(this.value)" style="padding:4px 10px;border:1px solid #e2e7f2;border-radius:999px;font-size:12px;font-weight:600;color:#4a5068;background:#f8faff">
+                    ${projsList.map(pr => `<option value="${esc(pr.id)}" ${pr.id === p.id ? 'selected' : ''}>${esc(pr.name)}</option>`).join("")}
+                  </select>
+                ` : ''}
+              </div>
+              <div class="sub" style="font-size:12px">${esc(p.description || "Manage milestones, backlog tasks, sprint boards, and risks.")}</div>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-            <span style="font-size:12px;color:var(--mu);font-weight:600">👤 Lead: <b style="color:var(--tx)">${esc(leadName)}</b></span>
-            <span style="font-size:12px;color:var(--mu);font-weight:600">📅 Ends ${esc(p.deadline || "2026-12-12")}</span>
-            <button class="pill" onclick="liveSyncProject('${p.id}')" style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px">↺ Live Sync</button>
-            ${isCeo ? `
-              <button class="pill er" onclick="deleteProjectConfirm('${p.id}', '${esc(p.name)}')" style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px" title="Delete Project">🗑 Delete Project</button>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="pill" style="cursor:default;font-size:12px;padding:6px 12px;background:#f9fafd">Lead: <b style="color:#0f1230">${esc(leadName)}</b></span>
+            <span class="pill" style="cursor:default;font-size:12px;padding:6px 12px;background:#f9fafd">Ends ${esc(p.deadline || "—")}</span>
+            <button type="button" class="pill" onclick="liveSyncProject('${p.id}')" style="font-size:12px;font-weight:700;padding:7px 14px">${icRefresh} Live Sync</button>
+            ${(!isTasksPage && isCeo) ? `
+              <button type="button" class="pill er" onclick="deleteProjectConfirm('${p.id}', '${esc(p.name)}')" style="font-size:12px;font-weight:700">Delete Project</button>
             ` : ''}
           </div>
         </div>
 
         <!-- 5 Workspace Navigation Tabs -->
         <div class="ws-tabs-bar">
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'overview' ? 'active' : ''}" onclick="switchWorkspaceTab('overview')">▦ Overview</button>
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'backlog' ? 'active' : ''}" onclick="switchWorkspaceTab('backlog')">📋 Backlog</button>
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'board' ? 'active' : ''}" onclick="switchWorkspaceTab('board')">🗂 Board Views</button>
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'team' ? 'active' : ''}" onclick="switchWorkspaceTab('team')">👥 Team Allocations</button>
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'docs' ? 'active' : ''}" onclick="switchWorkspaceTab('docs')">📖 Docs</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'overview' ? 'active' : ''}" onclick="switchWorkspaceTab('overview')">${icTabOver} Overview</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'backlog' ? 'active' : ''}" onclick="switchWorkspaceTab('backlog')">${icTabBack} Backlog</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'board' ? 'active' : ''}" onclick="switchWorkspaceTab('board')">${icTabBoard} Board Views</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'team' ? 'active' : ''}" onclick="switchWorkspaceTab('team')">${icTabTeam} Team Allocations</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'docs' ? 'active' : ''}" onclick="switchWorkspaceTab('docs')">${icTabDocs} Docs</button>
         </div>
 
         <!-- Workspace Tab View Content -->
@@ -6299,91 +7537,119 @@ Chief Executive Officer | HynaStudio`;
       }
 
       const db = HynaDB.load();
+      const emps = Array.isArray(db.employees) ? db.employees : [];
       const existing = editProjectId ? db.projects.find(p => p.id === editProjectId) : null;
-      const existingLeadId = existing ? existing.lead_id : (db.employees[0] ? db.employees[0].id : null);
-      const existingMembers = existing ? (existing.members ? existing.members.map(m => m.id) : (db.project_members.filter(pm => pm.project_id === existing.id).map(pm => pm.employee_id))) : db.employees.map(e => e.id);
+      const existingLeadId = existing ? (existing.lead_id || "") : "";
+      const existingMembers = existing
+        ? (existing.members ? existing.members.map(m => m.id) : db.project_members.filter(pm => pm.project_id === existing.id).map(pm => pm.employee_id))
+        : [];
+      const memSet = new Set(existingMembers);
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const productTypes = ['Application', 'Website', 'E-Service', 'SaaS Platform', 'Mobile App', 'UI/UX Design', 'AI & Automation', 'Branding', 'Other'];
+      const existingType = existing && existing.project_type ? existing.project_type : "Application";
+      const typeOptions = productTypes.includes(existingType) ? productTypes : [existingType, ...productTypes];
+      const existingClient = existing ? (existing.client_name || "") : "";
 
       const box = $("#modal-box");
-      box.classList.add("wide");
+      box.classList.remove("wide");
+      box.classList.add("np-modal");
       box.innerHTML = `
-        <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
-          <h2>${existing ? 'Edit Project &amp; Project Lead' : 'Create New Project'}</h2>
-          <button class="pill" onclick="closeModal()">✕</button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:14px;max-height:70vh;overflow-y:auto;padding-right:4px">
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">PROJECT NAME</label>
-            <input id="np-name" value="${esc(existing ? existing.name : '')}" placeholder="e.g. Autonomous Workflow Agents" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:10px">
+          <div class="np-head">
+            <h2>${existing ? 'Edit Project' : 'Create New Project'}</h2>
+            <button type="button" class="np-close" onclick="closeModal()">✕</button>
           </div>
 
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">PROJECT DESCRIPTION</label>
-            <textarea id="np-desc" rows="2" placeholder="Project scope, objectives, and deliverables…" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:10px">${esc(existing ? (existing.description || '') : '')}</textarea>
-          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;max-height:72vh;overflow-y:auto;padding-right:2px">
+            <div>
+              <label class="np-label" for="np-name">PROJECT NAME</label>
+              <input id="np-name" class="np-input" value="${esc(existing ? existing.name : '')}" placeholder="Enter project name">
+            </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div>
-              <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">START DATE</label>
-              <input id="np-start" type="date" value="${esc(existing ? (toISODate(existing.start) || '2026-11-28') : '2026-11-28')}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
-            </div>
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">DEADLINE</label>
-              <input id="np-deadline" type="date" value="${esc(existing ? (toISODate(existing.deadline) || '2026-12-15') : '2026-12-15')}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">PROJECT AMOUNT</label>
-              <input id="np-amount" value="${esc(existing ? existing.amount : '₹5,00,000')}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
-            </div>
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">STATUS</label>
-              <select id="np-status" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
-                <option value="Active" ${!existing || existing.status === 'Active' ? 'selected' : ''}>Active</option>
-                <option value="Design" ${existing && existing.status === 'Design' ? 'selected' : ''}>Design</option>
-                <option value="Brief" ${existing && existing.status === 'Brief' ? 'selected' : ''}>Brief</option>
-                <option value="Completed" ${existing && existing.status === 'Completed' ? 'selected' : ''}>Completed</option>
+              <label class="np-label" for="np-type">PROJECT TYPE</label>
+              <select id="np-type" class="np-select">
+                ${typeOptions.map(tp => `
+                  <option value="${esc(tp)}" ${existingType === tp ? 'selected' : ''}>${esc(tp)}</option>
+                `).join("")}
               </select>
             </div>
+
             <div>
-              <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mu);margin-bottom:6px">PRIORITY</label>
-              <select id="np-priority" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
-                <option value="High" ${existing && existing.priority === 'High' ? 'selected' : ''}>● High</option>
-                <option value="Medium" ${!existing || existing.priority === 'Medium' ? 'selected' : ''}>● Medium</option>
-                <option value="Low" ${existing && existing.priority === 'Low' ? 'selected' : ''}>● Low</option>
-              </select>
+              <label class="np-label" for="np-desc">DESCRIPTION</label>
+              <textarea id="np-desc" class="np-textarea" rows="3" placeholder="Project description...">${esc(existing ? (existing.description || '') : '')}</textarea>
             </div>
-          </div>
 
-          <!-- Project Lead Single-Select (Only ONE employee selectable) -->
-          <div style="border:1px solid var(--border);border-radius:14px;padding:14px;background:#fcfcfd">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <label style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu)">ASSIGN PROJECT LEAD (CHOOSE ONE EMPLOYEE AS PROJECT LEAD)</label>
-            </div>
-            <div id="np-lead-picker" class="proj-member-grid" style="max-height:160px"></div>
-          </div>
-
-          <!-- Assign Project Members (All selected can see this project) -->
-          <div style="border:1px solid var(--border);border-radius:14px;padding:14px">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <label style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu)">ASSIGN PROJECT MEMBERS (ONLY SELECTED MEMBERS CAN SEE THIS PROJECT)</label>
-              <div style="display:flex;gap:6px">
-                <button type="button" class="pill" style="padding:3px 8px;font-size:10px" onclick="selectAllModalMembers(true)">Select All</button>
-                <button type="button" class="pill" style="padding:3px 8px;font-size:10px" onclick="selectAllModalMembers(false)">Deselect</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div>
+                <label class="np-label" for="np-start">START DATE</label>
+                <input id="np-start" class="np-input" type="date" value="${esc(existing ? (toISODate(existing.start) || todayIso) : todayIso)}">
+              </div>
+              <div>
+                <label class="np-label" for="np-deadline">DEADLINE</label>
+                <input id="np-deadline" class="np-input" type="date" value="${esc(existing && existing.deadline ? toISODate(existing.deadline) : '')}">
               </div>
             </div>
-            <div id="np-members-picker" class="proj-member-grid" style="max-height:160px"></div>
-          </div>
-        </div>
 
-        <div class="top" style="margin-top:18px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:14px">
-          <button class="pill" onclick="closeModal()">Cancel</button>
-          <button class="pill p" style="background:#d92662;color:#fff;border:none;box-shadow:0 2px 10px rgba(217,38,98,0.3);padding:8px 18px;font-weight:700" onclick="saveNewProjectItem('${existing ? existing.id : ''}')">${existing ? 'Save Changes' : '+ Create Project'}</button>
-        </div>
-      `;
-      renderModalMemberPicker(existingLeadId, existingMembers);
+            <div>
+              <label class="np-label" for="np-client">CLIENT NAME</label>
+              <input id="np-client" class="np-input" value="${esc(existingClient)}" placeholder="Enter client name">
+            </div>
+
+            <div>
+              <label class="np-label" for="np-status">STATUS</label>
+              <select id="np-status" class="np-select">
+                ${['Planning', 'Active', 'On-Hold', 'Completed'].map(st => `
+                  <option value="${st}" ${(existing ? (existing.status === st) : (st === 'Planning')) ? 'selected' : ''}>${st}</option>
+                `).join("")}
+              </select>
+            </div>
+
+            <div>
+              <label class="np-label" for="np-lead-select">PROJECT LEAD</label>
+              <select id="np-lead-select" class="np-select">
+                <option value="" ${!existingLeadId ? 'selected' : ''}>Unassigned</option>
+                ${emps.map(emp => `
+                  <option value="${esc(emp.id)}" ${existingLeadId === emp.id ? 'selected' : ''}>${esc(emp.name)} (${esc(emp.designation || 'Staff')})</option>
+                `).join("")}
+              </select>
+            </div>
+
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <span style="font-size:13.5px;font-weight:700;color:#0f1230">Team Members</span>
+                ${emps.length ? `
+                  <div style="display:flex;gap:8px;font-size:11.5px">
+                    <button type="button" style="border:none;background:transparent;color:#2f5bff;font-weight:600;cursor:pointer" onclick="selectAllModalMembers(true)">Select all</button>
+                    <button type="button" style="border:none;background:transparent;color:#5b6275;font-weight:600;cursor:pointer" onclick="selectAllModalMembers(false)">Clear</button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="np-members-box">
+                ${emps.length ? `
+                  <div id="np-members-picker" class="proj-member-grid">
+                    ${emps.map(emp => `
+                      <label class="proj-member-chip ${memSet.has(emp.id) ? 'selected' : ''}" style="cursor:pointer;background:#ffffff">
+                        <input type="checkbox" class="np-member-checkbox" value="${esc(emp.id)}" ${memSet.has(emp.id) ? 'checked' : ''} onchange="this.closest('.proj-member-chip').classList.toggle('selected', this.checked)" style="accent-color:#2f5bff;margin:0">
+                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">
+                          <b>${esc(emp.name)}</b><br>
+                          <small class="sub" style="font-size:10px">${esc(emp.designation || 'Staff')}</small>
+                        </span>
+                      </label>
+                    `).join("")}
+                  </div>
+                ` : `
+                  <div style="text-align:center;padding:12px 6px;color:#6b7280;font-size:13px">No team members found yet.</div>
+                `}
+              </div>
+            </div>
+          </div>
+
+          <div class="np-foot">
+            <button type="button" class="np-btn-cancel" onclick="closeModal()">Cancel</button>
+            <button type="button" class="np-btn-submit" onclick="saveNewProjectItem('${existing ? existing.id : ''}')">${existing ? 'Save Changes' : 'Create Project'}</button>
+          </div>
+        `;
       $("#modal-layer").classList.remove("hide");
     }
 
@@ -6398,16 +7664,25 @@ Chief Executive Officer | HynaStudio`;
           return;
         }
 
+        const deadlineRaw = ($("#np-deadline") && $("#np-deadline").value) || "";
+        const leadSelectEl = $("#np-lead-select");
+        const leadIdVal = leadSelectEl ? (leadSelectEl.value || null) : getSelectedModalLeadId();
+        const selectedMembers = getSelectedModalMemberIds();
+        const selectedType = ($("#np-type") && $("#np-type").value) || "Application";
+        const assignType = (selectedMembers.length + (leadIdVal && !selectedMembers.includes(leadIdVal) ? 1 : 0)) > 1 ? "Teams" : "Solo";
+        const clientName = ($("#np-client") && $("#np-client").value.trim()) || "";
+
         const payload = {
           name,
           description: ($("#np-desc") && $("#np-desc").value.trim()) || "",
-          start: toDisplayDate(($("#np-start") && $("#np-start").value) || "2026-11-28"),
-          deadline: toDisplayDate(($("#np-deadline") && $("#np-deadline").value) || "2027-02-15"),
-          amount: ($("#np-amount") && $("#np-amount").value.trim()) || "₹5,00,000",
-          status: ($("#np-status") && $("#np-status").value) || "Active",
-          priority: ($("#np-priority") && $("#np-priority").value) || "Medium",
-          leadId: getSelectedModalLeadId(),
-          memberIds: getSelectedModalMemberIds(),
+          start: toDisplayDate(($("#np-start") && $("#np-start").value) || new Date().toISOString().slice(0, 10)),
+          deadline: deadlineRaw ? toDisplayDate(deadlineRaw) : "",
+          status: ($("#np-status") && $("#np-status").value) || "Planning",
+          leadId: leadIdVal,
+          memberIds: selectedMembers,
+          project_type: selectedType,
+          assignment_type: assignType,
+          client_name: clientName,
           modules: modalModuleDrafts
         };
 
@@ -6415,9 +7690,9 @@ Chief Executive Officer | HynaStudio`;
           HynaDB.updateProject(editProjectId, payload, actor);
           toast(`Updated project "${name}"`);
         } else {
-          const created = HynaDB.createProject(payload, actor);
-          activeProjectId = created.id;
-          toast(`Project "${name}" created! Add or manage modules below.`);
+          HynaDB.createProject(payload, actor);
+          activeProjectId = null;
+          toast(`Project "${name}" created`);
         }
 
         closeModal();
@@ -6758,6 +8033,58 @@ Chief Executive Officer | HynaStudio`;
 
     /* Initialize Application */
     renderEmployees();
+
+    /* Smooth GPU Turning-Page Reveal + All-Element Staggered Entrance */
+    (function () {
+      const rootEl = document.documentElement;
+      const splashEl = document.getElementById('hyna-entry-splash');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isEntering = rootEl.classList.contains('hyna-entering');
+
+      if (reduced) {
+        rootEl.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
+        if (splashEl) splashEl.remove();
+        return;
+      }
+
+      if (isEntering) {
+        try { sessionStorage.removeItem('hyna_transition_in'); } catch (e) { }
+      }
+
+      const startContentReveal = (delayMs) => {
+        setTimeout(() => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              rootEl.classList.add('hyna-anim-go');
+            });
+          });
+        }, delayMs);
+
+        setTimeout(() => {
+          rootEl.classList.remove('hyna-anim-prep', 'hyna-anim-go');
+        }, delayMs + 1650);
+      };
+
+      if (!isEntering) {
+        startContentReveal(30);
+        return;
+      }
+
+      setTimeout(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            rootEl.classList.add('hyna-reveal');
+          });
+        });
+      }, 80);
+
+      startContentReveal(320);
+
+      setTimeout(() => {
+        rootEl.classList.remove('hyna-entering', 'hyna-reveal');
+        if (splashEl) splashEl.remove();
+      }, 1550);
+    })();
   </script>
 </body>
 
