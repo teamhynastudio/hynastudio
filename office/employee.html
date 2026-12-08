@@ -35,16 +35,61 @@
     }
 
     html.hyna-entering #hyna-entry-splash {
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: block;
       position: fixed;
       inset: 0;
       z-index: 9998;
-      background:
-        url('/office/assets/hyna_splash_bg.jpg') center/cover no-repeat,
-        linear-gradient(128deg, #7cdaf0 0%, #249fd0 34%, #065d8c 68%, #021c34 100%);
+      background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
       pointer-events: all;
+    }
+
+    .hyna-entry-core {
+      position: fixed;
+      left: 43px;
+      top: 41px;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      width: max-content;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    .hyna-entry-mark-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
+    }
+
+    .hyna-entry-mark {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .hyna-entry-word {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      line-height: 1.4;
+      white-space: nowrap;
+      color: #000000;
+    }
+
+    @media (max-width: 900px) {
+      .hyna-entry-core {
+        left: 24px;
+        top: 24px;
+      }
     }
 
     html.hyna-entering .app {
@@ -55,8 +100,7 @@
       -webkit-clip-path: circle(0px at 0px 0px);
     }
   </style>
-  <link rel="preload" as="image" href="/office/assets/hyna_splash_bg.jpg">
-  <link rel="preload" as="image" href="/office/assets/hyna_splash_mark.png">
+  <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
   <style>
     :root {
       --bg: #eef4ff;
@@ -1957,24 +2001,45 @@
 
     /* Smooth Single-Page Reveal from Top-Left to Bottom-Right */
     .hyna-entry-core {
-      display: flex;
-      flex-direction: column;
+      position: fixed;
+      left: 42px;
+      top: 40px;
+      display: inline-flex;
+      flex-direction: row;
       align-items: center;
-      justify-content: center;
-      width: 240px;
-      gap: 18px;
-      transform: translate3d(calc(-50vw + 76px), calc(-50vh + 48px), 0) scale(.42);
+      gap: 12px;
+      width: max-content;
       will-change: transform;
       backface-visibility: hidden;
     }
 
+    .hyna-entry-mark-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
+    }
+
+    .hyna-entry-mark {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
     .hyna-entry-word {
       font-family: Inter, system-ui, -apple-system, sans-serif;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: .05em;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      line-height: 1.2;
       white-space: nowrap;
-      color: rgba(255, 255, 255, .96);
+      color: #000000;
     }
 
     html.hyna-entering .app {
@@ -1996,8 +2061,16 @@
 
     @media (max-width: 900px) {
       .hyna-entry-core {
-        transform: translate3d(calc(-50vw + 60px), calc(-50vh + 38px), 0) scale(.36);
+        left: 24px;
+        top: 24px;
       }
+    }
+
+    html.hyna-entering.hyna-anim-prep .side,
+    html.hyna-entering.hyna-anim-prep .side .brand {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
     }
 
     /* Smooth Glitch-Free GPU Entrance Animations for All Dashboard Elements */
@@ -2124,9 +2197,10 @@
   <!-- Login-to-Dashboard Splash Transition Layer -->
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
-      <img src="/office/assets/hyna_splash_mark.png" width="102" height="100" style="object-fit:contain;display:block"
-        alt="Hyna Studio Logo">
-      <div class="hyna-entry-word">HYNA STUDIO</div>
+      <div class="hyna-entry-mark-wrap">
+        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+      </div>
+      <div class="hyna-entry-word">HYNASTUDIO</div>
     </div>
   </div>
 
@@ -2138,7 +2212,7 @@
     <aside class="side" id="app-sidebar">
       <div class="brand">
         <div class="brand-frame">
-          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" alt="HynaStudio Logo">
+          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
         </div>
         <div class="brand-text">HYNA<span>STUDIO</span></div>
         <button class="mobile-close-btn" onclick="toggleMobileSidebar(false)" title="Close Navigation">✕</button>
@@ -7174,15 +7248,25 @@ Chief Executive Officer | HynaStudio`;
         return;
       }
 
+      const entryCore = splashEl ? splashEl.querySelector('.hyna-entry-core') : null;
+      const sideBrand = document.querySelector('.side .brand');
+      if (entryCore && sideBrand && window.innerWidth > 900) {
+        const br = sideBrand.getBoundingClientRect();
+        if (br.width > 0 && br.left >= 0 && br.top >= 0) {
+          entryCore.style.left = br.left + 'px';
+          entryCore.style.top = (br.top + 2) + 'px';
+        }
+      }
+
       setTimeout(() => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             rootEl.classList.add('hyna-reveal');
           });
         });
-      }, 80);
+      }, 40);
 
-      startContentReveal(320);
+      startContentReveal(160);
 
       setTimeout(() => {
         rootEl.classList.remove('hyna-entering', 'hyna-reveal');
