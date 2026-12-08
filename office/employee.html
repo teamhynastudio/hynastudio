@@ -2330,6 +2330,66 @@
     html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
       transition-delay: .38s;
     }
+
+    /* Files Page: Stylized Project & Workspace Folder Cards */
+    .hyna-folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hyna-folder-card {
+      background: #e7e8ec;
+      border-radius: 22px;
+      padding: 5px;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(.16, 1, .3, 1), box-shadow 0.22s ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 2px solid transparent;
+    }
+
+    .hyna-folder-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(30, 40, 90, 0.12);
+    }
+
+    .hyna-folder-card.active {
+      border-color: #2f5bff;
+      box-shadow: 0 10px 26px rgba(47, 91, 255, 0.2);
+    }
+
+    .hyna-folder-inner {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .hyna-folder-flap-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 80%;
+      pointer-events: none;
+    }
+
+    .hyna-folder-content {
+      position: relative;
+      z-index: 2;
+      padding: 40px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      min-height: 156px;
+    }
   </style>
 </head>
 
@@ -4455,46 +4515,201 @@
 
       if (k === "files") {
         let empFiles = [];
+        let adminFiles = [];
         try { empFiles = JSON.parse(localStorage.getItem('hyna_employee_files') || '[]'); } catch (e) { }
-        const docsProjects = (db.projects || []).filter(p => p.docs && p.docs.trim());
+        try { adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]'); } catch (e) { }
+        const visibleProjects = typeof HynaDB !== "undefined" ? HynaDB.getVisibleProjects(actor) : (db.projects || []);
+        const visibleProjectIds = new Set(visibleProjects.map(p => p.id));
+        const visibleProjectNames = new Set(visibleProjects.map(p => (p.name || "").toLowerCase()));
+
+        const sharedAdminEntries = adminFiles.filter(f =>
+          !f.projectName ||
+          f.projectName === "General Workspace" ||
+          (f.projectId && visibleProjectIds.has(f.projectId)) ||
+          visibleProjectNames.has((f.projectName || "").toLowerCase()) ||
+          visibleProjectNames.has((f.category || "").toLowerCase())
+        ).map(f => ({ ...f, source: 'admin' }));
+
+        const normalizedEmpEntries = empFiles.map((f, idx) => ({
+          id: `emp_${idx}`,
+          empIdx: idx,
+          name: f.name,
+          category: f.category || f.projectName || "Documents",
+          projectName: f.projectName || "General Workspace",
+          url: (f.ref && /^https?:\/\//i.test(f.ref)) ? f.ref : "",
+          sizeLabel: f.ref || "Workspace Reference",
+          addedAt: f.at || "",
+          source: 'emp'
+        }));
+
+        const allEntries = [...sharedAdminEntries, ...normalizedEmpEntries];
+        const folderGradients = [
+          "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)",
+          "linear-gradient(120deg,#bfdbfe 0%,#a5b4fc 48%,#c4b5fd 82%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#bbf7d0 0%,#99f6e4 46%,#93c5fd 86%,#ddd6fe 100%)",
+          "linear-gradient(120deg,#fde68a 0%,#fdba74 44%,#fca5a5 78%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#c7d2fe 0%,#93c5fd 52%,#67e8f9 88%,#fbcfe8 100%)"
+        ];
+
+        const projectFolders = visibleProjects.map((p, idx) => {
+          const pName = (p.name || "Untitled Project").trim();
+          const pSub = [p.project_type || "Project", p.client_name || p.key].filter(Boolean).join(" • ");
+          return {
+            name: pName,
+            subtitle: pSub || "Project Workspace",
+            gradient: folderGradients[idx % folderGradients.length],
+            isProject: true,
+            projectId: p.id,
+            projectStatus: p.status || "Active"
+          };
+        });
+
+        const presetFolders = [
+          { name: "Designs", subtitle: "Web & App Designs", gradient: folderGradients[0] },
+          { name: "Specifications", subtitle: "Architecture & PRDs", gradient: folderGradients[1] },
+          { name: "Contracts", subtitle: "Client Agreements & Legal", gradient: folderGradients[2] },
+          { name: "Reports", subtitle: "Sprint Audits & Analytics", gradient: folderGradients[3] },
+          { name: "Documents", subtitle: "Studio Docs & Assets", gradient: folderGradients[4] }
+        ];
+
+        const seenNames = new Set();
+        const combinedFolders = [];
+        [...projectFolders, ...presetFolders].forEach(f => {
+          const key = (f.name || "").toLowerCase();
+          if (!key || seenNames.has(key)) return;
+          seenNames.add(key);
+          combinedFolders.push(f);
+        });
+
+        const matchesEmpFolder = (entry, fld) => {
+          const catMatch = (entry.category || "").toLowerCase() === fld.name.toLowerCase();
+          if (fld.isProject) {
+            return catMatch ||
+              (fld.projectId && entry.projectId === fld.projectId) ||
+              (entry.projectName || "").toLowerCase() === fld.name.toLowerCase();
+          }
+          return catMatch;
+        };
+
+        const allFolders = combinedFolders.map(fObj => {
+          const matching = allEntries.filter(x => matchesEmpFolder(x, fObj));
+          return {
+            ...fObj,
+            count: matching.length,
+            meta: matching.length ? (fObj.isProject ? (fObj.projectStatus || "Active") : `${matching.length} Item${matching.length === 1 ? '' : 's'}`) : "Empty Folder"
+          };
+        });
+
+        const activeFolderFilter = window._hynaEmpActiveFolder || "";
+        const activeFolderObj = activeFolderFilter
+          ? allFolders.find(f => f.name.toLowerCase() === activeFolderFilter.toLowerCase())
+          : null;
+        const displayedEntries = activeFolderObj
+          ? allEntries.filter(x => matchesEmpFolder(x, activeFolderObj))
+          : allEntries;
+
         root.innerHTML = `
           <div class="hd">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Project specs, sprint documents, and shared team resources.</div>
+              <div class="sub">Assigned project folders appear automatically — select a folder to view or add files.</div>
             </div>
             <button class="pill p" id="emp-add-file-btn">+ Add Note / File Link</button>
           </div>
+
+          <div class="card" style="margin-bottom:18px">
+            <div class="hd" style="align-items:center;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <h2 style="margin:0">${activeFolderObj ? `Folder: ${esc(activeFolderObj.name)}` : 'Project & Workspace Folders'}</h2>
+                <span class="tag">${projectFolders.length} Project${projectFolders.length === 1 ? '' : 's'} • ${allFolders.length} Folders</span>
+              </div>
+              ${activeFolderObj ? `<button class="pill" id="emp-clear-folder-btn" type="button">← Show All Folders</button>` : ''}
+            </div>
+            <div class="hyna-folder-grid" id="emp-folder-grid" style="margin-bottom:0">
+              ${allFolders.map(fld => {
+                const isActive = activeFolderObj && activeFolderObj.name.toLowerCase() === fld.name.toLowerCase();
+                return `
+                  <div class="hyna-folder-card ${isActive ? 'active' : ''}" data-folder-name="${esc(fld.name)}" style="margin:0" title="${esc(fld.name)} — Click to open folder">
+                    <div class="hyna-folder-inner" style="background:${fld.gradient}">
+                      <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M 0,24 Q 0,0 24,0 L 94,0 Q 116,0 128,18 L 136,30 Q 146,44 166,44 L 276,44 Q 300,44 300,68 L 300,200 L 0,200 Z" fill="#f7f7f5" stroke="rgba(255,255,255,0.9)" stroke-width="2"/>
+                      </svg>
+                      <div class="hyna-folder-content">
+                        <div style="margin-top:20px">
+                          <div style="font-size:17px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.name)}</div>
+                          <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.subtitle)}</div>
+                        </div>
+                        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:26px">
+                          <div style="display:flex;align-items:baseline;gap:5px">
+                            <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1">${String(fld.count).padStart(2, '0')}</span>
+                            <span style="font-size:12.5px;font-weight:600;color:#1e293b">Files</span>
+                          </div>
+                          <span style="font-size:12px;font-weight:600;color:#334155">${esc(fld.meta)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
           <div class="card">
-            ${empFiles.map((f, idx) => `
+            ${activeFolderObj ? `
+              <div class="hd" style="align-items:center;margin-bottom:12px">
+                <div>
+                  <h2 style="margin:0">${esc(activeFolderObj.name)} — Files</h2>
+                  <div class="sub">${String(displayedEntries.length).padStart(2, '0')} Files inside this folder</div>
+                </div>
+                <button class="pill" id="emp-show-all-files-btn" type="button">Show All Files</button>
+              </div>
+            ` : ''}
+            ${displayedEntries.map(f => `
               <div class="row" style="margin-top:0;margin-bottom:10px">
                 <div class="gr">
                   <div>${esc(f.name)}</div>
-                  <div class="sub">${esc(f.ref)} • Added ${esc(f.at)}</div>
+                  <div class="sub">${esc(f.category || 'Documents')} • ${esc(f.projectName || 'General Workspace')}${f.sizeLabel ? ` • ${esc(f.sizeLabel)}` : ''}${f.addedAt ? ` • ${esc(f.addedAt)}` : ''}</div>
                 </div>
-                <button class="pill er" onclick="removeEmployeeFile(${idx})">Remove</button>
+                <div style="display:flex;align-items:center;gap:8px">
+                  ${f.url ? `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Open</a>` : ''}
+                  ${f.source === 'emp' ? `<button class="pill er" onclick="removeEmployeeFile(${f.empIdx})">Remove</button>` : `<span class="tag">Shared</span>`}
+                </div>
               </div>
             `).join('')}
-            ${docsProjects.map(p => `
-              <div class="row" style="margin-top:0;margin-bottom:10px;cursor:pointer" onclick="go('projects','Projects')">
-                <div class="gr">
-                  <div>${esc(p.name)} — Project Docs</div>
-                  <div class="sub">${esc(p.key || 'DOC')} • Workspace Specification</div>
-                </div>
-                <span class="tag">Spec</span>
-              </div>
-            `).join('')}
-            ${(!empFiles.length && !docsProjects.length) ? `<div class="empty"><b>No files shared yet</b>Use "+ Add Note / File Link" to save quick workspace links or references.</div>` : ''}
+            ${!displayedEntries.length ? `<div class="empty"><b>Empty Folder</b>No files uploaded inside ${activeFolderObj ? esc(activeFolderObj.name) : 'workspace'} yet.</div>` : ''}
           </div>`;
+
+        document.querySelectorAll("#emp-folder-grid .hyna-folder-card[data-folder-name]").forEach(cardEl => {
+          cardEl.addEventListener("click", () => {
+            const fname = cardEl.getAttribute("data-folder-name") || "";
+            if (!fname) return;
+            const isSame = (window._hynaEmpActiveFolder || "").toLowerCase() === fname.toLowerCase();
+            window._hynaEmpActiveFolder = isSame ? "" : fname;
+            renderEmployeeModule("files", "Files");
+          });
+        });
+
+        const clearBtn = document.getElementById("emp-clear-folder-btn");
+        if (clearBtn) clearBtn.onclick = () => {
+          window._hynaEmpActiveFolder = "";
+          renderEmployeeModule("files", "Files");
+        };
+        const showAllBtn = document.getElementById("emp-show-all-files-btn");
+        if (showAllBtn) showAllBtn.onclick = () => {
+          window._hynaEmpActiveFolder = "";
+          renderEmployeeModule("files", "Files");
+        };
+
         const addBtn = document.getElementById('emp-add-file-btn');
         if (addBtn) addBtn.onclick = () => {
           const name = prompt('File or document title:');
           if (!name || !name.trim()) return;
           const ref = prompt('URL or location note:') || 'Workspace Reference';
-          empFiles.unshift({ name: name.trim(), ref: ref.trim(), at: new Date().toLocaleDateString() });
+          const targetCat = activeFolderObj ? activeFolderObj.name : "Documents";
+          const targetProj = (activeFolderObj && activeFolderObj.isProject) ? activeFolderObj.name : "General Workspace";
+          empFiles.unshift({ name: name.trim(), ref: ref.trim(), category: targetCat, projectName: targetProj, at: new Date().toLocaleDateString() });
           localStorage.setItem('hyna_employee_files', JSON.stringify(empFiles));
           renderEmployeeModule('files', 'Files');
-          toast('File saved');
+          toast(`File saved to ${targetCat}`);
         };
         return;
       }

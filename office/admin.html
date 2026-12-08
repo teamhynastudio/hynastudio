@@ -5074,6 +5074,7 @@
         const db = this.load();
         const project = db.projects.find(p => p.id === projectId);
         if (!project) throw new Error("Project not found.");
+        const prevProjectName = project.name || "";
         const now = new Date().toISOString();
 
         project.name = payload.name;
@@ -5152,6 +5153,33 @@
 
         this.recalculateProjectProgressInDB(db, projectId);
         this.save(db);
+        if (prevProjectName && payload.name && prevProjectName !== payload.name) {
+          try {
+            const adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]');
+            let changed = false;
+            adminFiles.forEach(f => {
+              if (f.projectId === projectId || (f.projectName || '').toLowerCase() === prevProjectName.toLowerCase()) {
+                f.projectName = payload.name;
+                f.projectId = projectId;
+                changed = true;
+              }
+              if ((f.category || '').toLowerCase() === prevProjectName.toLowerCase()) {
+                f.category = payload.name;
+                changed = true;
+              }
+            });
+            if (changed) localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
+          } catch (e) { }
+          if ((window._hynaSelectedUploadFolder || '').toLowerCase() === prevProjectName.toLowerCase()) {
+            window._hynaSelectedUploadFolder = payload.name;
+          }
+          if ((window._hynaFilesActiveFolder || '').toLowerCase() === prevProjectName.toLowerCase()) {
+            window._hynaFilesActiveFolder = payload.name;
+          }
+          if ((window._hynaSelectedUploadProject || '').toLowerCase() === prevProjectName.toLowerCase()) {
+            window._hynaSelectedUploadProject = payload.name;
+          }
+        }
         return project;
       },
 
@@ -5987,7 +6015,7 @@
         let adminFiles = [];
         try { adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]'); } catch (e) { }
         const projs = db.projects || [];
-        const activeFilter = window._hynaFilesCategoryFilter || "All";
+        const activeFolderFilter = window._hynaFilesActiveFolder || "";
         const searchTerm = (window._hynaFilesSearch || "").toLowerCase();
 
         const projectDocs = projs.flatMap(p => {
@@ -5995,7 +6023,8 @@
             return p.docs.map((d, dIdx) => ({
               id: `projdoc_${p.id}_${dIdx}`,
               name: typeof d === "string" ? d : (d.name || d.title || "Project Document"),
-              category: (typeof d === "object" && d.category) ? d.category : "Documents",
+              category: (typeof d === "object" && d.category) ? d.category : p.name || "Documents",
+              projectId: p.id,
               projectName: p.name || "Untitled Project",
               url: typeof d === "object" ? (d.url || "") : "",
               sizeLabel: typeof d === "object" ? (d.sizeLabel || "Project Doc") : "Project Doc",
@@ -6007,6 +6036,28 @@
         });
 
         const allEntries = [...adminFiles, ...projectDocs];
+        const folderGradients = [
+          "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)",
+          "linear-gradient(120deg,#bfdbfe 0%,#a5b4fc 48%,#c4b5fd 82%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#bbf7d0 0%,#99f6e4 46%,#93c5fd 86%,#ddd6fe 100%)",
+          "linear-gradient(120deg,#fde68a 0%,#fdba74 44%,#fca5a5 78%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#c7d2fe 0%,#93c5fd 52%,#67e8f9 88%,#fbcfe8 100%)"
+        ];
+
+        const projectFolders = projs.map((p, idx) => {
+          const pName = (p.name || "Untitled Project").trim();
+          const pSub = [p.project_type || "Project", p.client_name || p.key].filter(Boolean).join(" • ");
+          return {
+            name: pName,
+            subtitle: pSub || "Project Workspace",
+            gradient: folderGradients[idx % folderGradients.length],
+            isProject: true,
+            projectId: p.id,
+            projectName: pName,
+            projectStatus: p.status || "Active"
+          };
+        });
+
         const presetFolders = [
           { name: "Designs", subtitle: "Web & App Designs", gradient: "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)" },
           { name: "Specifications", subtitle: "Architecture & PRDs", gradient: "linear-gradient(120deg,#bfdbfe 0%,#a5b4fc 48%,#c4b5fd 82%,#f9a8d4 100%)" },
@@ -6014,57 +6065,111 @@
           { name: "Reports", subtitle: "Sprint Audits & Analytics", gradient: "linear-gradient(120deg,#fde68a 0%,#fdba74 44%,#fca5a5 78%,#f9a8d4 100%)" },
           { name: "Documents", subtitle: "Studio Docs & Assets", gradient: "linear-gradient(120deg,#c7d2fe 0%,#93c5fd 52%,#67e8f9 88%,#fbcfe8 100%)" }
         ];
-        const extraFolderNames = Array.from(new Set(allEntries.map(f => f.category).filter(c => c && !presetFolders.some(pf => pf.name.toLowerCase() === c.toLowerCase()))));
-        const allFolders = [
-          ...presetFolders,
-          ...extraFolderNames.map(nm => ({ name: nm, subtitle: "Custom Workspace Folder", gradient: "linear-gradient(120deg,#e0e7ff 0%,#ddd6fe 50%,#fbcfe8 100%)" }))
-        ].map(fObj => {
-          const matching = allEntries.filter(x => (x.category || "").toLowerCase() === fObj.name.toLowerCase());
+
+        const seenFolderNames = new Set();
+        const combinedBaseFolders = [];
+        [...projectFolders, ...presetFolders].forEach(f => {
+          const key = (f.name || "").toLowerCase();
+          if (!key || seenFolderNames.has(key)) return;
+          seenFolderNames.add(key);
+          combinedBaseFolders.push(f);
+        });
+
+        const extraFolderNames = Array.from(new Set(
+          allEntries
+            .map(f => f.category)
+            .filter(c => c && !seenFolderNames.has(c.toLowerCase()))
+        ));
+        extraFolderNames.forEach((nm, idx) => {
+          combinedBaseFolders.push({
+            name: nm,
+            subtitle: "Custom Workspace Folder",
+            gradient: folderGradients[(projectFolders.length + idx) % folderGradients.length]
+          });
+        });
+
+        const matchesFolder = (entry, fld) => {
+          const catMatch = (entry.category || "").toLowerCase() === fld.name.toLowerCase();
+          if (fld.isProject) {
+            return catMatch ||
+              (fld.projectId && entry.projectId === fld.projectId) ||
+              (entry.projectName || "").toLowerCase() === fld.name.toLowerCase();
+          }
+          return catMatch;
+        };
+
+        const allFolders = combinedBaseFolders.map(fObj => {
+          const matching = allEntries.filter(x => matchesFolder(x, fObj));
           const projectCount = new Set(matching.map(x => x.projectName || "General Workspace")).size;
           return {
             ...fObj,
             count: matching.length,
-            meta: matching.length ? `${projectCount} ${projectCount === 1 ? 'Scope' : 'Scopes'}` : "Empty Folder"
+            meta: matching.length
+              ? (fObj.isProject ? (fObj.projectStatus || "Active") : `${projectCount} ${projectCount === 1 ? 'Scope' : 'Scopes'}`)
+              : "Empty Folder"
           };
         });
 
-        const selectedUploadFolderName = window._hynaSelectedUploadFolder || "Designs";
+        const projectFolderItems = allFolders.filter(f => f.isProject);
+        const workspaceFolderItems = allFolders.filter(f => !f.isProject);
+
+        const defaultUploadFolder = projectFolderItems.length ? projectFolderItems[0].name : "Designs";
+        const selectedUploadFolderName = window._hynaSelectedUploadFolder || activeFolderFilter || defaultUploadFolder;
         const previewFolder = allFolders.find(f => f.name.toLowerCase() === selectedUploadFolderName.toLowerCase()) || {
           name: selectedUploadFolderName,
           subtitle: "Upload Target Folder",
-          gradient: "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)",
+          gradient: folderGradients[0],
           count: allEntries.filter(x => (x.category || "").toLowerCase() === selectedUploadFolderName.toLowerCase()).length,
           meta: "Ready for Upload"
         };
 
-        const renderStylizedFolder = (fld, isPreview) => `
-          <div class="hyna-folder-card" style="cursor:default;margin:0" title="${esc(fld.name)}">
-            <div class="hyna-folder-inner" style="background:${fld.gradient}">
-              <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M 0,24 Q 0,0 24,0 L 94,0 Q 116,0 128,18 L 136,30 Q 146,44 166,44 L 276,44 Q 300,44 300,68 L 300,200 L 0,200 Z" fill="#f7f7f5" stroke="rgba(255,255,255,0.9)" stroke-width="2"/>
-              </svg>
-              <div class="hyna-folder-content">
-                <div style="margin-top:20px">
-                  <div style="font-size:17px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;line-height:1.2">${esc(fld.name)}</div>
-                  <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500">${esc(fld.subtitle)}</div>
-                </div>
-                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:26px">
-                  <div style="display:flex;align-items:baseline;gap:5px">
-                    <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1">${String(fld.count).padStart(2, '0')}</span>
-                    <span style="font-size:12.5px;font-weight:600;color:#1e293b">Files</span>
+        const selectedLinkedProject = window._hynaSelectedUploadProject !== undefined
+          ? window._hynaSelectedUploadProject
+          : (previewFolder.isProject ? previewFolder.name : "General Workspace");
+
+        const activeFolderObj = activeFolderFilter
+          ? allFolders.find(f => f.name.toLowerCase() === activeFolderFilter.toLowerCase())
+          : null;
+
+        const renderStylizedFolder = (fld, isPreview) => {
+          const isActive = !isPreview && activeFolderObj && activeFolderObj.name.toLowerCase() === fld.name.toLowerCase();
+          return `
+            <div class="hyna-folder-card ${isActive ? 'active' : ''}" ${isPreview ? 'style="cursor:default;margin:0"' : `data-folder-name="${esc(fld.name)}" style="margin:0"`} title="${esc(fld.name)}${isPreview ? '' : ' — Click to open folder'}">
+              <div class="hyna-folder-inner" style="background:${fld.gradient}">
+                <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M 0,24 Q 0,0 24,0 L 94,0 Q 116,0 128,18 L 136,30 Q 146,44 166,44 L 276,44 Q 300,44 300,68 L 300,200 L 0,200 Z" fill="#f7f7f5" stroke="rgba(255,255,255,0.9)" stroke-width="2"/>
+                </svg>
+                <div class="hyna-folder-content">
+                  <div style="margin-top:20px">
+                    <div style="font-size:17px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.name)}</div>
+                    <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.subtitle)}</div>
                   </div>
-                  <span style="font-size:12px;font-weight:600;color:#334155">${esc(fld.meta)}</span>
+                  <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:26px">
+                    <div style="display:flex;align-items:baseline;gap:5px">
+                      <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1">${String(fld.count).padStart(2, '0')}</span>
+                      <span style="font-size:12.5px;font-weight:600;color:#1e293b">Files</span>
+                    </div>
+                    <span style="font-size:12px;font-weight:600;color:#334155">${esc(fld.meta)}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        `;
+          `;
+        };
+
+        const filteredFolders = allFolders.filter(fld => {
+          return !searchTerm ||
+            (fld.name || "").toLowerCase().includes(searchTerm) ||
+            (fld.subtitle || "").toLowerCase().includes(searchTerm);
+        });
 
         const filteredEntries = allEntries.filter(f => {
-          return !searchTerm ||
+          const matchFolder = !activeFolderObj || matchesFolder(f, activeFolderObj);
+          const matchSearch = !searchTerm ||
             (f.name || "").toLowerCase().includes(searchTerm) ||
             (f.category || "").toLowerCase().includes(searchTerm) ||
             (f.projectName || "").toLowerCase().includes(searchTerm);
+          return matchFolder && matchSearch;
         });
 
         const uploadIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
@@ -6074,7 +6179,7 @@
           <div class="hd" style="align-items:center;margin-bottom:16px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Upload files directly into organized folders and manage uploaded deliverables.</div>
+              <div class="sub">Project folders appear automatically below — drop files directly into any folder and manage deliverables.</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <input id="files-search-input" class="search" style="max-width:230px;margin:0" value="${esc(window._hynaFilesSearch || "")}" placeholder="Search files or folders…">
@@ -6115,15 +6220,22 @@
                   <div>
                     <div class="sub" style="margin-bottom:4px;font-weight:600">Target Folder</div>
                     <select id="file-cat-inp" class="search" style="max-width:100%;margin:0;background:#fff">
-                      ${allFolders.map(fl => `<option value="${esc(fl.name)}" ${fl.name.toLowerCase() === previewFolder.name.toLowerCase() ? 'selected' : ''}>${esc(fl.name)}</option>`).join("")}
+                      ${projectFolderItems.length ? `
+                        <optgroup label="Project Folders">
+                          ${projectFolderItems.map(fl => `<option value="${esc(fl.name)}" ${fl.name.toLowerCase() === previewFolder.name.toLowerCase() ? 'selected' : ''}>${esc(fl.name)}</option>`).join("")}
+                        </optgroup>
+                      ` : ''}
+                      <optgroup label="Workspace Folders">
+                        ${workspaceFolderItems.map(fl => `<option value="${esc(fl.name)}" ${fl.name.toLowerCase() === previewFolder.name.toLowerCase() ? 'selected' : ''}>${esc(fl.name)}</option>`).join("")}
+                      </optgroup>
                       <option value="__new__">+ New Custom Folder…</option>
                     </select>
                   </div>
                   <div>
                     <div class="sub" style="margin-bottom:4px;font-weight:600">Linked Project</div>
                     <select id="file-proj-inp" class="search" style="max-width:100%;margin:0;background:#fff">
-                      <option value="General Workspace">General Workspace</option>
-                      ${projs.map(p => `<option value="${esc(p.name || 'Project')}">${esc(p.name || 'Untitled Project')}</option>`).join("")}
+                      <option value="General Workspace" ${selectedLinkedProject === 'General Workspace' ? 'selected' : ''}>General Workspace</option>
+                      ${projs.map(p => `<option value="${esc(p.name || 'Project')}" ${(p.name || '').toLowerCase() === String(selectedLinkedProject || '').toLowerCase() ? 'selected' : ''}>${esc(p.name || 'Untitled Project')}</option>`).join("")}
                     </select>
                   </div>
                 </div>
@@ -6145,9 +6257,31 @@
             </div>
           </div>
 
-          ${filteredEntries.length ? `
+          <div class="card" id="files-folders-card" style="margin-bottom:18px">
+            <div class="hd" style="align-items:center;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <h2 style="margin:0">${activeFolderObj ? `Folder: ${esc(activeFolderObj.name)}` : 'Project & Workspace Folders'}</h2>
+                <span class="tag">${projectFolderItems.length} Project${projectFolderItems.length === 1 ? '' : 's'} • ${allFolders.length} Folders</span>
+              </div>
+              ${activeFolderObj ? `<button class="pill" id="clear-folder-filter-btn" type="button">← Show All Folders</button>` : ''}
+            </div>
+            <div class="hyna-folder-grid" id="hyna-folder-grid" style="margin-bottom:0">
+              ${filteredFolders.map(fld => renderStylizedFolder(fld, false)).join("")}
+            </div>
+          </div>
+
+          ${(filteredEntries.length || activeFolderObj) ? `
             <div class="card" id="files-list-card">
-              ${filteredEntries.map(f => `
+              ${activeFolderObj ? `
+                <div class="hd" style="align-items:center;margin-bottom:12px">
+                  <div>
+                    <h2 style="margin:0">${esc(activeFolderObj.name)} — Files</h2>
+                    <div class="sub">${String(filteredEntries.length).padStart(2, '0')} Files inside this folder</div>
+                  </div>
+                  <button class="pill" id="list-show-all-btn" type="button">Show All Files</button>
+                </div>
+              ` : ''}
+              ${filteredEntries.length ? filteredEntries.map(f => `
                 <div class="row" style="margin-top:0;margin-bottom:10px;align-items:center">
                   <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
                     <div style="width:38px;height:38px;border-radius:10px;background:#eef4ff;color:#2f5bff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0">DOC</div>
@@ -6161,7 +6295,12 @@
                     ${f.readOnly ? '' : `<button class="pill er" type="button" title="Delete File" aria-label="Delete File" onclick="removeAdminFile('${esc(f.id)}')">${trashSvg}</button>`}
                   </div>
                 </div>
-              `).join("")}
+              `).join("") : `
+                <div class="empty">
+                  <b>Empty Folder</b>
+                  Drop a file above or click "Upload &amp; Save" to store deliverables inside ${esc(activeFolderObj.name)}.
+                </div>
+              `}
             </div>
           ` : ''}
         `;
@@ -6187,6 +6326,33 @@
           if (inp) inp.click();
         };
 
+        document.querySelectorAll("#hyna-folder-grid .hyna-folder-card[data-folder-name]").forEach(cardEl => {
+          cardEl.addEventListener("click", () => {
+            const fname = cardEl.getAttribute("data-folder-name") || "";
+            if (!fname) return;
+            const isSame = (window._hynaFilesActiveFolder || "").toLowerCase() === fname.toLowerCase();
+            window._hynaFilesActiveFolder = isSame ? "" : fname;
+            window._hynaSelectedUploadFolder = fname;
+            const matchedProj = projs.find(p => (p.name || "").toLowerCase() === fname.toLowerCase());
+            if (matchedProj) {
+              window._hynaSelectedUploadProject = matchedProj.name;
+            }
+            renderAdminModule("files", "Files");
+          });
+        });
+
+        const clearFolderBtn = document.getElementById("clear-folder-filter-btn");
+        if (clearFolderBtn) clearFolderBtn.onclick = () => {
+          window._hynaFilesActiveFolder = "";
+          renderAdminModule("files", "Files");
+        };
+
+        const listShowAllBtn = document.getElementById("list-show-all-btn");
+        if (listShowAllBtn) listShowAllBtn.onclick = () => {
+          window._hynaFilesActiveFolder = "";
+          renderAdminModule("files", "Files");
+        };
+
         const catSel = document.getElementById("file-cat-inp");
         if (catSel) catSel.onchange = () => {
           const customRow = document.getElementById("custom-folder-row");
@@ -6197,7 +6363,23 @@
           } else {
             if (customRow) customRow.style.display = "none";
             window._hynaSelectedUploadFolder = catSel.value;
+            const matchedProj = projs.find(p => (p.name || "").toLowerCase() === (catSel.value || "").toLowerCase());
+            if (matchedProj) {
+              window._hynaSelectedUploadProject = matchedProj.name;
+            }
             renderAdminModule("files", "Files");
+          }
+        };
+
+        const projSel = document.getElementById("file-proj-inp");
+        if (projSel) projSel.onchange = () => {
+          window._hynaSelectedUploadProject = projSel.value;
+          if (projSel.value && projSel.value !== "General Workspace") {
+            const matchedProj = projs.find(p => (p.name || "").toLowerCase() === projSel.value.toLowerCase());
+            if (matchedProj) {
+              window._hynaSelectedUploadFolder = matchedProj.name;
+              renderAdminModule("files", "Files");
+            }
           }
         };
 
@@ -6297,6 +6479,8 @@
           const customName = (document.getElementById("custom-folder-inp")?.value || "").trim();
           const folderVal = catRaw === "__new__" ? (customName || "Documents") : catRaw;
           const projVal = document.getElementById("file-proj-inp")?.value || "General Workspace";
+          const matchedProjObj = projs.find(p => (p.name || "").toLowerCase() === projVal.toLowerCase());
+          const projIdVal = matchedProjObj ? matchedProjObj.id : "";
           const nowDate = new Date().toLocaleDateString("en-GB");
           const stageTitle = fileList.length === 1 ? fileList[0].name : `${fileList[0].name} (+${fileList.length - 1})`;
 
@@ -6307,11 +6491,11 @@
             const sz = file.size >= 1048576 ? `${(file.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
             if (file.size <= 262144 && typeof FileReader !== "undefined") {
               const rd = new FileReader();
-              rd.onload = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectName: projVal, url: typeof rd.result === "string" ? rd.result : "", sizeLabel: sz, addedAt: nowDate });
-              rd.onerror = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
+              rd.onload = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectId: projIdVal, projectName: projVal, url: typeof rd.result === "string" ? rd.result : "", sizeLabel: sz, addedAt: nowDate });
+              rd.onerror = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectId: projIdVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
               rd.readAsDataURL(file);
             } else {
-              resolve({ id: uid("file"), name: file.name, category: folderVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
+              resolve({ id: uid("file"), name: file.name, category: folderVal, projectId: projIdVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
             }
           })));
 
@@ -6325,6 +6509,7 @@
                 localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
               }
               window._hynaSelectedUploadFolder = folderVal;
+              window._hynaSelectedUploadProject = projVal;
               renderAdminModule("files", "Files");
               toast(fileList.length === 1 ? `Uploaded ${fileList[0].name} to ${folderVal}` : `Uploaded ${fileList.length} files to ${folderVal}`);
             });
@@ -6370,6 +6555,8 @@
           const customName = (document.getElementById("custom-folder-inp")?.value || "").trim();
           const catVal = catRaw === "__new__" ? (customName || "Documents") : catRaw;
           const projVal = document.getElementById("file-proj-inp")?.value || "General Workspace";
+          const matchedProjObj = projs.find(p => (p.name || "").toLowerCase() === projVal.toLowerCase());
+          const projIdVal = matchedProjObj ? matchedProjObj.id : "";
           const urlVal = (document.getElementById("file-url-inp")?.value || "").trim();
           if (!nameVal) { toast("Please choose a file or enter a file name"); return; }
           const nowDate = new Date().toLocaleDateString("en-GB");
@@ -6379,6 +6566,7 @@
               id: uid("file"),
               name: nameVal,
               category: catVal,
+              projectId: projIdVal,
               projectName: projVal,
               url: urlVal || "",
               sizeLabel: urlVal ? "External Link" : "Uploaded File",
@@ -6390,6 +6578,7 @@
               localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
             }
             window._hynaSelectedUploadFolder = catVal;
+            window._hynaSelectedUploadProject = projVal;
             renderAdminModule("files", "Files");
             toast(`Uploaded to ${catVal}`);
           });
@@ -9621,7 +9810,10 @@ Chief Executive Officer | HynaStudio`;
         } else {
           HynaDB.createProject(payload, actor);
           activeProjectId = null;
-          toast(`Project "${name}" created`);
+          window._hynaSelectedUploadFolder = name;
+          window._hynaSelectedUploadProject = name;
+          window._hynaFilesActiveFolder = "";
+          toast(`Project "${name}" created & folder added to Files`);
         }
 
         closeModal();
