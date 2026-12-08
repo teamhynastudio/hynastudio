@@ -3494,6 +3494,191 @@
       20% { opacity: 1; }
       100% { opacity: 0; transform: translateY(-46px) scale(1); }
     }
+
+    /* Workspace Team Allocations: Allocate Capacity Panel */
+    .ws-alloc-panel {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 4px 16px rgba(30, 40, 90, 0.05);
+      margin-bottom: 20px;
+    }
+
+    .ws-alloc-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .ws-alloc-seg {
+      display: inline-flex;
+      background: #f5f7fc;
+      border: 1px solid #e2e7f2;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .ws-alloc-seg button {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .ws-alloc-seg button.active {
+      background: #6d28d9;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(109, 40, 217, 0.25);
+    }
+
+    .ws-alloc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 12px;
+      border: 1px solid #edf1f8;
+      border-radius: 14px;
+      background: #fafbfe;
+    }
+
+    @media (max-width: 820px) {
+      .ws-alloc-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ws-alloc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #ffffff;
+      border: 1px solid #e7ecf5;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .ws-alloc-item:hover {
+      border-color: #c4b5fd;
+      box-shadow: 0 4px 12px rgba(109, 40, 217, 0.06);
+    }
+
+    .ws-alloc-item.selected {
+      border-color: #7c3aed;
+      background: #faf7ff;
+    }
+
+    .ws-alloc-item.is-allocated {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+
+    .ws-alloc-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-top: 16px;
+      margin-top: 14px;
+      border-top: 1px solid #edf1f8;
+    }
+
+    /* Workspace Docs: Two-Column List + Document Preview */
+    .ws-docs-split {
+      display: grid;
+      grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .ws-docs-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ws-docs-sidebar {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(30, 40, 90, 0.05);
+    }
+
+    .ws-docs-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid #e9edf5;
+      background: #ffffff;
+      cursor: pointer;
+      margin-bottom: 9px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .ws-docs-item:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .ws-docs-item.active {
+      border-color: #a78bfa;
+      background: #f5f3ff;
+    }
+
+    .ws-docs-preview {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(30, 40, 90, 0.05);
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ws-docs-viewer-bar {
+      background: #2b2d31;
+      color: #f1f5f9;
+      border-radius: 12px 12px 0 0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      margin-top: 14px;
+    }
+
+    .ws-docs-viewer-body {
+      background: #35373c;
+      border-radius: 0 0 12px 12px;
+      padding: 14px;
+      flex: 1;
+      min-height: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
   </style>
 </head>
 
@@ -4374,6 +4559,98 @@
         });
         this.save(db);
         return project.docs;
+      },
+
+      allocateProjectAssociates(projectId, employeeIds, opts, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        const ids = Array.isArray(employeeIds) ? employeeIds : [];
+        const roleOverride = (opts && opts.roleOverride) || "Auto-Detect from Profile";
+        const weeklyCap = Math.max(1, Number(opts && opts.weeklyCapacity) || 40);
+        const now = new Date().toISOString();
+        let addedCount = 0;
+
+        ids.forEach(empId => {
+          const emp = db.employees.find(e => e.id === empId);
+          if (!emp) return;
+          if (!db.project_members.some(pm => pm.project_id === project.id && pm.employee_id === empId)) {
+            db.project_members.push({
+              id: uid("pm"),
+              project_id: project.id,
+              employee_id: empId,
+              role: roleOverride === "Auto-Detect from Profile" ? (emp.designation || emp.role || "Member") : roleOverride,
+              weekly_capacity: weeklyCap,
+              assigned_by: (actor && actor.email) || "admin",
+              assigned_at: now
+            });
+            addedCount++;
+          }
+          emp.capacity = `${weeklyCap} hrs/wk`;
+        });
+
+        const assignedMembers = db.project_members.filter(pm => pm.project_id === project.id);
+        project.allocated_count = assignedMembers.length;
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Admin",
+          action: `Allocated ${addedCount} associate${addedCount === 1 ? "" : "s"} (${weeklyCap}h/wk)`,
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+        return addedCount;
+      },
+
+      unallocateProjectAssociate(projectId, employeeId, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        const emp = db.employees.find(e => e.id === employeeId);
+        db.project_members = db.project_members.filter(pm => !(pm.project_id === project.id && pm.employee_id === employeeId));
+        project.allocated_count = db.project_members.filter(pm => pm.project_id === project.id).length;
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Admin",
+          action: `Removed ${emp ? emp.name : "associate"} from workspace allocation`,
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+      },
+
+      addProjectDocFile(projectId, docEntry, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        project.doc_files = Array.isArray(project.doc_files) ? project.doc_files : [];
+        const entry = {
+          id: uid("pdoc"),
+          name: (docEntry && docEntry.name) || "Document",
+          kind: (docEntry && docEntry.kind) || "pdf",
+          url: (docEntry && docEntry.url) || "",
+          addedBy: (actor && actor.name) || "Admin",
+          addedAt: new Date().toISOString().slice(0, 10),
+          sizeLabel: (docEntry && docEntry.sizeLabel) || ""
+        };
+        project.doc_files.unshift(entry);
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: entry.addedBy,
+          action: `Uploaded project doc: ${entry.name}`,
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+        return entry;
+      },
+
+      removeProjectDocFile(projectId, docId, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        project.doc_files = (Array.isArray(project.doc_files) ? project.doc_files : []).filter(d => d.id !== docId);
+        this.save(db);
       },
 
       save(db) {
@@ -8479,91 +8756,323 @@ Chief Executive Officer | HynaStudio`;
           </div>
         `;
       } else if (currentWorkspaceTab === "team") {
+        const allEmps = db.employees || [];
+        const isInternEmp = (e) => /intern/i.test(`${e.role || ""} ${e.roleBadge || ""} ${e.designation || ""}`);
+        const internEmps = allEmps.filter(isInternEmp);
+        const staffEmps = allEmps.filter(e => !isInternEmp(e));
+        const allocMode = window._hynaWsAllocMode || "bulk";
+        const roleFilter = window._hynaWsAllocFilter || "All";
+        const searchQ = (window._hynaWsAllocSearch || "").trim().toLowerCase();
+        if (!window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds = new Set();
+        const selSet = window._hynaWsSelectedEmpIds;
+        const memberRecordById = {};
+        (db.project_members || []).filter(pm => pm.project_id === p.id).forEach(pm => { memberRecordById[pm.employee_id] = pm; });
+
+        const filteredPool = allEmps.filter(e => {
+          const isInt = isInternEmp(e);
+          const filterOk = roleFilter === "All" || (roleFilter === "Interns" && isInt) || (roleFilter === "Staff" && !isInt);
+          const qOk = !searchQ ||
+            (e.name && e.name.toLowerCase().includes(searchQ)) ||
+            (e.designation && e.designation.toLowerCase().includes(searchQ)) ||
+            (e.department && e.department.toLowerCase().includes(searchQ)) ||
+            (e.email && e.email.toLowerCase().includes(searchQ));
+          return filterOk && qOk;
+        });
+
+        const selectedCount = selSet.size;
+        const peopleIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+
         tabContentHtml = `
-          <!-- Operating Team Resource Allocation % Chart -->
-          <div class="alloc-chart-wrapper">
-            <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:16px">
-              OPERATING TEAM RESOURCE ALLOCATION %
+          <div class="ws-alloc-panel">
+            <div class="ws-alloc-top">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.04em;color:#1e293b">
+                  <span style="color:#6d28d9">${peopleIcon}</span>
+                  <span>ALLOCATE TEAM CAPACITY &amp; ASSIGN ASSOCIATES (<span id="ws-alloc-sel-count">${selectedCount}</span> SELECTED)</span>
+                </div>
+                <div class="sub" style="margin-top:3px;font-size:12.5px">Onboard developers, engineers, design specialists, and interns directly onto this project workspace.</div>
+              </div>
+              <div class="ws-alloc-seg" id="ws-alloc-mode-seg">
+                <button type="button" class="${allocMode === 'bulk' ? 'active' : ''}" data-alloc-mode="bulk">Bulk Multi-Select</button>
+                <button type="button" class="${allocMode === 'single' ? 'active' : ''}" data-alloc-mode="single">Single Quick-Add</button>
+              </div>
             </div>
 
-            <div style="display:flex;gap:12px;align-items:flex-end">
-              <!-- Y-Axis Scale -->
-              <div style="display:flex;flex-direction:column;justify-content:space-between;height:200px;font-size:11px;font-weight:700;color:var(--mu);padding-bottom:28px">
-                <span>100%</span>
-                <span>75%</span>
-                <span>50%</span>
-                <span>25%</span>
-                <span>0%</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" id="ws-select-all-interns" class="pill" style="background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9;font-size:12px;font-weight:700">+ Select All Interns (${internEmps.length})</button>
+                <button type="button" id="ws-select-all-staff" class="pill" style="background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9;font-size:12px;font-weight:700">+ Select All Staff (${staffEmps.length})</button>
               </div>
-
-              <!-- Bar Container -->
-              <div style="flex:1">
-                <div class="alloc-bar-container">
-                  ${displayTeam.map(emp => `
-                    <div class="alloc-bar-col">
-                      <div class="alloc-bar-pillar" style="height:100%" title="${esc(emp.name)}: 100% allocation"></div>
-                      <span style="font-size:11px;font-weight:700;color:var(--tx);margin-top:6px">${esc(emp.name.split(" ")[0])}</span>
-                    </div>
-                  `).join("")}
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input id="ws-alloc-search" class="search" style="max-width:230px;margin:0;padding:8px 12px" value="${esc(window._hynaWsAllocSearch || '')}" placeholder="Search associates...">
+                <div class="ws-alloc-seg" id="ws-alloc-role-filter">
+                  <button type="button" class="${roleFilter === 'All' ? 'active' : ''}" data-role-filter="All">All</button>
+                  <button type="button" class="${roleFilter === 'Interns' ? 'active' : ''}" data-role-filter="Interns">Interns</button>
+                  <button type="button" class="${roleFilter === 'Staff' ? 'active' : ''}" data-role-filter="Staff">Staff</button>
                 </div>
               </div>
             </div>
 
-            <!-- Legend & Overload Note -->
-            <div style="margin-top:16px;text-align:center">
-              <div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--tx);margin-bottom:6px">
-                <span style="display:inline-block;width:10px;height:10px;background:#0ea5e9;border-radius:2px"></span>
-                <span style="font-size:11px;color:var(--mu);font-weight:700">Allocation</span>
+            <div class="ws-alloc-grid" id="ws-alloc-grid">
+              ${filteredPool.length ? filteredPool.map(emp => {
+                const isInt = isInternEmp(emp);
+                const isAllocated = Boolean(memberRecordById[emp.id]);
+                const isSelected = selSet.has(emp.id);
+                const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+                const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+                return `
+                  <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
+                    data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
+                    <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                      ${isAllocated ? `
+                        <span style="width:20px;height:20px;border-radius:50%;background:#dcfce7;color:#10b981;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0">✓</span>
+                      ` : `
+                        <input type="checkbox" class="ws-alloc-cb" data-emp-cb="${esc(emp.id)}" ${isSelected ? 'checked' : ''} style="width:16px;height:16px;accent-color:#6d28d9;cursor:pointer;flex-shrink:0">
+                      `}
+                      <div style="min-width:0">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                          <span style="font-weight:700;font-size:13.5px;color:${isAllocated ? '#64748b' : '#0f172a'}">${esc(emp.name)}</span>
+                          <span style="padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:${isInt ? '#f3e8ff' : '#eef2ff'};color:${isInt ? '#7c3aed' : '#2f5bff'}">${isInt ? 'Intern' : 'Staff'}</span>
+                        </div>
+                        <div class="sub" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(subInfo)}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+                      ${isAllocated ? `
+                        <span style="font-size:12px;font-weight:700;color:#10b981">Allocated ✓</span>
+                        <button type="button" class="pill er" style="padding:3px 8px;font-size:11px" data-unalloc-id="${esc(emp.id)}">Remove</button>
+                      ` : `
+                        <span style="font-size:12px;font-weight:600;color:#64748b">${esc(capText)}</span>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+            </div>
+
+            <div class="ws-alloc-foot">
+              <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#64748b;margin-bottom:4px">ROLE OVERRIDE</div>
+                  <select id="ws-alloc-role-override" class="search" style="margin:0;padding:8px 12px;min-width:210px;background:#fff">
+                    <option value="Auto-Detect from Profile">Auto-Detect from Profile</option>
+                    <option value="Developer">Developer</option>
+                    <option value="Engineer">Engineer</option>
+                    <option value="Design Specialist">Design Specialist</option>
+                    <option value="QA Analyst">QA Analyst</option>
+                    <option value="Intern">Intern</option>
+                    <option value="Project Lead">Project Lead</option>
+                  </select>
+                </div>
+                <div>
+                  <div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#64748b;margin-bottom:4px">WEEKLY CAPACITY</div>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <input id="ws-alloc-weekly-hrs" type="number" min="1" max="80" value="${Number(window._hynaWsAllocHours) || 40}" class="search" style="width:74px;margin:0;padding:8px 10px;text-align:center;background:#fff">
+                    <span class="sub" style="font-weight:600">hrs</span>
+                  </div>
+                </div>
               </div>
-              <div class="sub" style="font-size:11px">
-                Allocations above 100% represent overloaded team members across multiple simultaneous enterprise project pipelines.
-              </div>
+              <button type="button" id="ws-allocate-submit-btn" class="pill p" style="background:${selectedCount ? '#7c3aed' : '#a78bfa'};border:none;color:#fff;padding:11px 22px;font-size:13.5px;font-weight:700;border-radius:12px">
+                Allocate ${selectedCount} Selected Associate${selectedCount === 1 ? '' : 's'}
+              </button>
             </div>
           </div>
 
-          <!-- Capacity Cards Grid -->
           <div class="alloc-card-grid">
-            ${displayTeam.map(emp => `
-              <div class="card" style="padding:16px;border-radius:14px;background:#fff;border:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <div style="width:34px;height:34px;border-radius:50%;background:${emp.avatarBg || 'rgba(124, 58, 237, 0.12)'};color:${emp.avatarColor || '#7c3aed'};font-weight:800;font-size:12px;display:grid;place-items:center">
-                      ${esc(emp.initials || (emp.name ? emp.name[0] : 'U'))}
+            ${allocatedEmps.length ? allocatedEmps.map(emp => {
+              const memRec = memberRecordById[emp.id];
+              const dispRole = (memRec && memRec.role) || emp.designation || 'Member';
+              const dispCap = memRec && memRec.weekly_capacity ? `${memRec.weekly_capacity} hrs/wk` : (emp.capacity || "40 hrs/wk");
+              return `
+                <div class="card" style="padding:16px;border-radius:14px;background:#fff;border:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div style="width:34px;height:34px;border-radius:50%;background:${emp.avatarBg || 'rgba(124, 58, 237, 0.12)'};color:${emp.avatarColor || '#7c3aed'};font-weight:800;font-size:12px;display:grid;place-items:center">
+                        ${esc(emp.initials || (emp.name ? emp.name[0] : 'U'))}
+                      </div>
+                      <div>
+                        <div style="font-weight:800;font-size:13px;color:var(--tx)">${esc(emp.name)}</div>
+                        <div class="sub" style="font-size:11px">${esc(dispRole)}</div>
+                      </div>
                     </div>
+                    <span style="font-size:10.5px;font-weight:800;background:#dcfce7;color:#059669;padding:3px 8px;border-radius:999px">Allocated</span>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);font-size:11px">
                     <div>
-                      <div style="font-weight:800;font-size:13px;color:var(--tx)">${esc(emp.name)}</div>
-                      <div class="sub" style="font-size:11px">${esc(emp.designation || (emp.roleBadge === 'Lead' ? 'Lead' : 'Intern'))}</div>
+                      <span class="sub" style="font-size:10px;font-weight:700">CAPACITY</span>
+                      <div style="font-weight:700;color:var(--tx);margin-top:2px">${esc(dispCap)}</div>
+                    </div>
+                    <div style="text-align:right">
+                      <span class="sub" style="font-size:10px;font-weight:700">AVAILABILITY</span>
+                      <div style="font-weight:700;color:var(--ok);margin-top:2px">${esc(emp.availability || "100%")}</div>
                     </div>
                   </div>
-                  ${emp.roleBadge === 'INTERN' || emp.roleBadge === 'Intern' ? `
-                    <span style="font-size:10px;font-weight:800;background:#7c3aed;color:#ffffff;padding:2px 8px;border-radius:6px;letter-spacing:0.04em">INTERN</span>
-                  ` : (emp.roleBadge && emp.roleBadge !== 'Member' && emp.roleBadge !== 'Lead' ? `
-                    <span class="tag ${emp.roleBadge === 'Lead' ? 'ok' : ''}">${esc(emp.roleBadge)}</span>
-                  ` : '')}
                 </div>
-
-                <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);font-size:11px">
-                  <div>
-                    <span class="sub" style="font-size:10px;font-weight:700">CAPACITY</span>
-                    <div style="font-weight:700;color:var(--tx);margin-top:2px">${esc(emp.capacity || "40 hrs/wk")}</div>
-                  </div>
-                  <div style="text-align:right">
-                    <span class="sub" style="font-size:10px;font-weight:700">AVAILABILITY</span>
-                    <div style="font-weight:700;color:var(--ok);margin-top:2px">${esc(emp.availability || "100%")}</div>
-                  </div>
-                </div>
-              </div>
-            `).join("")}
+              `;
+            }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>No members allocated yet</b>Select associates above and click Allocate Selected Associates to assign them to this workspace.</div>`}
           </div>
         `;
       } else if (currentWorkspaceTab === "docs") {
+        const docFiles = Array.isArray(p.doc_files) ? p.doc_files : [];
+        const hasLegacyNote = typeof p.docs === "string" && p.docs.trim().length > 0;
+        const allDocs = [
+          ...docFiles,
+          ...(hasLegacyNote ? [{
+            id: "__legacy_notes__",
+            name: `${p.name || "Project"} Architecture Notes.md`,
+            kind: "note",
+            url: "",
+            addedBy: p.lead_name || "Lead",
+            addedAt: p.start || new Date().toISOString().slice(0, 10),
+            content: p.docs
+          }] : [])
+        ];
+        const pdfCount = allDocs.filter(d => d.kind === "pdf").length;
+        const linkCount = allDocs.filter(d => d.kind === "link").length;
+        const docFilter = window._hynaWsDocFilter || "All";
+        const docSearch = (window._hynaWsDocSearch || "").trim().toLowerCase();
+
+        const filteredDocs = allDocs.filter(d => {
+          const fOk = docFilter === "All" || (docFilter === "PDFs" && d.kind === "pdf") || (docFilter === "Links" && d.kind === "link");
+          const sOk = !docSearch || (d.name || "").toLowerCase().includes(docSearch) || (d.addedBy || "").toLowerCase().includes(docSearch);
+          return fOk && sOk;
+        });
+
+        let selDoc = filteredDocs.find(d => d.id === window._hynaWsSelectedDocId) || filteredDocs[0] || allDocs[0] || null;
+        if (selDoc) window._hynaWsSelectedDocId = selDoc.id;
+
+        const pdfIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`;
+        const linkIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+        const dlIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+        const trashIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+        const fullIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`;
+        const zoomVal = Number(window._hynaWsDocZoom) || 100;
+
         tabContentHtml = `
-          <div class="card" style="padding:22px;border-radius:16px">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-              <span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu)">PROJECT ARCHITECTURE &amp; DOCUMENTATION</span>
-              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:6px 16px;font-weight:700" onclick="saveWorkspaceDocs('${p.id}')">Save Docs</button>
+          <div class="ws-docs-split">
+            <div class="ws-docs-sidebar">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+                <span style="color:#6d28d9">${icTabDocs}</span>
+                <strong style="font-size:15px;color:#0f1230">Project Docs</strong>
+                <span style="background:#f1f5f9;color:#475569;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700">${allDocs.length}</span>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+                <label for="ws-doc-pdf-picker" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#dc2626;color:#ffffff;border-radius:10px;padding:9px 10px;font-size:12.5px;font-weight:700;cursor:pointer">
+                  ${pdfIcon} Upload PDF
+                </label>
+                <input id="ws-doc-pdf-picker" type="file" accept=".pdf,.doc,.docx,.txt,.md,image/*" style="display:none">
+                <button type="button" id="ws-doc-add-link-btn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#ffffff;color:#2f5bff;border:1px solid #d5e0fa;border-radius:10px;padding:9px 10px;font-size:12.5px;font-weight:700;cursor:pointer">
+                  ${linkIcon} Add Link
+                </button>
+              </div>
+
+              <div id="ws-doc-link-form" style="display:${window._hynaWsShowAddLink ? 'block' : 'none'};background:#f8faff;border:1px solid #dbe4f8;border-radius:12px;padding:10px;margin-bottom:12px">
+                <input id="ws-doc-link-title" class="search" style="max-width:100%;margin:0 0 8px;background:#fff;padding:7px 10px" placeholder="Document / Link title...">
+                <input id="ws-doc-link-url" class="search" style="max-width:100%;margin:0 0 8px;background:#fff;padding:7px 10px" placeholder="https://drive.google.com/...">
+                <div style="display:flex;justify-content:flex-end;gap:6px">
+                  <button type="button" id="ws-doc-link-cancel" class="pill" style="font-size:11px;padding:5px 10px">Cancel</button>
+                  <button type="button" id="ws-doc-link-save" class="pill p" style="font-size:11px;padding:5px 12px">Save Link</button>
+                </div>
+              </div>
+
+              <input id="ws-doc-search" class="search" style="max-width:100%;margin:0 0 10px;padding:8px 12px" value="${esc(window._hynaWsDocSearch || '')}" placeholder="Search project documents...">
+
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="ws-doc-filters">
+                <button type="button" class="pill ${docFilter === 'All' ? 'p' : ''}" data-doc-filter="All" style="font-size:11.5px;padding:5px 10px;${docFilter === 'All' ? 'background:#f5f3ff;border-color:#d8b4fe;color:#6d28d9' : ''}">All (${allDocs.length})</button>
+                <button type="button" class="pill ${docFilter === 'PDFs' ? 'p' : ''}" data-doc-filter="PDFs" style="font-size:11.5px;padding:5px 10px">PDFs (${pdfCount})</button>
+                <button type="button" class="pill ${docFilter === 'Links' ? 'p' : ''}" data-doc-filter="Links" style="font-size:11.5px;padding:5px 10px">Links (${linkCount})</button>
+              </div>
+
+              <div id="ws-docs-list">
+                ${filteredDocs.length ? filteredDocs.map(doc => {
+                  const isSel = selDoc && selDoc.id === doc.id;
+                  const isPdf = doc.kind === "pdf";
+                  const badgeBg = isPdf ? "#fee2e2" : (doc.kind === "link" ? "#eef4ff" : "#f3e8ff");
+                  const badgeFg = isPdf ? "#dc2626" : (doc.kind === "link" ? "#2f5bff" : "#7c3aed");
+                  const typeTag = isPdf ? "PDF" : (doc.kind === "link" ? "LINK" : "NOTE");
+                  return `
+                    <div class="ws-docs-item ${isSel ? 'active' : ''}" data-doc-select="${esc(doc.id)}">
+                      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+                        <div style="width:32px;height:32px;border-radius:8px;background:${badgeBg};color:${badgeFg};display:grid;place-items:center;flex-shrink:0">
+                          ${doc.kind === 'link' ? linkIcon : pdfIcon}
+                        </div>
+                        <div style="min-width:0">
+                          <div style="font-size:12.5px;font-weight:700;color:${isSel ? '#6d28d9' : '#0f1230'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(doc.name)}</div>
+                          <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
+                            <span style="padding:1px 6px;border-radius:5px;font-size:9.5px;font-weight:800;background:${badgeBg};color:${badgeFg}">${typeTag}</span>
+                            <span class="sub" style="font-size:11px">${esc(doc.addedAt || '—')}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0" onclick="event.stopPropagation()">
+                        ${doc.url ? `<button type="button" data-doc-dl="${esc(doc.id)}" title="Download / Open" style="background:none;border:none;color:#64748b;cursor:pointer;padding:4px">${dlIcon}</button>` : ''}
+                        ${doc.id !== '__legacy_notes__' ? `<button type="button" data-doc-del="${esc(doc.id)}" title="Delete Document" style="background:none;border:none;color:#64748b;cursor:pointer;padding:4px">${trashIcon}</button>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join("") : `<div class="empty" style="padding:20px 10px"><b>No documents yet</b>Use Upload PDF or Add Link above to attach project docs.</div>`}
+              </div>
             </div>
-            <textarea id="ws-docs-textarea" rows="12" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;font-family:ui-monospace, monospace;font-size:13px;line-height:1.6;color:var(--tx)">${esc(p.docs || '')}</textarea>
+
+            <div class="ws-docs-preview">
+              ${selDoc ? `
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+                      <span style="padding:3px 9px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;background:${selDoc.kind === 'pdf' ? '#fee2e2' : '#eef4ff'};color:${selDoc.kind === 'pdf' ? '#dc2626' : '#2f5bff'}">
+                        ${selDoc.kind === 'pdf' ? 'PDF DOCUMENT' : (selDoc.kind === 'link' ? 'EXTERNAL LINK' : 'WORKSPACE DOC')}
+                      </span>
+                      <span class="sub" style="font-size:12px">Added by <b>${esc(selDoc.addedBy || 'Admin')}</b> on ${esc(selDoc.addedAt || '—')}</span>
+                    </div>
+                    <div style="font-size:18px;font-weight:800;color:#0f1230">${esc(selDoc.name)}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    ${selDoc.url ? `<button type="button" id="ws-doc-main-dl" style="display:inline-flex;align-items:center;gap:6px;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">${dlIcon} ${selDoc.kind === 'pdf' ? 'Download PDF' : 'Open File'}</button>` : ''}
+                    ${selDoc.url ? `<button type="button" id="ws-doc-fullscreen" class="pill" style="border-radius:10px;font-size:12.5px;font-weight:700;padding:8px 12px">${fullIcon} Fullscreen</button>` : ''}
+                    ${selDoc.id !== '__legacy_notes__' ? `<button type="button" id="ws-doc-main-del" class="pill er" style="border-radius:10px;font-size:12.5px;font-weight:700;padding:8px 12px">${trashIcon} Delete</button>` : ''}
+                  </div>
+                </div>
+
+                <div class="ws-docs-viewer-bar">
+                  <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px">${esc(selDoc.name)}</div>
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <span style="background:#1e1f22;padding:3px 9px;border-radius:6px;font-size:11.5px;font-weight:700">1 / 1</span>
+                    <button type="button" id="ws-doc-zoom-out" style="background:none;border:none;color:#cbd5e1;font-weight:800;cursor:pointer;font-size:15px">−</button>
+                    <span style="background:#1e1f22;padding:3px 9px;border-radius:6px;font-size:11.5px;font-weight:700">${zoomVal}%</span>
+                    <button type="button" id="ws-doc-zoom-in" style="background:none;border:none;color:#cbd5e1;font-weight:800;cursor:pointer;font-size:15px">+</button>
+                  </div>
+                </div>
+
+                <div class="ws-docs-viewer-body">
+                  ${selDoc.id === '__legacy_notes__' ? `
+                    <div style="width:100%;background:#ffffff;border-radius:10px;padding:18px;box-sizing:border-box">
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                        <strong style="font-size:13px;color:#0f1230">Project Architecture &amp; Documentation</strong>
+                        <button type="button" class="pill p" style="background:#7c3aed;border:none;color:#fff;padding:6px 14px" onclick="saveWorkspaceDocs('${p.id}')">Save Notes</button>
+                      </div>
+                      <textarea id="ws-docs-textarea" rows="13" style="width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:10px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.6;color:#0f1230">${esc(selDoc.content || '')}</textarea>
+                    </div>
+                  ` : (selDoc.url && (/^data:application\/pdf|\.pdf($|\?)/i.test(selDoc.url) || selDoc.kind === "pdf") && !/^https?:\/\//i.test(selDoc.url) ? `
+                    <iframe src="${esc(selDoc.url)}" title="${esc(selDoc.name)}" style="width:${zoomVal}%;height:480px;border:none;border-radius:8px;background:#ffffff"></iframe>
+                  ` : (selDoc.url && /^data:image\/|\.(png|jpg|jpeg|webp|gif|svg)($|\?)/i.test(selDoc.url) ? `
+                    <img src="${esc(selDoc.url)}" alt="${esc(selDoc.name)}" style="max-width:${zoomVal}%;max-height:460px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff">
+                  ` : `
+                    <div style="background:#ffffff;border-radius:12px;padding:28px;max-width:540px;width:100%;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.22)">
+                      <div style="width:54px;height:54px;border-radius:14px;background:${selDoc.kind === 'pdf' ? '#fee2e2' : '#eef4ff'};color:${selDoc.kind === 'pdf' ? '#dc2626' : '#2f5bff'};display:grid;place-items:center;margin:0 auto 14px">${selDoc.kind === 'link' ? linkIcon : pdfIcon}</div>
+                      <div style="font-size:17px;font-weight:800;color:#0f1230;margin-bottom:6px">${esc(selDoc.name)}</div>
+                      <div class="sub" style="margin-bottom:16px">${esc(selDoc.sizeLabel || (selDoc.url ? 'Ready to preview or open' : 'Attached workspace document'))}</div>
+                      ${selDoc.url ? `<button type="button" class="pill p" onclick="window.open('${esc(selDoc.url)}','_blank','noopener,noreferrer')" style="padding:9px 20px">Open Document in New Tab ↗</button>` : `<span class="sub">No file URL payload attached (saved record only)</span>`}
+                    </div>
+                  `))}
+                </div>
+              ` : `
+                <div class="empty" style="margin:auto">
+                  <b>No document selected</b>
+                  Upload a PDF or add a document link on the left panel to preview it here.
+                </div>
+              `}
+            </div>
           </div>
         `;
       }
@@ -8614,6 +9123,253 @@ Chief Executive Officer | HynaStudio`;
           ${tabContentHtml}
         </div>
       `;
+
+      if (currentWorkspaceTab === "team") {
+        const updateAllocSelectionUI = () => {
+          const sel = window._hynaWsSelectedEmpIds || new Set();
+          const cntEl = document.getElementById("ws-alloc-sel-count");
+          if (cntEl) cntEl.textContent = String(sel.size);
+          const subBtn = document.getElementById("ws-allocate-submit-btn");
+          if (subBtn) {
+            subBtn.textContent = `Allocate ${sel.size} Selected Associate${sel.size === 1 ? '' : 's'}`;
+            subBtn.style.background = sel.size ? "#7c3aed" : "#a78bfa";
+          }
+          shell.querySelectorAll("#ws-alloc-grid [data-emp-id]").forEach(row => {
+            const eid = row.getAttribute("data-emp-id");
+            if (row.getAttribute("data-allocated") === "1") return;
+            const checked = sel.has(eid);
+            row.classList.toggle("selected", checked);
+            const cb = row.querySelector(".ws-alloc-cb");
+            if (cb) cb.checked = checked;
+          });
+        };
+
+        shell.querySelectorAll("#ws-alloc-mode-seg [data-alloc-mode]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaWsAllocMode = btn.getAttribute("data-alloc-mode") || "bulk";
+            renderWorkspaceInto(shell, HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), p.id), opts);
+          };
+        });
+
+        shell.querySelectorAll("#ws-alloc-role-filter [data-role-filter]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaWsAllocFilter = btn.getAttribute("data-role-filter") || "All";
+            renderWorkspaceInto(shell, HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), p.id), opts);
+          };
+        });
+
+        const sInput = document.getElementById("ws-alloc-search");
+        if (sInput) sInput.oninput = (ev) => {
+          window._hynaWsAllocSearch = ev.target.value || "";
+          renderWorkspaceInto(shell, HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), p.id), opts);
+          const restored = document.getElementById("ws-alloc-search");
+          if (restored) { restored.focus(); const len = restored.value.length; restored.setSelectionRange(len, len); }
+        };
+
+        const selInternsBtn = document.getElementById("ws-select-all-interns");
+        if (selInternsBtn) selInternsBtn.onclick = () => {
+          const freshDb = HynaDB.load();
+          const memSet = new Set((freshDb.project_members || []).filter(pm => pm.project_id === p.id).map(pm => pm.employee_id));
+          if (!window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds = new Set();
+          (freshDb.employees || []).forEach(e => {
+            if (/intern/i.test(`${e.role || ""} ${e.roleBadge || ""} ${e.designation || ""}`) && !memSet.has(e.id)) {
+              window._hynaWsSelectedEmpIds.add(e.id);
+            }
+          });
+          updateAllocSelectionUI();
+        };
+
+        const selStaffBtn = document.getElementById("ws-select-all-staff");
+        if (selStaffBtn) selStaffBtn.onclick = () => {
+          const freshDb = HynaDB.load();
+          const memSet = new Set((freshDb.project_members || []).filter(pm => pm.project_id === p.id).map(pm => pm.employee_id));
+          if (!window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds = new Set();
+          (freshDb.employees || []).forEach(e => {
+            if (!/intern/i.test(`${e.role || ""} ${e.roleBadge || ""} ${e.designation || ""}`) && !memSet.has(e.id)) {
+              window._hynaWsSelectedEmpIds.add(e.id);
+            }
+          });
+          updateAllocSelectionUI();
+        };
+
+        shell.querySelectorAll("#ws-alloc-grid [data-emp-id]").forEach(row => {
+          row.onclick = (ev) => {
+            if (ev.target && ev.target.closest && ev.target.closest("[data-unalloc-id]")) return;
+            if (row.getAttribute("data-allocated") === "1") return;
+            const eid = row.getAttribute("data-emp-id");
+            if (!eid) return;
+            if ((window._hynaWsAllocMode || "bulk") === "single") {
+              const roleOverride = document.getElementById("ws-alloc-role-override")?.value || "Auto-Detect from Profile";
+              const weeklyCapacity = Number(document.getElementById("ws-alloc-weekly-hrs")?.value) || 40;
+              HynaDB.allocateProjectAssociates(p.id, [eid], { roleOverride, weeklyCapacity }, actor);
+              if (window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds.delete(eid);
+              toast("Associate allocated to workspace");
+              refreshActiveWorkspace(p.id);
+              return;
+            }
+            if (!window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds = new Set();
+            if (window._hynaWsSelectedEmpIds.has(eid)) window._hynaWsSelectedEmpIds.delete(eid);
+            else window._hynaWsSelectedEmpIds.add(eid);
+            updateAllocSelectionUI();
+          };
+        });
+
+        shell.querySelectorAll("#ws-alloc-grid [data-unalloc-id]").forEach(btn => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            const eid = btn.getAttribute("data-unalloc-id");
+            if (!eid) return;
+            HynaDB.unallocateProjectAssociate(p.id, eid, actor);
+            toast("Associate removed from allocation");
+            refreshActiveWorkspace(p.id);
+          };
+        });
+
+        const allocSubmitBtn = document.getElementById("ws-allocate-submit-btn");
+        if (allocSubmitBtn) allocSubmitBtn.onclick = () => {
+          const ids = Array.from(window._hynaWsSelectedEmpIds || []);
+          if (!ids.length) { toast("Select at least one associate to allocate"); return; }
+          const roleOverride = document.getElementById("ws-alloc-role-override")?.value || "Auto-Detect from Profile";
+          const weeklyCapacity = Number(document.getElementById("ws-alloc-weekly-hrs")?.value) || 40;
+          const count = HynaDB.allocateProjectAssociates(p.id, ids, { roleOverride, weeklyCapacity }, actor);
+          window._hynaWsSelectedEmpIds = new Set();
+          toast(`Allocated ${count} associate${count === 1 ? '' : 's'} cleanly`);
+          refreshActiveWorkspace(p.id);
+        };
+      } else if (currentWorkspaceTab === "docs") {
+        const pdfInp = document.getElementById("ws-doc-pdf-picker");
+        if (pdfInp) pdfInp.onchange = (ev) => {
+          const f = ev.target.files && ev.target.files[0];
+          ev.target.value = "";
+          if (!f) return;
+          const sz = f.size >= 1048576 ? `${(f.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`;
+          const isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+          if (f.size <= 524288 && typeof FileReader !== "undefined") {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const added = HynaDB.addProjectDocFile(p.id, { name: f.name, kind: isPdf ? "pdf" : "pdf", url: typeof reader.result === "string" ? reader.result : "", sizeLabel: sz }, actor);
+              window._hynaWsSelectedDocId = added.id;
+              toast("Document added to Project Docs");
+              refreshActiveWorkspace(p.id);
+            };
+            reader.readAsDataURL(f);
+          } else {
+            const added = HynaDB.addProjectDocFile(p.id, { name: f.name, kind: "pdf", url: "", sizeLabel: sz }, actor);
+            window._hynaWsSelectedDocId = added.id;
+            toast("Document metadata added to Project Docs");
+            refreshActiveWorkspace(p.id);
+          }
+        };
+
+        const addLinkBtn = document.getElementById("ws-doc-add-link-btn");
+        if (addLinkBtn) addLinkBtn.onclick = () => {
+          window._hynaWsShowAddLink = !window._hynaWsShowAddLink;
+          refreshActiveWorkspace(p.id);
+        };
+        const cancelLinkBtn = document.getElementById("ws-doc-link-cancel");
+        if (cancelLinkBtn) cancelLinkBtn.onclick = () => {
+          window._hynaWsShowAddLink = false;
+          refreshActiveWorkspace(p.id);
+        };
+        const saveLinkBtn = document.getElementById("ws-doc-link-save");
+        if (saveLinkBtn) saveLinkBtn.onclick = () => {
+          const title = (document.getElementById("ws-doc-link-title")?.value || "").trim();
+          const url = (document.getElementById("ws-doc-link-url")?.value || "").trim();
+          if (!title || !url) { toast("Document title and URL are required"); return; }
+          const added = HynaDB.addProjectDocFile(p.id, { name: title, kind: "link", url, sizeLabel: "External Resource Link" }, actor);
+          window._hynaWsShowAddLink = false;
+          window._hynaWsSelectedDocId = added.id;
+          toast("Link added to Project Docs");
+          refreshActiveWorkspace(p.id);
+        };
+
+        const dSearch = document.getElementById("ws-doc-search");
+        if (dSearch) dSearch.oninput = (ev) => {
+          window._hynaWsDocSearch = ev.target.value || "";
+          refreshActiveWorkspace(p.id);
+          const restored = document.getElementById("ws-doc-search");
+          if (restored) { restored.focus(); const len = restored.value.length; restored.setSelectionRange(len, len); }
+        };
+
+        shell.querySelectorAll("#ws-doc-filters [data-doc-filter]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaWsDocFilter = btn.getAttribute("data-doc-filter") || "All";
+            refreshActiveWorkspace(p.id);
+          };
+        });
+
+        shell.querySelectorAll("#ws-docs-list [data-doc-select]").forEach(item => {
+          item.onclick = () => {
+            window._hynaWsSelectedDocId = item.getAttribute("data-doc-select");
+            refreshActiveWorkspace(p.id);
+          };
+        });
+
+        shell.querySelectorAll("#ws-docs-list [data-doc-del]").forEach(btn => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            const did = btn.getAttribute("data-doc-del");
+            HynaDB.removeProjectDocFile(p.id, did, actor);
+            if (window._hynaWsSelectedDocId === did) window._hynaWsSelectedDocId = null;
+            toast("Document removed");
+            refreshActiveWorkspace(p.id);
+          };
+        });
+
+        const getSelectedDoc = () => {
+          const freshProj = HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), p.id);
+          return (freshProj && Array.isArray(freshProj.doc_files) ? freshProj.doc_files : []).find(d => d.id === window._hynaWsSelectedDocId) || null;
+        };
+
+        shell.querySelectorAll("#ws-docs-list [data-doc-dl]").forEach(btn => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            const did = btn.getAttribute("data-doc-dl");
+            const freshProj = HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), p.id);
+            const item = (freshProj && Array.isArray(freshProj.doc_files) ? freshProj.doc_files : []).find(d => d.id === did);
+            if (item && item.url) window.open(item.url, "_blank", "noopener,noreferrer");
+          };
+        });
+
+        const mainDl = document.getElementById("ws-doc-main-dl");
+        if (mainDl) mainDl.onclick = () => {
+          const item = getSelectedDoc();
+          if (!item || !item.url) { toast("No file link available"); return; }
+          const a = document.createElement("a");
+          a.href = item.url;
+          a.download = item.name || "document";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.click();
+        };
+
+        const mainFull = document.getElementById("ws-doc-fullscreen");
+        if (mainFull) mainFull.onclick = () => {
+          const item = getSelectedDoc();
+          if (item && item.url) window.open(item.url, "_blank", "noopener,noreferrer");
+        };
+
+        const mainDel = document.getElementById("ws-doc-main-del");
+        if (mainDel) mainDel.onclick = () => {
+          const item = getSelectedDoc();
+          if (!item) return;
+          HynaDB.removeProjectDocFile(p.id, item.id, actor);
+          window._hynaWsSelectedDocId = null;
+          toast("Document deleted");
+          refreshActiveWorkspace(p.id);
+        };
+
+        const zOut = document.getElementById("ws-doc-zoom-out");
+        if (zOut) zOut.onclick = () => {
+          window._hynaWsDocZoom = Math.max(50, (Number(window._hynaWsDocZoom) || 100) - 15);
+          refreshActiveWorkspace(p.id);
+        };
+        const zIn = document.getElementById("ws-doc-zoom-in");
+        if (zIn) zIn.onclick = () => {
+          window._hynaWsDocZoom = Math.min(150, (Number(window._hynaWsDocZoom) || 100) + 15);
+          refreshActiveWorkspace(p.id);
+        };
+      }
     }
 
 
