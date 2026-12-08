@@ -302,11 +302,191 @@
     /* Top bar: Fixed height */
     .top-bar {
       flex-shrink: 0;
-      height: 50px;
+      min-height: 62px;
+      background: #f6f7f9;
+      border: 1px solid #eef0f4;
+      border-radius: 18px;
+      padding: 10px 16px;
       display: flex;
       gap: 14px;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 18px;
+    }
+
+    .tb-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tb-search-wrap {
+      flex: 1;
+      max-width: 370px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, 0.75);
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px 0 15px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .tb-search-wrap:focus-within {
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.12);
+    }
+
+    .tb-search-ico {
+      color: #1f2937;
+      flex-shrink: 0;
+      opacity: .85;
+    }
+
+    .tb-search-wrap .search {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      color: var(--tx);
+      padding: 0;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: 0;
+    }
+
+    .tb-search-wrap .search:focus {
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .tb-search-wrap .search::placeholder {
+      color: #9ca3af;
+      font-weight: 400;
+    }
+
+    .tb-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #efefef;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .02em;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tb-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(226, 232, 240, 0.75);
+      background: #ffffff;
+      color: #1f2937;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .tb-icon-btn:hover {
+      transform: translateY(-1px);
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+      color: var(--ac);
+    }
+
+    .tb-icon-btn:active {
+      transform: translateY(0);
+    }
+
+    .tb-notif-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--ac);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #f6f7f9;
+    }
+
+    .tb-notif-badge.hide {
+      display: none;
+    }
+
+    .tb-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 4px;
+      cursor: pointer;
+      border-radius: 999px;
+      transition: opacity .15s ease;
+    }
+
+    .tb-profile:hover {
+      opacity: .88;
+    }
+
+    .tb-user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .tb-user-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .tb-user-email {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #6b7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
     }
 
     .search {
@@ -1173,23 +1353,24 @@
 
       .top-bar {
         height: auto;
-        display: grid;
-        grid-template-columns: auto auto 1fr auto;
-        grid-template-areas:
-          "menu badge spacer av"
-          "search search search search";
-        gap: 8px 10px;
-        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
         margin-bottom: 6px;
+        border-radius: 16px;
+      }
+
+      .tb-left {
+        display: contents;
       }
 
       .mobile-menu-btn {
         display: inline-flex !important;
-        grid-area: menu;
-        width: 36px;
-        height: 36px;
+        order: 1;
+        width: 38px;
+        height: 38px;
         border-radius: 50%;
-        box-shadow: var(--os);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         border: 1px solid rgba(226, 232, 240, 0.9);
         background: #ffffff;
         color: var(--tx);
@@ -1197,31 +1378,40 @@
         cursor: pointer;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
       }
 
-      .top-bar .badge {
-        grid-area: badge;
-        font-size: 9px;
-        padding: 5px 8px;
+      .tb-right {
+        order: 2;
+        margin-left: auto;
+        gap: 8px;
       }
 
-      .top-bar #notif-btn {
-        display: none;
+      .tb-icon-btn {
+        width: 36px;
+        height: 36px;
       }
 
       .top-bar .av {
-        grid-area: av;
-        width: 34px;
-        height: 34px;
+        width: 36px;
+        height: 36px;
         padding: 0;
       }
 
-      .top-bar .search {
-        grid-area: search;
+      .tb-search-wrap {
+        order: 3;
+        flex: 1 0 100%;
         max-width: 100%;
         width: 100%;
-        padding: 9px 14px;
-        font-size: 13px;
+        height: 40px;
+      }
+
+      .tb-kbd {
+        display: none;
+      }
+
+      .tb-user-meta {
+        display: none;
       }
 
       .content-area {
@@ -2158,13 +2348,38 @@
     <main class="main">
       <!-- Top Fixed Bar -->
       <header class="top-bar">
-        <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
-        <span class="badge">‹ EMPLOYEE</span>
-        <input class="search" id="global-search" placeholder="Search resources, records, directives…">
-        <button class="pill" id="notif-btn" title="Notifications"
-          style="background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04);padding:8px 14px">🔔
-          <span id="notif-count" style="font-size:11px;font-weight:700;color:var(--tx)">0</span></button>
-        <div class="av" title="HynaStudio Employee"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee">
+        <div class="tb-left">
+          <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
+          <div class="tb-search-wrap">
+            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input class="search" id="global-search" placeholder="Search task" aria-label="Search task">
+            <kbd class="tb-kbd" id="search-kbd-btn" title="Shortcut: ⌘F">⌘ F</kbd>
+          </div>
+        </div>
+        <div class="tb-right">
+          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')" aria-label="Messages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+              <polyline points="3 7 12 13 21 7"></polyline>
+            </svg>
+          </button>
+          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')" aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span id="notif-count" class="tb-notif-badge hide">0</span>
+          </button>
+          <div class="tb-profile" onclick="go('settings','Setting')" title="Account Settings">
+            <div class="av"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee"></div>
+            <div class="tb-user-meta">
+              <div class="tb-user-name" id="tb-user-name">Staff Member</div>
+              <div class="tb-user-email" id="tb-user-email">employee@hynastudio.com</div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -2709,6 +2924,10 @@
       const actorName = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
       sideNmEl.innerHTML = `${esc(actorName)} <small id="side-role-label" style="font-size:10px;color:var(--mu);font-weight:600">Staff Portal - ${roleBadgeMap[userRole] || 'EMPLOYEE'}</small>`;
     }
+    const tbUserNameEl = document.getElementById('tb-user-name');
+    const tbUserEmailEl = document.getElementById('tb-user-email');
+    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
+    if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || 'employee@hynastudio.com';
 
     /* ============================================================
            Hyna Management – Persistent DB, Project Assignment,
@@ -6929,6 +7148,23 @@ Chief Executive Officer | HynaStudio`;
         toast(`Searching across HynaStudio records for "${e.target.value}"`);
       }
     };
+    const searchKbdBtn = document.getElementById("search-kbd-btn");
+    if (searchKbdBtn) {
+      searchKbdBtn.onclick = () => {
+        const gs = $("#global-search");
+        if (gs) { gs.focus(); gs.select(); }
+      };
+    }
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        const gs = $("#global-search");
+        if (gs && document.activeElement !== gs) {
+          e.preventDefault();
+          gs.focus();
+          gs.select();
+        }
+      }
+    });
 
     /* ============================================================
        Neumorphic Bottom Sheet Swipe Popup System
@@ -7136,6 +7372,13 @@ Chief Executive Officer | HynaStudio`;
     initSwipeInteraction();
 
     /* Initialize Application */
+    if (typeof HynaDB !== "undefined") {
+      const topUser = HynaDB.resolveCurrentUser();
+      const tbN = document.getElementById('tb-user-name');
+      const tbE = document.getElementById('tb-user-email');
+      if (tbN && topUser.name) tbN.textContent = topUser.name;
+      if (tbE && topUser.email) tbE.textContent = topUser.email;
+    }
     renderEmployees();
 
     /* Smooth GPU Turning-Page Reveal + All-Element Staggered Entrance */
