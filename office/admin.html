@@ -4641,12 +4641,20 @@
           assigneeRole: taskInput.assigneeRole || "Engineer",
           status: "To Do"
         };
+        if (taskInput.fileName) {
+          newTask.fileName = taskInput.fileName;
+          newTask.fileSize = taskInput.fileSize || "";
+          newTask.fileUrl = taskInput.fileUrl || "";
+          newTask.uploadedModule = true;
+        }
         project.tasks.push(newTask);
         project.audit_trail = project.audit_trail || [];
         project.audit_trail.unshift({
           id: uid("at"),
           user: actor.name || "Lead",
-          action: "Created new issue on module: " + taskInput.summary,
+          action: taskInput.fileName
+            ? "Uploaded module (" + taskInput.fileName + "): " + taskInput.summary
+            : "Created new issue on module: " + taskInput.summary,
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         const completedCount = project.tasks.filter(t => t.status === "Completed").length;
@@ -4655,6 +4663,32 @@
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
         this.save(db);
         return newTask;
+      },
+
+      deleteProjectTasks(projectId, taskIds, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        const idSet = new Set(Array.isArray(taskIds) ? taskIds : [taskIds]);
+        project.tasks = project.tasks || [];
+        const removed = project.tasks.filter(t => idSet.has(t.id));
+        if (!removed.length) return [];
+        project.tasks = project.tasks.filter(t => !idSet.has(t.id));
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: removed.length === 1
+            ? "Deleted module (" + removed[0].id + "): " + removed[0].summary
+            : "Deleted " + removed.length + " modules: " + removed.map(t => t.id).join(", "),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        const completedCount = project.tasks.filter(t => t.status === "Completed").length;
+        project.completed_tasks = completedCount;
+        project.total_tasks = project.tasks.length;
+        project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
+        this.save(db);
+        return removed;
       },
 
       addProjectMilestone(projectId, milestoneInput, actor) {
@@ -8306,6 +8340,7 @@ Chief Executive Officer | HynaStudio`;
     let moduleSearchQuery = "";
     let moduleTypeFilter = "all";
     let modulePriorityFilter = "all";
+    let selectedModuleIds = new Set();
 
     function filterProjectsByKeyword(val) {
       const inpBefore = document.getElementById("pt-search-input");
@@ -8475,6 +8510,156 @@ Chief Executive Officer | HynaStudio`;
         refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
+      }
+    }
+
+    function triggerUploadModulePicker() {
+      const inp = document.getElementById("ws-upload-module-input");
+      if (inp) inp.click();
+    }
+
+    function handleUploadModuleFiles(projectId, fileList) {
+      const files = fileList ? Array.from(fileList) : [];
+      if (!files.length) return;
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-new-task-title");
+      const typeInput = $("#ws-new-task-type");
+      const priorityInput = $("#ws-new-task-priority");
+      const assigneeInput = $("#ws-new-task-assignee");
+
+      const customTitle = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      const type = typeInput ? typeInput.value : "Task";
+      const priority = priorityInput ? priorityInput.value : "Medium";
+      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
+
+      Promise.all(files.map(file => new Promise(resolve => {
+        const sizeLabel = file.size >= 1048576
+          ? `${(file.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (file.size <= 524288 && typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            file,
+            sizeLabel,
+            fileUrl: typeof reader.result === "string" ? reader.result : ""
+          });
+          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.readAsDataURL(file);
+        } else {
+          resolve({ file, sizeLabel, fileUrl: "" });
+        }
+      }))).then(items => {
+        const created = [];
+        try {
+          items.forEach((item, idx) => {
+            const summary = (items.length === 1 && customTitle) ? customTitle : item.file.name;
+            let newTask;
+            try {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: item.fileUrl,
+                uploadedModule: true
+              }, actor);
+            } catch (quotaErr) {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: "",
+                uploadedModule: true
+              }, actor);
+            }
+            created.push(newTask);
+          });
+          if (titleInput && items.length === 1 && customTitle) titleInput.value = "";
+          toast(created.length === 1
+            ? `Uploaded module ${created[0].id} (${items[0].file.name})`
+            : `Uploaded ${created.length} modules`);
+          refreshActiveWorkspace(projectId);
+        } catch (err) {
+          toast("Error uploading module: " + err.message);
+        }
+      });
+    }
+
+    function downloadUploadedModule(projectId, taskId) {
+      const db = HynaDB.load();
+      const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      if (!task) { toast("Module not found"); return; }
+      if (!task.fileUrl) {
+        toast(`File "${task.fileName || task.summary}" saved as metadata only (over 512 KB inline limit)`);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = task.fileUrl;
+      a.download = task.fileName || (task.id + "-module");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function toggleSelectModuleRow(projectId, taskId, checked) {
+      if (checked) selectedModuleIds.add(taskId);
+      else selectedModuleIds.delete(taskId);
+      refreshActiveWorkspace(projectId);
+    }
+
+    function toggleSelectAllModules(projectId, checked) {
+      document.querySelectorAll(".ws-mod-row-cb").forEach(cb => {
+        const tid = cb.getAttribute("data-module-id");
+        if (!tid) return;
+        if (checked) selectedModuleIds.add(tid);
+        else selectedModuleIds.delete(tid);
+      });
+      refreshActiveWorkspace(projectId);
+    }
+
+    function deleteSingleModule(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      const label = task ? `${task.id} (${task.summary})` : taskId;
+      if (!confirm(`Delete module ${label}?`)) return;
+      try {
+        HynaDB.deleteProjectTasks(projectId, [taskId], actor);
+        selectedModuleIds.delete(taskId);
+        toast("Deleted module " + taskId);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error deleting module: " + err.message);
+      }
+    }
+
+    function deleteSelectedModules(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const ids = Array.from(document.querySelectorAll(".ws-mod-row-cb:checked"))
+        .map(cb => cb.getAttribute("data-module-id"))
+        .filter(Boolean);
+      if (!ids.length) {
+        toast("Select at least one module to delete");
+        return;
+      }
+      if (!confirm(`Delete ${ids.length} selected module${ids.length === 1 ? "" : "s"}?`)) return;
+      try {
+        const removed = HynaDB.deleteProjectTasks(projectId, ids, actor);
+        ids.forEach(id => selectedModuleIds.delete(id));
+        toast(`Deleted ${removed.length} module${removed.length === 1 ? "" : "s"}`);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error deleting modules: " + err.message);
       }
     }
 
@@ -8891,7 +9076,8 @@ Chief Executive Officer | HynaStudio`;
           displayTasks = displayTasks.filter(t =>
             t.summary.toLowerCase().includes(moduleSearchQuery) ||
             t.id.toLowerCase().includes(moduleSearchQuery) ||
-            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery))
+            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery)) ||
+            (t.fileName && t.fileName.toLowerCase().includes(moduleSearchQuery))
           );
         }
         if (moduleTypeFilter !== "all") {
@@ -8901,6 +9087,9 @@ Chief Executive Officer | HynaStudio`;
           displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === modulePriorityFilter.toLowerCase());
         }
         displayTasks = [...displayTasks].sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+        const visibleModuleIds = displayTasks.map(t => t.id);
+        const selectedVisibleCount = visibleModuleIds.filter(id => selectedModuleIds.has(id)).length;
+        const allVisibleSelected = visibleModuleIds.length > 0 && selectedVisibleCount === visibleModuleIds.length;
 
         tabContentHtml = `
           <!-- Quick Module Creator Card -->
@@ -8933,7 +9122,14 @@ Chief Executive Officer | HynaStudio`;
                   ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
-              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="file" id="ws-upload-module-input" multiple style="display:none" onchange="handleUploadModuleFiles('${p.id}', this.files); this.value='';">
+                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload Module
+                </button>
+                <button type="button" class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
+              </div>
             </div>
           </div>
 
@@ -8958,6 +9154,12 @@ Chief Executive Officer | HynaStudio`;
             <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600">
               <option>All Sprints &amp; Module</option>
             </select>
+            ${selectedVisibleCount ? `
+              <button type="button" class="pill er" style="padding:8px 14px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="deleteSelectedModules('${p.id}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                Delete Selected (${selectedVisibleCount})
+              </button>
+            ` : ''}
           </div>
 
           <!-- Module Table -->
@@ -8965,29 +9167,39 @@ Chief Executive Officer | HynaStudio`;
             <table style="width:100%;border-collapse:collapse;margin:0">
               <thead>
                 <tr style="background:#f9fafb;border-bottom:1px solid var(--border)">
-                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox"></th>
+                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox" ${allVisibleSelected ? 'checked' : ''} onchange="toggleSelectAllModules('${p.id}', this.checked)" title="Select all modules"></th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ID</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">SUMMARY</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">TYPE</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">PRIORITY</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ASSIGNEE</th>
+                  <th style="padding:12px 16px;text-align:right;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ACTION</th>
                 </tr>
               </thead>
               <tbody>
-                ${displayTasks.map(t => {
+                ${displayTasks.length ? displayTasks.map(t => {
           const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
           const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
           return `
                     <tr style="border-bottom:1px solid var(--border);transition:background .12s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
-                      <td style="padding:12px 16px;text-align:center"><input type="checkbox"></td>
+                      <td style="padding:12px 16px;text-align:center"><input type="checkbox" class="ws-mod-row-cb" data-module-id="${esc(t.id)}" ${selectedModuleIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectModuleRow('${p.id}', '${t.id}', this.checked)"></td>
                       <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
-                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">${esc(t.summary)}</td>
+                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
+                        <div>${esc(t.summary)}</div>
+                        ${t.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:11px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button></div>` : ''}
+                      </td>
                       <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
                       <td style="padding:12px 16px"><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${priBg};color:${priColor}">${esc(t.priority || "Medium")}</span></td>
                       <td style="padding:12px 16px;font-size:12px;font-weight:600;color:var(--tx)">${esc(t.assignee || "Unassigned")}</td>
+                      <td style="padding:12px 16px;text-align:right">
+                        <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          Delete
+                        </button>
+                      </td>
                     </tr>
                   `;
-        }).join("")}
+        }).join("") : `<tr><td colspan="7" style="padding:26px 16px;text-align:center;color:var(--mu);font-size:13px">No modules found in this workspace yet.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -9014,6 +9226,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               <div class="ws-issue-title">${esc(t.summary)}</div>
+
+              ${t.fileName ? `
+                <div>
+                  <button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:10.5px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
+                </div>
+              ` : ""}
 
               <div class="sub" style="font-size:11px">
                 Assignee: <b>${esc(t.assignee || "Unassigned")}</b>
