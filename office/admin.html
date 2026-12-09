@@ -8243,36 +8243,7 @@
       }
 
       if (k === "settings") {
-        const shift = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
-        root.innerHTML = `
-          <div class="hd">
-            <div>
-              <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Configure organization defaults, attendance policy, and workspace preferences.</div>
-            </div>
-          </div>
-          <div class="card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-              <div>
-                <div style="font-weight:800;font-size:15px">Standard Shift Check-In Cutoff</div>
-                <div class="sub">Used to flag On-Time vs Late employee attendance logs.</div>
-              </div>
-              <div style="display:flex;gap:10px;align-items:center">
-                <input id="admin-shift-input" class="search" style="width:150px" value="${esc(shift)}">
-                <button class="pill p" id="admin-shift-save">Save Policy</button>
-              </div>
-            </div>
-          </div>`;
-        const saveBtn = document.getElementById('admin-shift-save');
-        const shiftInp = document.getElementById('admin-shift-input');
-        if (saveBtn && shiftInp) saveBtn.onclick = () => {
-          const val = (shiftInp.value || '').trim();
-          if (!val) return;
-          const d = HynaDB.load();
-          d.shift_policy = val;
-          HynaDB.save(d);
-          toast('Shift policy updated to ' + val);
-        };
+        renderSettingsWorkspace(root, pageTitle);
         return;
       }
 
@@ -8282,6 +8253,1206 @@
           <div class="sub">Module configured and ready in HynaStudio Admin Console.</div>
           <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
         </div>`;
+    }
+
+    /* ============================================================
+       CEO Admin Profile & Company Settings Enhancement
+       ============================================================ */
+    const CEO_SUGGESTED_TECH_SKILLS = [
+      "Cloud Computing",
+      "DevOps Engineering",
+      "Docker & Kubernetes",
+      "CI/CD Automation",
+      "Linux Administration",
+      "Jenkins",
+      "Agentic AI & Automation",
+      "Software Development"
+    ];
+
+    const CEO_SUGGESTED_LEAD_SKILLS = [
+      "Product Research & Development",
+      "Business Management"
+    ];
+
+    window._ceoProfileEditMode = false;
+    window._ceoProfileDraft = null;
+    window._ceoProfileValidationErrs = [];
+    window._ceoCompanySettingsErrs = [];
+
+    function safeExternalHref(url) {
+      const raw = String(url || "").trim();
+      if (!raw) return "";
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+      } catch (e) { }
+      return "";
+    }
+
+    function getCeoInitials(name) {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "VL";
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function syncCeoShellIdentity() {
+      if (typeof HynaDB === "undefined") return;
+      const actor = HynaDB.resolveCurrentUser();
+      const profile = HynaDB.getCeoProfile();
+      const isCeo = HynaDB.isAdmin(actor);
+      const tbN = document.getElementById("tb-user-name");
+      const tbE = document.getElementById("tb-user-email");
+      const tbAv = document.getElementById("tb-user-av");
+      const sfAv = document.getElementById("sf-user-av");
+      const sideNmEl = document.querySelector(".side-footer .nm");
+
+      if (isCeo && profile) {
+        const displayName = profile.fullName ? `${profile.fullName} (CEO)` : (actor.name || "Vignesh (CEO)");
+        if (tbN) tbN.textContent = displayName;
+        if (tbE) tbE.textContent = profile.email || actor.email || "ceo@hynastudio.com";
+        const avatarSrc = (profile.photoDataUrl && HynaDB.isSafeImageDataUrl(profile.photoDataUrl))
+          ? profile.photoDataUrl
+          : "/office/assets/hyna_logo.jpg";
+        if (tbAv) tbAv.src = avatarSrc;
+        if (sfAv) sfAv.src = avatarSrc;
+        if (sideNmEl) {
+          const shortName = profile.fullName || "Vignesh V L";
+          sideNmEl.innerHTML = `${esc(shortName)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">${esc(profile.designation || "Founder & CEO")}</small>`;
+        }
+      } else {
+        if (tbN && actor.name) tbN.textContent = actor.name;
+        if (tbE && actor.email) tbE.textContent = actor.email;
+      }
+    }
+
+    function processSecureProfileImage(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) { reject(new Error("No file selected.")); return; }
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!allowedTypes.includes(file.type)) {
+          reject(new Error("Please upload a JPEG, PNG, or WebP photograph."));
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          reject(new Error("Profile photo must be smaller than 2 MB."));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read selected image file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid or corrupted image file."));
+          img.onload = () => {
+            try {
+              const maxDim = 360;
+              const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+              if (!side || side <= 0) {
+                reject(new Error("Invalid image dimensions."));
+                return;
+              }
+              const sx = Math.floor(((img.naturalWidth || img.width) - side) / 2);
+              const sy = Math.floor(((img.naturalHeight || img.height) - side) / 2);
+              const targetSize = Math.min(maxDim, side);
+              const canvas = document.createElement("canvas");
+              canvas.width = targetSize;
+              canvas.height = targetSize;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, targetSize, targetSize);
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+              let outUrl = canvas.toDataURL("image/jpeg", 0.86);
+              if (outUrl.length > 220000) {
+                outUrl = canvas.toDataURL("image/jpeg", 0.7);
+              }
+              if (!HynaDB.isSafeImageDataUrl(outUrl)) {
+                reject(new Error("Image encoding failed security verification."));
+                return;
+              }
+              resolve(outUrl);
+            } catch (err) {
+              reject(new Error("Unable to process uploaded image."));
+            }
+          };
+          img.src = typeof reader.result === "string" ? reader.result : "";
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function captureCeoDraftFromDom() {
+      if (!window._ceoProfileEditMode || !window._ceoProfileDraft) return;
+      const d = window._ceoProfileDraft;
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? el.value : null;
+      };
+
+      const vFull = getVal("ceo-inp-fullName");
+      const vDesig = getVal("ceo-inp-designation");
+      const vOrg = getVal("ceo-inp-organization");
+      const vEmail = getVal("ceo-inp-email");
+      const vPhone = getVal("ceo-inp-phone");
+      const vLoc = getVal("ceo-inp-location");
+      const vBio = getVal("ceo-inp-bio");
+      const vCurPos = getVal("ceo-inp-currentPosition");
+      const vLinkedIn = getVal("ceo-inp-linkedin");
+      const vGithub = getVal("ceo-inp-github");
+      const vPortfolio = getVal("ceo-inp-portfolio");
+
+      if (vFull !== null) d.fullName = vFull;
+      if (vDesig !== null) d.designation = vDesig;
+      if (vOrg !== null) d.organization = vOrg;
+      if (vEmail !== null) d.email = vEmail;
+      if (vPhone !== null) d.phone = vPhone;
+      if (vLoc !== null) d.location = vLoc;
+      if (vBio !== null) d.bio = vBio;
+      if (vCurPos !== null) d.currentPosition = vCurPos;
+      d.links = d.links || { linkedin: "", github: "", portfolio: "" };
+      if (vLinkedIn !== null) d.links.linkedin = vLinkedIn;
+      if (vGithub !== null) d.links.github = vGithub;
+      if (vPortfolio !== null) d.links.portfolio = vPortfolio;
+
+      document.querySelectorAll("[data-edu-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-edu-idx"));
+        if (!d.educations[idx]) return;
+        d.educations[idx].institution = row.querySelector("[data-f='institution']")?.value ?? d.educations[idx].institution;
+        d.educations[idx].degree = row.querySelector("[data-f='degree']")?.value ?? d.educations[idx].degree;
+        d.educations[idx].department = row.querySelector("[data-f='department']")?.value ?? d.educations[idx].department;
+        d.educations[idx].startYear = row.querySelector("[data-f='startYear']")?.value ?? d.educations[idx].startYear;
+        d.educations[idx].endYear = row.querySelector("[data-f='endYear']")?.value ?? d.educations[idx].endYear;
+        d.educations[idx].status = row.querySelector("[data-f='status']")?.value ?? d.educations[idx].status;
+        d.educations[idx].grade = row.querySelector("[data-f='grade']")?.value ?? d.educations[idx].grade;
+      });
+
+      document.querySelectorAll("[data-exp-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-exp-idx"));
+        if (!d.previousExperience[idx]) return;
+        d.previousExperience[idx].role = row.querySelector("[data-f='role']")?.value ?? d.previousExperience[idx].role;
+        d.previousExperience[idx].organization = row.querySelector("[data-f='organization']")?.value ?? d.previousExperience[idx].organization;
+        d.previousExperience[idx].duration = row.querySelector("[data-f='duration']")?.value ?? d.previousExperience[idx].duration;
+        d.previousExperience[idx].description = row.querySelector("[data-f='description']")?.value ?? d.previousExperience[idx].description;
+      });
+
+      document.querySelectorAll("[data-cert-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-cert-idx"));
+        if (!d.certifications[idx]) return;
+        d.certifications[idx].title = row.querySelector("[data-f='title']")?.value ?? d.certifications[idx].title;
+        d.certifications[idx].issuer = row.querySelector("[data-f='issuer']")?.value ?? d.certifications[idx].issuer;
+        d.certifications[idx].year = row.querySelector("[data-f='year']")?.value ?? d.certifications[idx].year;
+        d.certifications[idx].credentialUrl = row.querySelector("[data-f='credentialUrl']")?.value ?? d.certifications[idx].credentialUrl;
+      });
+
+      document.querySelectorAll("[data-ach-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-ach-idx"));
+        if (!d.achievements[idx]) return;
+        d.achievements[idx].title = row.querySelector("[data-f='title']")?.value ?? d.achievements[idx].title;
+        d.achievements[idx].category = row.querySelector("[data-f='category']")?.value ?? d.achievements[idx].category;
+        d.achievements[idx].year = row.querySelector("[data-f='year']")?.value ?? d.achievements[idx].year;
+        d.achievements[idx].description = row.querySelector("[data-f='description']")?.value ?? d.achievements[idx].description;
+      });
+    }
+
+    function ensureCeoEditMode(scrollSectionId) {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Access denied: Only CEO / Admin can modify the CEO profile.", "er");
+        return false;
+      }
+      if (!window._ceoProfileEditMode) {
+        window._ceoProfileDraft = HynaDB.getCeoProfile();
+        window._ceoProfileEditMode = true;
+        window._ceoProfileValidationErrs = [];
+      } else {
+        captureCeoDraftFromDom();
+      }
+      if (scrollSectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollSectionId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 40);
+      }
+      return true;
+    }
+
+    function enterCeoEditMode(scrollSectionId) {
+      if (!ensureCeoEditMode(scrollSectionId)) return;
+      renderAdminModule("settings", "Company Settings");
+      if (scrollSectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollSectionId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      }
+    }
+
+    function cancelCeoProfileEdit() {
+      window._ceoProfileEditMode = false;
+      window._ceoProfileDraft = null;
+      window._ceoProfileValidationErrs = [];
+      renderAdminModule("settings", "Company Settings");
+      toast("Unsaved CEO profile changes cancelled.", "wr");
+    }
+
+    function saveCeoProfileChanges() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can save changes.", "er");
+        return;
+      }
+      captureCeoDraftFromDom();
+      try {
+        HynaDB.saveCeoProfile(window._ceoProfileDraft || HynaDB.getCeoProfile(), actor);
+        window._ceoProfileEditMode = false;
+        window._ceoProfileDraft = null;
+        window._ceoProfileValidationErrs = [];
+        syncCeoShellIdentity();
+        renderAdminModule("settings", "Company Settings");
+        toast("CEO profile updated successfully.", "ok");
+      } catch (err) {
+        window._ceoProfileValidationErrs = Array.isArray(err.errors) && err.errors.length ? err.errors : [err.message || "Validation failed."];
+        renderAdminModule("settings", "Company Settings");
+        toast(window._ceoProfileValidationErrs[0], "er");
+        const alertEl = document.getElementById("ceo-validation-alert");
+        if (alertEl) alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function triggerCeoPhotoUpload() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can upload profile photo.", "er");
+        return;
+      }
+      const inp = document.getElementById("ceo-photo-file-input");
+      if (inp) inp.click();
+    }
+
+    function handleCeoPhotoSelected(inputEl) {
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      if (inputEl) inputEl.value = "";
+      if (!file) return;
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can update profile photo.", "er");
+        return;
+      }
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      processSecureProfileImage(file)
+        .then(dataUrl => {
+          HynaDB.updateCeoPhoto(dataUrl, actor);
+          if (window._ceoProfileEditMode && window._ceoProfileDraft) {
+            window._ceoProfileDraft.photoDataUrl = dataUrl;
+            window._ceoProfileDraft.photoUpdatedAt = new Date().toISOString();
+          }
+          syncCeoShellIdentity();
+          renderAdminModule("settings", "Company Settings");
+          toast("CEO profile photo uploaded and saved securely.", "ok");
+        })
+        .catch(err => {
+          toast(err.message || "Unable to upload photo.", "er");
+        });
+    }
+
+    function removeCeoProfilePhoto() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can remove profile photo.", "er");
+        return;
+      }
+      const current = HynaDB.getCeoProfile();
+      const hasPhoto = Boolean((window._ceoProfileEditMode && window._ceoProfileDraft && window._ceoProfileDraft.photoDataUrl) || current.photoDataUrl);
+      if (!hasPhoto) {
+        toast("No custom profile photo to remove.", "wr");
+        return;
+      }
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      try {
+        HynaDB.updateCeoPhoto("", actor);
+        if (window._ceoProfileEditMode && window._ceoProfileDraft) {
+          window._ceoProfileDraft.photoDataUrl = "";
+          window._ceoProfileDraft.photoUpdatedAt = "";
+        }
+        syncCeoShellIdentity();
+        renderAdminModule("settings", "Company Settings");
+        toast("Profile photo removed.", "ok");
+      } catch (err) {
+        toast(err.message || "Error removing photo.", "er");
+      }
+    }
+
+    function addCeoEducation() {
+      if (!ensureCeoEditMode("sec-education")) return;
+      window._ceoProfileDraft.educations.push({
+        id: uid("edu"),
+        institution: "",
+        degree: "",
+        department: "",
+        startYear: "",
+        endYear: "",
+        status: "Currently Pursuing",
+        grade: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-edu-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='institution']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoEducation(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.educations.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoExperience() {
+      if (!ensureCeoEditMode("sec-experience")) return;
+      window._ceoProfileDraft.previousExperience.push({
+        id: uid("exp"),
+        role: "",
+        organization: "",
+        duration: "",
+        description: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-exp-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='role']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoExperience(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.previousExperience.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoSkill(kind, presetVal) {
+      if (!ensureCeoEditMode("sec-skills")) return;
+      const d = window._ceoProfileDraft;
+      const inpId = kind === "lead" ? "ceo-add-lead-skill-inp" : "ceo-add-tech-skill-inp";
+      const inp = document.getElementById(inpId);
+      const val = String(presetVal !== undefined ? presetVal : (inp ? inp.value : "")).trim();
+      if (!val) {
+        toast("Enter a skill name first.", "er");
+        if (inp) inp.focus();
+        return;
+      }
+      const list = kind === "lead" ? d.leadershipSkills : d.technicalSkills;
+      if (list.some(s => s.toLowerCase() === val.toLowerCase())) {
+        toast(`"${val}" is already listed.`, "wr");
+        return;
+      }
+      list.push(val);
+      if (inp && presetVal === undefined) inp.value = "";
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function removeCeoSkill(kind, idx) {
+      if (!ensureCeoEditMode()) return;
+      const list = kind === "lead" ? window._ceoProfileDraft.leadershipSkills : window._ceoProfileDraft.technicalSkills;
+      list.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoCertification() {
+      if (!ensureCeoEditMode("sec-certifications")) return;
+      window._ceoProfileDraft.certifications.push({
+        id: uid("cert"),
+        title: "",
+        issuer: "",
+        year: "",
+        credentialUrl: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-cert-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='title']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoCertification(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.certifications.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoAchievement() {
+      if (!ensureCeoEditMode("sec-certifications")) return;
+      window._ceoProfileDraft.achievements.push({
+        id: uid("ach"),
+        title: "",
+        category: "Project",
+        year: "",
+        description: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-ach-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='title']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoAchievement(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.achievements.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function saveCompanySettingsSection() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can update Company Settings.", "er");
+        return;
+      }
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      const payload = {
+        companyName: document.getElementById("cs-inp-name")?.value || "",
+        tagline: document.getElementById("cs-inp-tagline")?.value || "",
+        website: document.getElementById("cs-inp-website")?.value || "",
+        contactEmail: document.getElementById("cs-inp-email")?.value || "",
+        workSchedule: document.getElementById("cs-inp-schedule")?.value || "",
+        timezone: document.getElementById("cs-inp-timezone")?.value || ""
+      };
+      try {
+        HynaDB.saveCompanySettings(payload, actor);
+        window._ceoCompanySettingsErrs = [];
+        toast("Company settings saved.", "ok");
+        if (!window._ceoProfileEditMode) {
+          renderAdminModule("settings", "Company Settings");
+        }
+      } catch (err) {
+        window._ceoCompanySettingsErrs = Array.isArray(err.errors) && err.errors.length ? err.errors : [err.message || "Invalid company settings."];
+        toast(window._ceoCompanySettingsErrs[0], "er");
+      }
+    }
+
+    function renderCeoAvatarHtml(profile, sizePx) {
+      const dim = sizePx || 96;
+      const safeSrc = (profile.photoDataUrl && HynaDB.isSafeImageDataUrl(profile.photoDataUrl)) ? profile.photoDataUrl : "";
+      if (safeSrc) {
+        return `<div class="ceo-avatar-frame" style="width:${dim}px;height:${dim}px"><img src="${esc(safeSrc)}" alt="${esc(profile.fullName || 'CEO Photo')}"></div>`;
+      }
+      return `<div class="ceo-avatar-frame" style="width:${dim}px;height:${dim}px">${esc(getCeoInitials(profile.fullName || 'Vignesh V L'))}</div>`;
+    }
+
+    function renderCeoSocialChipsHtml(links) {
+      const ln = safeExternalHref(links && links.linkedin);
+      const gh = safeExternalHref(links && links.github);
+      const pf = safeExternalHref(links && links.portfolio);
+      const chips = [];
+      if (ln) chips.push(`<a class="ceo-social-link" href="${esc(ln)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`);
+      if (gh) chips.push(`<a class="ceo-social-link" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`);
+      if (pf) chips.push(`<a class="ceo-social-link" href="${esc(pf)}" target="_blank" rel="noopener noreferrer">Portfolio ↗</a>`);
+      return chips.length ? chips.join("") : `<span class="sub" style="font-size:12px">Add LinkedIn, GitHub, or Portfolio links below.</span>`;
+    }
+
+    function openCeoPreviewModal() {
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      const p = window._ceoProfileEditMode && window._ceoProfileDraft ? window._ceoProfileDraft : HynaDB.getCeoProfile();
+      const box = $("#modal-box");
+      if (!box) return;
+      box.classList.add("wide");
+      const allSkills = [...(p.technicalSkills || []), ...(p.leadershipSkills || [])];
+      box.innerHTML = `
+        <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="ceo-role-pill" style="margin:0">Executive Profile Preview</span>
+          </div>
+          <button class="pill" onclick="closeModal()">✕</button>
+        </div>
+        <div class="ceo-hero-card" style="box-shadow:none;padding:20px">
+          <div class="ceo-hero-top">
+            <div class="ceo-identity-left">
+              ${renderCeoAvatarHtml(p, 84)}
+              <div>
+                <div class="ceo-hero-name" style="font-size:21px">${esc(p.fullName || "Vignesh V L")}</div>
+                <div class="ceo-hero-sub">${esc(p.designation || "Founder & CEO")} · ${esc(p.organization || "Hyna Studio")}</div>
+                <div class="ceo-meta-row">
+                  ${p.email ? `<span class="ceo-meta-chip">✉ ${esc(p.email)}</span>` : ""}
+                  ${p.phone ? `<span class="ceo-meta-chip">📞 ${esc(p.phone)}</span>` : ""}
+                  ${p.location ? `<span class="ceo-meta-chip">📍 ${esc(p.location)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Professional Biography</div>
+            <div style="font-size:13.5px;line-height:1.6;color:#334155">${esc(p.bio || "No biography added yet.")}</div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Current Position &amp; Experience</div>
+            <div style="font-weight:700;color:var(--tx);font-size:13.5px">${esc(p.currentPosition || `${p.designation} · ${p.organization}`)}</div>
+            ${(p.previousExperience || []).map(ex => `
+              <div style="margin-top:6px;font-size:12.5px;color:#475569">
+                <b>${esc(ex.role)}</b>${ex.organization ? ` at ${esc(ex.organization)}` : ""}${ex.duration ? ` (${esc(ex.duration)})` : ""}
+                ${ex.description ? `<div>${esc(ex.description)}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Education &amp; Qualifications</div>
+            ${(p.educations || []).length ? p.educations.map(ed => `
+              <div style="padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #e2eaf6;margin-bottom:6px">
+                <div style="font-weight:700;color:var(--tx);font-size:13px">${esc(ed.degree)}${ed.department ? ` in ${esc(ed.department)}` : ""}</div>
+                <div style="font-size:12px;color:#475569">${esc(ed.institution)} · ${esc(ed.startYear || "—")}–${esc(ed.endYear || "—")} · <b>${esc(ed.status || "")}</b>${ed.grade ? ` · ${esc(ed.grade)}` : ""}</div>
+              </div>
+            `).join("") : `<div class="sub">No educational qualifications recorded.</div>`}
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Skills &amp; Expertise</div>
+            <div class="ceo-chip-list">
+              ${allSkills.length ? allSkills.map(s => `<span class="ceo-chip tech">${esc(s)}</span>`).join("") : `<span class="sub">No skills listed.</span>`}
+            </div>
+          </div>
+          ${(p.certifications || []).length ? `
+            <div style="margin-top:14px">
+              <div class="ceo-preview-label" style="margin-bottom:6px">Certifications</div>
+              ${p.certifications.map(c => `<div style="font-size:12.5px;color:#334155;margin-bottom:4px">🏅 <b>${esc(c.title)}</b>${c.issuer ? ` · ${esc(c.issuer)}` : ""}${c.year ? ` (${esc(c.year)})` : ""}</div>`).join("")}
+            </div>
+          ` : ""}
+          ${(p.achievements || []).length ? `
+            <div style="margin-top:14px">
+              <div class="ceo-preview-label" style="margin-bottom:6px">Projects &amp; Achievements</div>
+              ${p.achievements.map(a => `<div style="font-size:12.5px;color:#334155;margin-bottom:4px">✦ <b>${esc(a.title)}</b> [${esc(a.category || "Achievement")}]${a.year ? ` (${esc(a.year)})` : ""}${a.description ? ` — ${esc(a.description)}` : ""}</div>`).join("")}
+            </div>
+          ` : ""}
+          <div style="margin-top:16px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Social &amp; Professional Links</div>
+            <div class="ceo-btn-row">${renderCeoSocialChipsHtml(p.links)}</div>
+          </div>
+        </div>
+        <div class="top" style="margin-top:16px;justify-content:flex-end">
+          <button class="pill" onclick="closeModal()">Close Preview</button>
+        </div>
+      `;
+      $("#modal-layer").classList.remove("hide");
+    }
+
+    function jumpToSettingsSection(secId) {
+      const el = document.getElementById(secId);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderSettingsWorkspace(root, pageTitle) {
+      const actor = HynaDB.resolveCurrentUser();
+      const canEdit = HynaDB.isAdmin(actor);
+      const isEditing = canEdit && Boolean(window._ceoProfileEditMode);
+      const savedProfile = HynaDB.getCeoProfile();
+      if (isEditing && !window._ceoProfileDraft) {
+        window._ceoProfileDraft = JSON.parse(JSON.stringify(savedProfile));
+      }
+      const p = isEditing ? window._ceoProfileDraft : savedProfile;
+      const cs = HynaDB.getCompanySettings();
+      const shift = HynaDB.getShiftPolicy();
+      const errs = Array.isArray(window._ceoProfileValidationErrs) ? window._ceoProfileValidationErrs : [];
+
+      const renderEduPreview = (p.educations || []).length
+        ? p.educations.map(ed => `
+            <div style="padding:10px 12px;border-radius:12px;background:#f8fbff;border:1px solid #e2eaf7">
+              <div style="font-weight:700;font-size:13px;color:var(--tx)">${esc(ed.degree || "Degree")}${ed.department ? ` — ${esc(ed.department)}` : ""}</div>
+              <div style="font-size:12px;color:#475569;margin-top:2px">${esc(ed.institution || "Institution")} · ${esc(ed.startYear || "—")}–${esc(ed.endYear || "—")} · <span style="color:#2f5bff;font-weight:700">${esc(ed.status || "Active")}</span>${ed.grade ? ` · ${esc(ed.grade)}` : ""}</div>
+            </div>`).join("")
+        : `<div class="sub" style="font-size:12.5px">No educational qualifications added yet.</div>`;
+
+      const renderSkillsPreview = (p.technicalSkills || []).length || (p.leadershipSkills || []).length
+        ? `<div class="ceo-chip-list">
+            ${(p.technicalSkills || []).map(s => `<span class="ceo-chip tech">${esc(s)}</span>`).join("")}
+            ${(p.leadershipSkills || []).map(s => `<span class="ceo-chip lead">${esc(s)}</span>`).join("")}
+          </div>`
+        : `<div class="sub" style="font-size:12.5px">No skills added yet.</div>`;
+
+      const renderCertPreview = (p.certifications || []).length
+        ? (p.certifications || []).map(c => `
+            <div style="font-size:12.5px;color:#334155">🏅 <b>${esc(c.title)}</b>${c.issuer ? ` · ${esc(c.issuer)}` : ""}${c.year ? ` (${esc(c.year)})` : ""}</div>
+          `).join("")
+        : `<div class="sub" style="font-size:12.5px">No certifications recorded yet.</div>`;
+
+      const availableTechSuggestions = CEO_SUGGESTED_TECH_SKILLS.filter(
+        sk => !(p.technicalSkills || []).some(cur => cur.toLowerCase() === sk.toLowerCase())
+      );
+      const availableLeadSuggestions = CEO_SUGGESTED_LEAD_SKILLS.filter(
+        sk => !(p.leadershipSkills || []).some(cur => cur.toLowerCase() === sk.toLowerCase())
+      );
+
+      const renderFieldBlock = (label, id, value, opts = {}) => {
+        const typeAttr = opts.type || "text";
+        const placeholder = opts.placeholder || "";
+        const fullClass = opts.full ? " full" : "";
+        if (!isEditing) {
+          const disp = String(value || "").trim();
+          return `
+            <div class="ceo-field-box${fullClass}">
+              <div class="ceo-field-label">${esc(label)}</div>
+              <div class="ceo-read-val${disp ? "" : " muted"}">${disp ? esc(disp) : esc(opts.emptyText || "Not specified")}</div>
+            </div>`;
+        }
+        if (opts.multiline) {
+          return `
+            <div class="ceo-field-box${fullClass}">
+              <label class="ceo-field-label" for="${esc(id)}">${esc(label)}${opts.required ? ' <span style="color:var(--er)">*</span>' : ""}</label>
+              <textarea id="${esc(id)}" class="ceo-textarea" placeholder="${esc(placeholder)}">${esc(value || "")}</textarea>
+            </div>`;
+        }
+        return `
+          <div class="ceo-field-box${fullClass}">
+            <label class="ceo-field-label" for="${esc(id)}">${esc(label)}${opts.required ? ' <span style="color:var(--er)">*</span>' : ""}</label>
+            <input id="${esc(id)}" type="${esc(typeAttr)}" class="ceo-inp" value="${esc(value || "")}" placeholder="${esc(placeholder)}">
+          </div>`;
+      };
+
+      root.innerHTML = `
+        <div class="ceo-settings-wrap">
+          <div class="hd" style="margin-bottom:4px">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Manage the Founder &amp; CEO executive profile, company configuration, and attendance policies.</div>
+            </div>
+            <div class="ceo-btn-row">
+              <button type="button" class="pill" onclick="openCeoPreviewModal()">Preview Profile</button>
+              ${canEdit ? (isEditing
+                ? `<button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+                   <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>`
+                : `<button type="button" class="pill ceo-btn-primary" onclick="enterCeoEditMode()">Edit Profile</button>`)
+              : `<span class="tag wr">Read-Only (CEO/Admin Only)</span>`}
+            </div>
+          </div>
+
+          <!-- Section Quick Navigation -->
+          <div class="ceo-nav-pills" role="navigation" aria-label="Settings Sections">
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-ceo-profile')">1. CEO Profile</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-personal-info')">2. Personal Info</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-education')">3. Education</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-experience')">4. Experience</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-skills')">5. Skills</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-certifications')">6. Certifications &amp; Achievements</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-social-links')">7. Social Links</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-company-settings')">8. Company Settings</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-attendance-policy')">9. Attendance Policy</button>
+          </div>
+
+          ${isEditing ? `
+            <div class="ceo-sticky-bar">
+              <div>
+                <div style="font-weight:800;font-size:14px;color:var(--tx)">Editing CEO Profile</div>
+                <div class="sub" style="font-size:12px">Update fields across sections 1–7 and click Save Changes to persist in database.</div>
+              </div>
+              <div class="ceo-btn-row">
+                <button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+                <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>
+              </div>
+            </div>
+          ` : ""}
+
+          ${errs.length ? `
+            <div class="ceo-alert" id="ceo-validation-alert" role="alert">
+              <b>Please fix the following before saving:</b>
+              <ul>${errs.map(e => `<li>${esc(e)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+
+          <!-- 1. CEO PROFILE & EXECUTIVE PREVIEW -->
+          <section class="ceo-sec-card" id="sec-ceo-profile">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">01</span>
+                <div>
+                  <h2>CEO Profile</h2>
+                  <div class="sub">Executive identity showcase, photograph management, and live profile preview.</div>
+                </div>
+              </div>
+              ${canEdit ? `
+                <div class="ceo-btn-row">
+                  <input type="file" id="ceo-photo-file-input" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="handleCeoPhotoSelected(this)">
+                  <button type="button" class="pill p" onclick="triggerCeoPhotoUpload()">${p.photoDataUrl ? "Change Photo" : "Upload Profile Photo"}</button>
+                  ${p.photoDataUrl ? `<button type="button" class="pill er" onclick="removeCeoProfilePhoto()">Remove Profile Photo</button>` : ""}
+                </div>
+              ` : ""}
+            </div>
+
+            <div class="ceo-hero-card">
+              <div class="ceo-hero-top">
+                <div class="ceo-identity-left">
+                  ${renderCeoAvatarHtml(p, 96)}
+                  <div style="min-width:0">
+                    <div class="ceo-role-pill">✦ Executive Profile</div>
+                    <div class="ceo-hero-name">${esc(p.fullName || "Vignesh V L")}</div>
+                    <div class="ceo-hero-sub">${esc(p.designation || "Founder & CEO")} · <b>${esc(p.organization || "Hyna Studio")}</b></div>
+                    <div class="ceo-meta-row">
+                      ${p.email ? `<span class="ceo-meta-chip">✉ ${esc(p.email)}</span>` : ""}
+                      ${p.phone ? `<span class="ceo-meta-chip">📞 ${esc(p.phone)}</span>` : ""}
+                      ${p.location ? `<span class="ceo-meta-chip">📍 ${esc(p.location)}</span>` : ""}
+                    </div>
+                  </div>
+                </div>
+                <div class="ceo-actions-col">
+                  <div class="ceo-btn-row">
+                    ${renderCeoSocialChipsHtml(p.links)}
+                  </div>
+                  ${p.updatedAt ? `<div class="sub" style="font-size:11.5px">Last saved: ${esc(new Date(p.updatedAt).toLocaleString())}</div>` : ""}
+                </div>
+              </div>
+
+              <div class="ceo-preview-grid">
+                <div class="ceo-preview-panel">
+                  <div>
+                    <div class="ceo-preview-label">Professional Biography</div>
+                    <div style="font-size:13.5px;line-height:1.65;color:#334155;margin-top:6px">${esc(p.bio || "Add a professional executive biography in Section 4.")}</div>
+                  </div>
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:6px">Experience Highlight</div>
+                    <div style="font-weight:700;font-size:13.5px;color:var(--tx)">${esc(p.currentPosition || `${p.designation || "Founder & CEO"} · ${p.organization || "Hyna Studio"}`)}</div>
+                    ${(p.previousExperience || []).length ? `<div class="sub" style="font-size:12px;margin-top:4px">${p.previousExperience.length} prior experience record(s) listed</div>` : ""}
+                  </div>
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:6px">Education &amp; Academic Background</div>
+                    <div style="display:flex;flex-direction:column;gap:8px">${renderEduPreview}</div>
+                  </div>
+                </div>
+
+                <div class="ceo-preview-panel">
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:8px">Skills &amp; Expertise</div>
+                    ${renderSkillsPreview}
+                  </div>
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:6px">Certifications</div>
+                    <div style="display:flex;flex-direction:column;gap:6px">${renderCertPreview}</div>
+                  </div>
+                  ${(p.achievements || []).length ? `
+                    <div>
+                      <div class="ceo-preview-label" style="margin-bottom:6px">Projects &amp; Achievements</div>
+                      ${(p.achievements || []).slice(0, 3).map(a => `<div style="font-size:12.5px;color:#334155;margin-bottom:4px">✦ <b>${esc(a.title)}</b>${a.year ? ` (${esc(a.year)})` : ""}</div>`).join("")}
+                    </div>
+                  ` : ""}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. PERSONAL INFORMATION -->
+          <section class="ceo-sec-card" id="sec-personal-info">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">02</span>
+                <div>
+                  <h2>Personal Information</h2>
+                  <div class="sub">Core identity, leadership role, organization, and executive contact details.</div>
+                </div>
+              </div>
+              ${canEdit && !isEditing ? `<button type="button" class="pill p" onclick="enterCeoEditMode('sec-personal-info')">Edit Personal Info</button>` : ""}
+            </div>
+            <div class="ceo-form-grid cols-3">
+              ${renderFieldBlock("Full Name", "ceo-inp-fullName", p.fullName, { required: true, placeholder: "e.g. Vignesh V L" })}
+              ${renderFieldBlock("Designation", "ceo-inp-designation", p.designation, { required: true, placeholder: "e.g. Founder & CEO" })}
+              ${renderFieldBlock("Organization", "ceo-inp-organization", p.organization, { required: true, placeholder: "e.g. Hyna Studio" })}
+              ${renderFieldBlock("Official Email Address", "ceo-inp-email", p.email, { required: true, type: "email", placeholder: "e.g. ceo@hynastudio.com" })}
+              ${renderFieldBlock("Phone Number", "ceo-inp-phone", p.phone, { type: "tel", placeholder: "e.g. +91 98765 43210" })}
+              ${renderFieldBlock("Location", "ceo-inp-location", p.location, { placeholder: "e.g. Tamil Nadu, India" })}
+            </div>
+          </section>
+
+          <!-- 3. EDUCATION & QUALIFICATIONS -->
+          <section class="ceo-sec-card" id="sec-education">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">03</span>
+                <div>
+                  <h2>Education &amp; Qualifications</h2>
+                  <div class="sub">Academic degrees, institutions, graduation timelines, and academic performance.</div>
+                </div>
+              </div>
+              ${canEdit ? `<button type="button" class="pill p" onclick="addCeoEducation()">+ Add Education</button>` : ""}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              ${(p.educations || []).length ? p.educations.map((ed, idx) => `
+                <div class="ceo-subcard" data-edu-idx="${idx}">
+                  <div class="ceo-subcard-top">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      <span class="tag">QUALIFICATION #${idx + 1}</span>
+                      <span style="font-weight:800;font-size:14px;color:var(--tx)">${esc(ed.degree || "New Qualification")}</span>
+                    </div>
+                    ${isEditing ? `<button type="button" class="pill er" style="padding:4px 10px;font-size:12px" onclick="removeCeoEducation(${idx})">Remove</button>` : ""}
+                  </div>
+                  ${isEditing ? `
+                    <div class="ceo-form-grid">
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Institution / College Name <span style="color:var(--er)">*</span></label>
+                        <input class="ceo-inp" data-f="institution" value="${esc(ed.institution || "")}" placeholder="e.g. Stella Mary's College of Engineering">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Degree <span style="color:var(--er)">*</span></label>
+                        <input class="ceo-inp" data-f="degree" value="${esc(ed.degree || "")}" placeholder="e.g. Bachelor of Engineering (B.E.)">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Department / Specialization</label>
+                        <input class="ceo-inp" data-f="department" value="${esc(ed.department || "")}" placeholder="e.g. Computer Science and Engineering">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Current Academic Status</label>
+                        <select class="ceo-select" data-f="status">
+                          ${["Currently Pursuing", "Completed", "Graduated", "On Leave"].map(st => `<option value="${esc(st)}" ${ed.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="ceo-form-grid cols-3">
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Start Year</label>
+                        <input class="ceo-inp" data-f="startYear" value="${esc(ed.startYear || "")}" placeholder="e.g. 2025">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Expected Graduation Year</label>
+                        <input class="ceo-inp" data-f="endYear" value="${esc(ed.endYear || "")}" placeholder="e.g. 2029">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">CGPA / Percentage</label>
+                        <input class="ceo-inp" data-f="grade" value="${esc(ed.grade || "")}" placeholder="e.g. 8.9 CGPA or 88%">
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="ceo-form-grid cols-3">
+                      <div class="ceo-field-box"><div class="ceo-field-label">Institution / College Name</div><div class="ceo-read-val">${esc(ed.institution || "—")}</div></div>
+                      <div class="ceo-field-box"><div class="ceo-field-label">Department / Specialization</div><div class="ceo-read-val">${esc(ed.department || "—")}</div></div>
+                      <div class="ceo-field-box"><div class="ceo-field-label">Duration &amp; Status</div><div class="ceo-read-val">${esc(ed.startYear || "—")}–${esc(ed.endYear || "—")} · ${esc(ed.status || "Currently Pursuing")}</div></div>
+                      <div class="ceo-field-box"><div class="ceo-field-label">CGPA / Percentage</div><div class="ceo-read-val${ed.grade ? "" : " muted"}">${esc(ed.grade || "Not entered")}</div></div>
+                    </div>
+                  `}
+                </div>
+              `).join("") : `<div class="empty"><b>No education entries yet</b>Click "+ Add Education" to add a qualification.</div>`}
+            </div>
+          </section>
+
+          <!-- 4. PROFESSIONAL EXPERIENCE -->
+          <section class="ceo-sec-card" id="sec-experience">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">04</span>
+                <div>
+                  <h2>Professional Experience</h2>
+                  <div class="sub">Executive biography, current leadership role, and prior professional experience.</div>
+                </div>
+              </div>
+              ${canEdit ? `<button type="button" class="pill p" onclick="addCeoExperience()">+ Add Experience</button>` : ""}
+            </div>
+            <div class="ceo-form-grid">
+              ${renderFieldBlock("Current Position", "ceo-inp-currentPosition", p.currentPosition, { placeholder: "e.g. Founder & CEO at Hyna Studio", full: true })}
+              ${renderFieldBlock("Professional Biography / About Me", "ceo-inp-bio", p.bio, { multiline: true, full: true, placeholder: "Write an executive summary highlighting leadership, product vision, and engineering expertise..." })}
+            </div>
+            <div style="margin-top:16px">
+              <div class="ceo-field-label" style="margin-bottom:10px">PREVIOUS EXPERIENCE</div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                ${(p.previousExperience || []).length ? p.previousExperience.map((ex, idx) => `
+                  <div class="ceo-subcard" data-exp-idx="${idx}">
+                    <div class="ceo-subcard-top">
+                      <span class="tag">EXPERIENCE #${idx + 1}</span>
+                      ${isEditing ? `<button type="button" class="pill er" style="padding:4px 10px;font-size:12px" onclick="removeCeoExperience(${idx})">Remove</button>` : ""}
+                    </div>
+                    ${isEditing ? `
+                      <div class="ceo-form-grid cols-3">
+                        <div class="ceo-field-box"><label class="ceo-field-label">Role / Title <span style="color:var(--er)">*</span></label><input class="ceo-inp" data-f="role" value="${esc(ex.role || "")}" placeholder="e.g. Cloud Engineering Lead"></div>
+                        <div class="ceo-field-box"><label class="ceo-field-label">Organization</label><input class="ceo-inp" data-f="organization" value="${esc(ex.organization || "")}" placeholder="Organization name"></div>
+                        <div class="ceo-field-box"><label class="ceo-field-label">Duration</label><input class="ceo-inp" data-f="duration" value="${esc(ex.duration || "")}" placeholder="e.g. 2023 – 2025"></div>
+                      </div>
+                      <div class="ceo-field-box"><label class="ceo-field-label">Highlights / Summary</label><textarea class="ceo-textarea" data-f="description" style="min-height:68px" placeholder="Key deliverables or leadership impact...">${esc(ex.description || "")}</textarea></div>
+                    ` : `
+                      <div style="font-weight:700;font-size:14px;color:var(--tx)">${esc(ex.role)}${ex.organization ? ` · ${esc(ex.organization)}` : ""}</div>
+                      ${ex.duration ? `<div class="sub" style="font-size:12px">${esc(ex.duration)}</div>` : ""}
+                      ${ex.description ? `<div style="font-size:13px;color:#334155">${esc(ex.description)}</div>` : ""}
+                    `}
+                  </div>
+                `).join("") : `<div class="sub" style="padding:12px 14px;border-radius:12px;background:#fff;border:1px dashed #d5e0f2">No previous roles recorded yet. ${canEdit ? 'Click "+ Add Experience" to add prior experience.' : ""}</div>`}
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. SKILLS & EXPERTISE -->
+          <section class="ceo-sec-card" id="sec-skills">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">05</span>
+                <div>
+                  <h2>Skills &amp; Expertise</h2>
+                  <div class="sub">Technical capabilities, DevOps &amp; AI specialties, and executive leadership strengths.</div>
+                </div>
+              </div>
+              ${canEdit && !isEditing ? `<button type="button" class="pill p" onclick="enterCeoEditMode('sec-skills')">Manage Skills</button>` : ""}
+            </div>
+            <div class="ceo-form-grid">
+              <div class="ceo-subcard">
+                <div class="ceo-preview-label">Technical Skills</div>
+                <div class="ceo-chip-list">
+                  ${(p.technicalSkills || []).length ? p.technicalSkills.map((sk, idx) => `
+                    <span class="ceo-chip tech">
+                      ${esc(sk)}
+                      ${isEditing ? `<button type="button" class="ceo-chip-rm" onclick="removeCeoSkill('tech', ${idx})" title="Remove skill">×</button>` : ""}
+                    </span>
+                  `).join("") : `<span class="sub">No technical skills added.</span>`}
+                </div>
+                ${isEditing ? `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                    <input id="ceo-add-tech-skill-inp" class="ceo-inp" style="flex:1;min-width:160px" placeholder="Add technical skill..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCeoSkill('tech');}">
+                    <button type="button" class="pill p" onclick="addCeoSkill('tech')">+ Add Skill</button>
+                  </div>
+                  ${availableTechSuggestions.length ? `
+                    <div>
+                      <div class="sub" style="font-size:11px;margin-bottom:6px">Quick add suggested skills:</div>
+                      <div class="ceo-chip-list">
+                        ${availableTechSuggestions.map(sk => `<button type="button" class="ceo-chip-suggest" onclick="addCeoSkill('tech', '${esc(sk)}')">+ ${esc(sk)}</button>`).join("")}
+                      </div>
+                    </div>
+                  ` : ""}
+                ` : ""}
+              </div>
+
+              <div class="ceo-subcard">
+                <div class="ceo-preview-label">Leadership Skills</div>
+                <div class="ceo-chip-list">
+                  ${(p.leadershipSkills || []).length ? p.leadershipSkills.map((sk, idx) => `
+                    <span class="ceo-chip lead">
+                      ${esc(sk)}
+                      ${isEditing ? `<button type="button" class="ceo-chip-rm" onclick="removeCeoSkill('lead', ${idx})" title="Remove skill">×</button>` : ""}
+                    </span>
+                  `).join("") : `<span class="sub">No leadership skills added.</span>`}
+                </div>
+                ${isEditing ? `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                    <input id="ceo-add-lead-skill-inp" class="ceo-inp" style="flex:1;min-width:160px" placeholder="Add leadership skill..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCeoSkill('lead');}">
+                    <button type="button" class="pill p" onclick="addCeoSkill('lead')">+ Add Skill</button>
+                  </div>
+                  ${availableLeadSuggestions.length ? `
+                    <div>
+                      <div class="sub" style="font-size:11px;margin-bottom:6px">Quick add suggested leadership skills:</div>
+                      <div class="ceo-chip-list">
+                        ${availableLeadSuggestions.map(sk => `<button type="button" class="ceo-chip-suggest" onclick="addCeoSkill('lead', '${esc(sk)}')">+ ${esc(sk)}</button>`).join("")}
+                      </div>
+                    </div>
+                  ` : ""}
+                ` : ""}
+              </div>
+            </div>
+          </section>
+
+          <!-- 6. CERTIFICATIONS & ACHIEVEMENTS -->
+          <section class="ceo-sec-card" id="sec-certifications">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">06</span>
+                <div>
+                  <h2>Certifications &amp; Achievements</h2>
+                  <div class="sub">Industry credentials, featured projects, and notable milestones.</div>
+                </div>
+              </div>
+              ${canEdit ? `
+                <div class="ceo-btn-row">
+                  <button type="button" class="pill p" onclick="addCeoCertification()">+ Add Certification</button>
+                  <button type="button" class="pill p" onclick="addCeoAchievement()">+ Add Achievement</button>
+                </div>
+              ` : ""}
+            </div>
+            <div class="ceo-form-grid">
+              <div class="ceo-subcard">
+                <div class="ceo-subcard-top">
+                  <div class="ceo-preview-label">Certifications</div>
+                </div>
+                ${(p.certifications || []).length ? p.certifications.map((c, idx) => `
+                  <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2eaf7;display:flex;flex-direction:column;gap:8px" data-cert-idx="${idx}">
+                    <div class="ceo-subcard-top">
+                      <span class="tag">CERT #${idx + 1}</span>
+                      ${isEditing ? `<button type="button" class="pill er" style="padding:3px 9px;font-size:11px" onclick="removeCeoCertification(${idx})">Remove</button>` : ""}
+                    </div>
+                    ${isEditing ? `
+                      <input class="ceo-inp" data-f="title" value="${esc(c.title || "")}" placeholder="Certification Title *">
+                      <div class="ceo-form-grid">
+                        <input class="ceo-inp" data-f="issuer" value="${esc(c.issuer || "")}" placeholder="Issuing Organization">
+                        <input class="ceo-inp" data-f="year" value="${esc(c.year || "")}" placeholder="Year (e.g. 2026)">
+                      </div>
+                      <input class="ceo-inp" data-f="credentialUrl" type="url" value="${esc(c.credentialUrl || "")}" placeholder="Credential URL (https://...)">
+                    ` : `
+                      <div style="font-weight:700;color:var(--tx)">${esc(c.title)}</div>
+                      <div class="sub" style="font-size:12px">${esc(c.issuer || "Verified Credential")}${c.year ? ` · ${esc(c.year)}` : ""}</div>
+                      ${safeExternalHref(c.credentialUrl) ? `<a class="ceo-social-link" style="width:max-content" href="${esc(safeExternalHref(c.credentialUrl))}" target="_blank" rel="noopener noreferrer">View Credential ↗</a>` : ""}
+                    `}
+                  </div>
+                `).join("") : `<div class="sub" style="font-size:12.5px">No certifications added yet.</div>`}
+              </div>
+
+              <div class="ceo-subcard">
+                <div class="ceo-subcard-top">
+                  <div class="ceo-preview-label">Projects &amp; Achievements</div>
+                </div>
+                ${(p.achievements || []).length ? p.achievements.map((a, idx) => `
+                  <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2eaf7;display:flex;flex-direction:column;gap:8px" data-ach-idx="${idx}">
+                    <div class="ceo-subcard-top">
+                      <span class="tag ok">${esc((a.category || "ACHIEVEMENT").toUpperCase())}</span>
+                      ${isEditing ? `<button type="button" class="pill er" style="padding:3px 9px;font-size:11px" onclick="removeCeoAchievement(${idx})">Remove</button>` : ""}
+                    </div>
+                    ${isEditing ? `
+                      <input class="ceo-inp" data-f="title" value="${esc(a.title || "")}" placeholder="Project or Achievement Title *">
+                      <div class="ceo-form-grid">
+                        <select class="ceo-select" data-f="category">
+                          ${["Project", "Achievement", "Award", "Publication"].map(cat => `<option value="${esc(cat)}" ${a.category === cat ? "selected" : ""}>${esc(cat)}</option>`).join("")}
+                        </select>
+                        <input class="ceo-inp" data-f="year" value="${esc(a.year || "")}" placeholder="Year (e.g. 2026)">
+                      </div>
+                      <textarea class="ceo-textarea" data-f="description" style="min-height:64px" placeholder="Impact, outcomes, or technologies used...">${esc(a.description || "")}</textarea>
+                    ` : `
+                      <div style="font-weight:700;color:var(--tx)">${esc(a.title)}${a.year ? ` <span class="sub">(${esc(a.year)})</span>` : ""}</div>
+                      ${a.description ? `<div style="font-size:12.5px;color:#334155">${esc(a.description)}</div>` : ""}
+                    `}
+                  </div>
+                `).join("") : `<div class="sub" style="font-size:12.5px">No projects or achievements added yet.</div>`}
+              </div>
+            </div>
+          </section>
+
+          <!-- 7. SOCIAL & PROFESSIONAL LINKS -->
+          <section class="ceo-sec-card" id="sec-social-links">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">07</span>
+                <div>
+                  <h2>Social &amp; Professional Links</h2>
+                  <div class="sub">Public executive profiles across LinkedIn, GitHub, and personal portfolio.</div>
+                </div>
+              </div>
+              ${canEdit && !isEditing ? `<button type="button" class="pill p" onclick="enterCeoEditMode('sec-social-links')">Edit Links</button>` : ""}
+            </div>
+            <div class="ceo-form-grid cols-3">
+              ${renderFieldBlock("LinkedIn Profile URL", "ceo-inp-linkedin", p.links && p.links.linkedin, { type: "url", placeholder: "https://linkedin.com/in/...", emptyText: "Not linked" })}
+              ${renderFieldBlock("GitHub Profile URL", "ceo-inp-github", p.links && p.links.github, { type: "url", placeholder: "https://github.com/...", emptyText: "Not linked" })}
+              ${renderFieldBlock("Personal Portfolio URL", "ceo-inp-portfolio", p.links && p.links.portfolio, { type: "url", placeholder: "https://...", emptyText: "Not linked" })}
+            </div>
+            ${!isEditing ? `<div class="ceo-btn-row" style="margin-top:12px">${renderCeoSocialChipsHtml(p.links)}</div>` : ""}
+          </section>
+
+          <!-- 8. COMPANY SETTINGS -->
+          <section class="ceo-sec-card" id="sec-company-settings">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">08</span>
+                <div>
+                  <h2>Company Settings</h2>
+                  <div class="sub">Configure Hyna Studio corporate metadata, contact defaults, and work schedule.</div>
+                </div>
+              </div>
+              ${canEdit ? `<button type="button" class="pill ceo-btn-primary" onclick="saveCompanySettingsSection()">Save Company Settings</button>` : ""}
+            </div>
+            <div class="ceo-form-grid cols-3">
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-name">Organization Name <span style="color:var(--er)">*</span></label>
+                <input id="cs-inp-name" class="ceo-inp" value="${esc(cs.companyName || "Hyna Studio")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-email">Primary Official Contact Email</label>
+                <input id="cs-inp-email" type="email" class="ceo-inp" value="${esc(cs.contactEmail || "ceo@hynastudio.com")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-website">Corporate Website</label>
+                <input id="cs-inp-website" type="url" class="ceo-inp" value="${esc(cs.website || "")}" placeholder="https://www.hynastudio.com" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-tagline">Studio Tagline / Focus</label>
+                <input id="cs-inp-tagline" class="ceo-inp" value="${esc(cs.tagline || "")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-schedule">Working Days</label>
+                <input id="cs-inp-schedule" class="ceo-inp" value="${esc(cs.workSchedule || "Monday – Friday")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-timezone">Primary Timezone</label>
+                <input id="cs-inp-timezone" class="ceo-inp" value="${esc(cs.timezone || "Asia/Kolkata (IST, UTC+05:30)")}" ${canEdit ? "" : "disabled"}>
+              </div>
+            </div>
+          </section>
+
+          <!-- 9. ATTENDANCE POLICY -->
+          <section class="ceo-sec-card" id="sec-attendance-policy">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">09</span>
+                <div>
+                  <h2>Attendance Policy</h2>
+                  <div class="sub">Standard check-in cutoff schedule preserved for employee attendance tracking.</div>
+                </div>
+              </div>
+              <span class="tag ok">Active Cutoff: ${esc(shift)}</span>
+            </div>
+            <div class="ceo-subcard">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+                <div>
+                  <div style="font-weight:800;font-size:15px;color:var(--tx)">Standard Shift Check-In Cutoff</div>
+                  <div class="sub">Used to flag On-Time vs Late employee attendance logs.</div>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                  <input id="admin-shift-input" class="search" style="width:160px" value="${esc(shift)}" ${canEdit ? "" : "disabled"}>
+                  <button class="pill p" id="admin-shift-save" ${canEdit ? "" : "disabled"}>Save Policy</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          ${isEditing ? `
+            <div class="ceo-sticky-bar" style="position:static">
+              <div class="sub" style="font-size:12.5px">All changes are stored persistently in the Hyna Studio database.</div>
+              <div class="ceo-btn-row">
+                <button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+                <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>
+              </div>
+            </div>
+          ` : ""}
+        </div>`;
+
+      const saveBtn = document.getElementById('admin-shift-save');
+      const shiftInp = document.getElementById('admin-shift-input');
+      if (saveBtn && shiftInp) saveBtn.onclick = () => {
+        if (!HynaDB.isAdmin(HynaDB.resolveCurrentUser())) {
+          toast('Permission denied: Only CEO / Admin can update Attendance Policy.', 'er');
+          return;
+        }
+        const val = (shiftInp.value || '').trim();
+        if (!val) {
+          toast('Shift check-in cutoff time cannot be empty.', 'er');
+          shiftInp.focus();
+          return;
+        }
+        if (!/^\d{1,2}:\d{2}(:\d{2})?(\s*(AM|PM))?$/i.test(val)) {
+          toast('Please enter a valid time (e.g. 09:00 AM).', 'er');
+          shiftInp.focus();
+          return;
+        }
+        if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+        const d = HynaDB.load();
+        d.shift_policy = val;
+        HynaDB.save(d);
+        toast('Shift policy updated to ' + val, 'ok');
+        if (!window._ceoProfileEditMode) {
+          renderAdminModule("settings", "Company Settings");
+        } else {
+          const activeTag = document.querySelector("#sec-attendance-policy .tag.ok");
+          if (activeTag) activeTag.textContent = "Active Cutoff: " + val;
+        }
+      };
     }
 
     function removeAdminMeeting(idx) {
@@ -11841,7 +13012,9 @@ Chief Executive Officer | HynaStudio`;
     initSwipeInteraction();
 
     /* Initialize Application */
-    if (typeof HynaDB !== "undefined") {
+    if (typeof syncCeoShellIdentity === "function") {
+      syncCeoShellIdentity();
+    } else if (typeof HynaDB !== "undefined") {
       const topUser = HynaDB.resolveCurrentUser();
       const tbN = document.getElementById('tb-user-name');
       const tbE = document.getElementById('tb-user-email');
