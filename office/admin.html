@@ -5517,6 +5517,8 @@
           attendance: [],
           shift_policy: "09:00 AM",
           leave_requests: [],
+          ceo_profile: this.getDefaultCeoProfile(),
+          company_settings: this.getDefaultCompanySettings(),
           seed_purged_v5: true,
           seed_purged_v6: true
         };
@@ -5525,6 +5527,67 @@
         return emptyDb;
       },
 
+      getDefaultCeoProfile() {
+        return {
+          fullName: "Vignesh V L",
+          designation: "Founder & CEO",
+          organization: "Hyna Studio",
+          email: "ceo@hynastudio.com",
+          phone: "",
+          location: "",
+          photoDataUrl: "",
+          photoUpdatedAt: "",
+          bio: "Founder & CEO of Hyna Studio focused on building resilient software platforms, cloud/DevOps automation pipelines, and intelligent agentic AI systems.",
+          currentPosition: "Founder & CEO at Hyna Studio",
+          previousExperience: [],
+          technicalSkills: [
+            "Cloud Computing",
+            "DevOps Engineering",
+            "Docker & Kubernetes",
+            "CI/CD Automation",
+            "Linux Administration",
+            "Jenkins",
+            "Agentic AI & Automation",
+            "Software Development"
+          ],
+          leadershipSkills: [
+            "Product Research & Development",
+            "Business Management"
+          ],
+          educations: [
+            {
+              id: "edu_smce_be_cse",
+              institution: "Stella Mary's College of Engineering",
+              degree: "Bachelor of Engineering (B.E.)",
+              department: "Computer Science and Engineering",
+              startYear: "2025",
+              endYear: "2029",
+              status: "Currently Pursuing",
+              grade: ""
+            }
+          ],
+          certifications: [],
+          achievements: [],
+          links: {
+            linkedin: "",
+            github: "",
+            portfolio: ""
+          },
+          updatedAt: ""
+        };
+      },
+
+      getDefaultCompanySettings() {
+        return {
+          companyName: "Hyna Studio",
+          tagline: "Product Engineering, Cloud & Agentic AI Studio",
+          website: "https://www.hynastudio.com",
+          contactEmail: "ceo@hynastudio.com",
+          workSchedule: "Monday – Friday",
+          timezone: "Asia/Kolkata (IST, UTC+05:30)",
+          updatedAt: ""
+        };
+      },
 
       seedDefaultCompanyData(db) {
         let changed = false;
@@ -5532,6 +5595,25 @@
         if (!Array.isArray(db.projects)) { db.projects = []; changed = true; }
         if (!Array.isArray(db.project_members)) { db.project_members = []; changed = true; }
         if (!Array.isArray(db.attendance)) { db.attendance = []; changed = true; }
+
+        if (!db.ceo_profile || typeof db.ceo_profile !== "object") {
+          db.ceo_profile = this.getDefaultCeoProfile();
+          changed = true;
+        } else {
+          const cp = db.ceo_profile;
+          if (!Array.isArray(cp.educations)) { cp.educations = []; changed = true; }
+          if (!Array.isArray(cp.previousExperience)) { cp.previousExperience = []; changed = true; }
+          if (!Array.isArray(cp.technicalSkills)) { cp.technicalSkills = []; changed = true; }
+          if (!Array.isArray(cp.leadershipSkills)) { cp.leadershipSkills = []; changed = true; }
+          if (!Array.isArray(cp.certifications)) { cp.certifications = []; changed = true; }
+          if (!Array.isArray(cp.achievements)) { cp.achievements = []; changed = true; }
+          if (!cp.links || typeof cp.links !== "object") { cp.links = { linkedin: "", github: "", portfolio: "" }; changed = true; }
+        }
+
+        if (!db.company_settings || typeof db.company_settings !== "object") {
+          db.company_settings = this.getDefaultCompanySettings();
+          changed = true;
+        }
 
         db.deleted_employee_ids = db.deleted_employee_ids || [];
         db.deleted_employee_emails = db.deleted_employee_emails || [];
@@ -6586,11 +6668,249 @@
         return db.shift_policy || "09:00 AM";
       },
 
-      setShiftPolicy(policyStr) {
+      setShiftPolicy(policyStr, actor) {
+        if (actor) this.assertAdmin(actor);
         const db = this.load();
         db.shift_policy = (policyStr || "09:00 AM").trim();
         this.save(db);
         return db.shift_policy;
+      },
+
+      isValidHttpUrl(val) {
+        if (!val) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === "http:" || parsed.protocol === "https:";
+        } catch (e) {
+          return false;
+        }
+      },
+
+      isSafeImageDataUrl(val) {
+        if (!val) return true;
+        return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(String(val).trim());
+      },
+
+      getCeoProfile() {
+        const db = this.load();
+        return JSON.parse(JSON.stringify(db.ceo_profile || this.getDefaultCeoProfile()));
+      },
+
+      validateCeoProfile(input) {
+        const errors = [];
+        const src = input && typeof input === "object" ? input : {};
+        const linksIn = src.links && typeof src.links === "object" ? src.links : {};
+
+        const fullName = String(src.fullName || "").trim();
+        const designation = String(src.designation || "").trim();
+        const organization = String(src.organization || "").trim();
+        const email = String(src.email || "").trim();
+        const phone = String(src.phone || "").trim();
+        const location = String(src.location || "").trim();
+        const bio = String(src.bio || "").trim();
+        const currentPosition = String(src.currentPosition || "").trim();
+        const photoDataUrl = String(src.photoDataUrl || "").trim();
+
+        if (!fullName || fullName.length < 2) errors.push("Full Name is required (minimum 2 characters).");
+        if (!designation) errors.push("Designation is required.");
+        if (!organization) errors.push("Organization is required.");
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errors.push("A valid Official Email Address is required.");
+        }
+        if (phone && !/^[+\d\s().-]{7,20}$/.test(phone)) {
+          errors.push("Phone Number must contain 7 to 20 valid digits/symbols.");
+        }
+        if (!this.isSafeImageDataUrl(photoDataUrl)) {
+          errors.push("Profile photo must be a safe JPEG, PNG, or WebP image.");
+        }
+
+        const linkedin = String(linksIn.linkedin || "").trim();
+        const github = String(linksIn.github || "").trim();
+        const portfolio = String(linksIn.portfolio || "").trim();
+        if (linkedin && !this.isValidHttpUrl(linkedin)) errors.push("LinkedIn URL must start with http:// or https://.");
+        if (github && !this.isValidHttpUrl(github)) errors.push("GitHub URL must start with http:// or https://.");
+        if (portfolio && !this.isValidHttpUrl(portfolio)) errors.push("Portfolio URL must start with http:// or https://.");
+
+        const normEducations = (Array.isArray(src.educations) ? src.educations : []).map((ed, idx) => {
+          const item = {
+            id: String(ed.id || uid("edu")),
+            institution: String(ed.institution || "").trim(),
+            degree: String(ed.degree || "").trim(),
+            department: String(ed.department || "").trim(),
+            startYear: String(ed.startYear || "").trim(),
+            endYear: String(ed.endYear || "").trim(),
+            status: String(ed.status || "Currently Pursuing").trim() || "Currently Pursuing",
+            grade: String(ed.grade || "").trim()
+          };
+          if (!item.institution) errors.push(`Education #${idx + 1}: Institution / College Name is required.`);
+          if (!item.degree) errors.push(`Education #${idx + 1}: Degree is required.`);
+          if (item.startYear && !/^(19|20|21)\d{2}$/.test(item.startYear)) {
+            errors.push(`Education #${idx + 1}: Start Year must be a 4-digit year.`);
+          }
+          if (item.endYear && !/^(19|20|21)\d{2}$/.test(item.endYear)) {
+            errors.push(`Education #${idx + 1}: Expected Graduation Year must be a 4-digit year.`);
+          }
+          if (item.startYear && item.endYear && /^(19|20|21)\d{2}$/.test(item.startYear) && /^(19|20|21)\d{2}$/.test(item.endYear)) {
+            if (Number(item.endYear) < Number(item.startYear)) {
+              errors.push(`Education #${idx + 1}: Graduation year cannot be earlier than Start Year.`);
+            }
+          }
+          return item;
+        });
+
+        const normExperience = (Array.isArray(src.previousExperience) ? src.previousExperience : []).map((ex, idx) => {
+          const item = {
+            id: String(ex.id || uid("exp")),
+            role: String(ex.role || "").trim(),
+            organization: String(ex.organization || "").trim(),
+            duration: String(ex.duration || "").trim(),
+            description: String(ex.description || "").trim()
+          };
+          if (!item.role) errors.push(`Previous Experience #${idx + 1}: Role / Title is required.`);
+          return item;
+        });
+
+        const cleanSkillList = arr => {
+          const out = [];
+          const seen = new Set();
+          (Array.isArray(arr) ? arr : []).forEach(s => {
+            const val = String(s || "").trim();
+            if (val && !seen.has(val.toLowerCase())) {
+              seen.add(val.toLowerCase());
+              out.push(val);
+            }
+          });
+          return out;
+        };
+
+        const normCerts = (Array.isArray(src.certifications) ? src.certifications : []).map((c, idx) => {
+          const item = {
+            id: String(c.id || uid("cert")),
+            title: String(c.title || "").trim(),
+            issuer: String(c.issuer || "").trim(),
+            year: String(c.year || "").trim(),
+            credentialUrl: String(c.credentialUrl || "").trim()
+          };
+          if (!item.title) errors.push(`Certification #${idx + 1}: Certification title is required.`);
+          if (item.credentialUrl && !this.isValidHttpUrl(item.credentialUrl)) {
+            errors.push(`Certification #${idx + 1}: Credential URL must start with http:// or https://.`);
+          }
+          return item;
+        });
+
+        const normAchievements = (Array.isArray(src.achievements) ? src.achievements : []).map((a, idx) => {
+          const item = {
+            id: String(a.id || uid("ach")),
+            title: String(a.title || "").trim(),
+            category: String(a.category || "Achievement").trim() || "Achievement",
+            year: String(a.year || "").trim(),
+            description: String(a.description || "").trim()
+          };
+          if (!item.title) errors.push(`Project / Achievement #${idx + 1}: Title is required.`);
+          return item;
+        });
+
+        return {
+          errors,
+          normalized: {
+            fullName,
+            designation,
+            organization,
+            email,
+            phone,
+            location,
+            photoDataUrl,
+            photoUpdatedAt: String(src.photoUpdatedAt || ""),
+            bio,
+            currentPosition,
+            previousExperience: normExperience,
+            technicalSkills: cleanSkillList(src.technicalSkills),
+            leadershipSkills: cleanSkillList(src.leadershipSkills),
+            educations: normEducations,
+            certifications: normCerts,
+            achievements: normAchievements,
+            links: { linkedin, github, portfolio },
+            updatedAt: String(src.updatedAt || "")
+          }
+        };
+      },
+
+      saveCeoProfile(input, actor) {
+        this.assertAdmin(actor);
+        const { errors, normalized } = this.validateCeoProfile(input);
+        if (errors.length) {
+          const err = new Error(errors[0]);
+          err.errors = errors;
+          throw err;
+        }
+        const db = this.load();
+        normalized.updatedAt = new Date().toISOString();
+        if (normalized.photoDataUrl && (!db.ceo_profile || db.ceo_profile.photoDataUrl !== normalized.photoDataUrl)) {
+          normalized.photoUpdatedAt = normalized.updatedAt;
+        } else if (!normalized.photoDataUrl) {
+          normalized.photoUpdatedAt = "";
+        }
+        db.ceo_profile = normalized;
+        this.save(db);
+        return JSON.parse(JSON.stringify(db.ceo_profile));
+      },
+
+      updateCeoPhoto(dataUrl, actor) {
+        this.assertAdmin(actor);
+        const cleanUrl = String(dataUrl || "").trim();
+        if (!this.isSafeImageDataUrl(cleanUrl)) {
+          throw new Error("Invalid photo format. Please upload a JPEG, PNG, or WebP image.");
+        }
+        const db = this.load();
+        if (!db.ceo_profile) db.ceo_profile = this.getDefaultCeoProfile();
+        db.ceo_profile.photoDataUrl = cleanUrl;
+        db.ceo_profile.photoUpdatedAt = cleanUrl ? new Date().toISOString() : "";
+        db.ceo_profile.updatedAt = new Date().toISOString();
+        this.save(db);
+        return JSON.parse(JSON.stringify(db.ceo_profile));
+      },
+
+      getCompanySettings() {
+        const db = this.load();
+        return JSON.parse(JSON.stringify(db.company_settings || this.getDefaultCompanySettings()));
+      },
+
+      saveCompanySettings(input, actor) {
+        this.assertAdmin(actor);
+        const src = input && typeof input === "object" ? input : {};
+        const companyName = String(src.companyName || "").trim();
+        const tagline = String(src.tagline || "").trim();
+        const website = String(src.website || "").trim();
+        const contactEmail = String(src.contactEmail || "").trim();
+        const workSchedule = String(src.workSchedule || "").trim() || "Monday – Friday";
+        const timezone = String(src.timezone || "").trim() || "Asia/Kolkata (IST, UTC+05:30)";
+
+        const errors = [];
+        if (!companyName) errors.push("Organization Name is required.");
+        if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+          errors.push("Primary Contact Email must be valid.");
+        }
+        if (website && !this.isValidHttpUrl(website)) {
+          errors.push("Corporate Website URL must start with http:// or https://.");
+        }
+        if (errors.length) {
+          const err = new Error(errors[0]);
+          err.errors = errors;
+          throw err;
+        }
+
+        const db = this.load();
+        db.company_settings = {
+          companyName,
+          tagline,
+          website,
+          contactEmail,
+          workSchedule,
+          timezone,
+          updatedAt: new Date().toISOString()
+        };
+        this.save(db);
+        return JSON.parse(JSON.stringify(db.company_settings));
       },
 
       parseShiftMinutes(timeStr) {
