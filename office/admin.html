@@ -107,11 +107,8 @@
 
     html.hyna-entering .app {
       position: relative;
-      z-index: 9999;
-      background: linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%);
-      clip-path: circle(0px at 0px 0px);
-      -webkit-clip-path: circle(0px at 0px 0px);
       z-index: 1;
+      background: linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%);
     }
   </style>
   <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
@@ -2268,46 +2265,6 @@
       }
     }
 
-    /* Smooth Single-Page Reveal from Top-Left to Bottom-Right */
-    html.hyna-entering .app {
-      position: relative;
-      z-index: 9999;
-      background: linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%);
-      clip-path: circle(0px at 0px 0px);
-      -webkit-clip-path: circle(0px at 0px 0px);
-      transition: clip-path 1.55s cubic-bezier(.16, 1, .3, 1), -webkit-clip-path 1.55s cubic-bezier(.16, 1, .3, 1);
-      will-change: clip-path;
-    }
-
-    html.hyna-entering.hyna-reveal .app {
-      clip-path: circle(175vmax at 0px 0px);
-      -webkit-clip-path: circle(175vmax at 0px 0px);
-    }
-
-    /* Smooth Glitch-Free GPU Entrance Animations for All Dashboard Elements */
-    html.hyna-entering.hyna-anim-prep .side,
-    html.hyna-entering.hyna-anim-prep .side .brand {
-      opacity: 1 !important;
-      transform: none !important;
-      transition: none !important;
-    }
-
-    html.hyna-anim-prep .side {
-      opacity: 0;
-      transform: translate3d(-16px, 0, 0);
-      transition: opacity .78s cubic-bezier(.16, 1, .3, 1), transform .82s cubic-bezier(.16, 1, .3, 1);
-      will-change: opacity, transform;
-    }
-
-    html.hyna-anim-prep .side .brand,
-    html.hyna-anim-prep .side .nav-group-label,
-    html.hyna-anim-prep .side .nav,
-    html.hyna-anim-prep .side .side-footer {
-      opacity: 0;
-      transform: translate3d(-10px, 0, 0);
-      transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
-      will-change: opacity, transform;
-    }
     /* Smooth Pure-GPU Crossfade Reveal + Lightweight Entrance */
     @media (min-width: 901px) {
       html.hyna-anim-prep .side {
@@ -2355,17 +2312,40 @@
     }
 
     html.hyna-anim-go #v-dashboard .adm-h1,
-    html.hyna-anim-go #v-dashboard .adm-sub { transition-delay: .02s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) { transition-delay: .04s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) { transition-delay: .07s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) { transition-delay: .10s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) { transition-delay: .13s; }
+    html.hyna-anim-go #v-dashboard .adm-sub {
+      transition-delay: .02s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) {
+      transition-delay: .04s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) {
+      transition-delay: .07s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) {
+      transition-delay: .10s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) {
+      transition-delay: .13s;
+    }
+
     html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:first-child,
-    html.hyna-anim-go #v-dashboard .adm-att { transition-delay: .12s; }
+    html.hyna-anim-go #v-dashboard .adm-att {
+      transition-delay: .12s;
+    }
+
     html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1),
     html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2),
-    html.hyna-anim-go #v-dashboard .adm-meet { transition-delay: .16s; }
-    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:last-child { transition-delay: .18s; }
+    html.hyna-anim-go #v-dashboard .adm-meet {
+      transition-delay: .16s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:last-child {
+      transition-delay: .18s;
+    }
 
     /* Admin Home Dashboard Screen (Plus Jakarta Sans, #2f5bff, 26px cards) */
     #v-dashboard {
@@ -12964,6 +12944,11 @@ Chief Executive Officer | HynaStudio`;
         }
       };
     }
+    $("#global-search").onkeydown = (e) => {
+      if (e.key === "Enter") {
+        toast(`Searching across HynaStudio records for "${e.target.value}"`);
+      }
+    };
     const searchKbdBtn = document.getElementById("search-kbd-btn");
     if (searchKbdBtn) {
       searchKbdBtn.onclick = () => {
@@ -12994,6 +12979,7 @@ Chief Executive Officer | HynaStudio`;
     function closeSwipeSheet() {
       const overlay = $("#swipe-sheet-layer");
       if (overlay) overlay.classList.remove("open");
+      overlay.classList.remove("open");
       resetSwipeKnob();
       activeSwipeCallback = null;
     }
@@ -13009,6 +12995,11 @@ Chief Executive Officer | HynaStudio`;
       }
       if (fill) fill.style.width = "0%";
       if (label) label.style.opacity = "1";
+      knob.style.transform = `translateX(0px)`;
+      knob.classList.remove("success");
+      knob.innerHTML = "→";
+      fill.style.width = "0%";
+      label.style.opacity = "1";
       swipeDragging = false;
       swipeCurrentX = 0;
     }
