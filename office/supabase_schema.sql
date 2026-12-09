@@ -6,8 +6,6 @@ DROP TRIGGER IF EXISTS trg_module_assignment_progress ON public.module_assignmen
 DROP TRIGGER IF EXISTS trg_proj_module_progress ON public.project_modules;
 DROP FUNCTION IF EXISTS public.fn_auto_award_module_xp() CASCADE;
 DROP FUNCTION IF EXISTS public.fn_recalculate_project_progress() CASCADE;
-DROP TABLE IF EXISTS public.company_settings CASCADE;
-DROP TABLE IF EXISTS public.ceo_profiles CASCADE;
 DROP TABLE IF EXISTS public.helpdesk_tickets CASCADE;
 DROP TABLE IF EXISTS public.payroll_records CASCADE;
 DROP TABLE IF EXISTS public.leave_requests CASCADE;
@@ -435,63 +433,6 @@ ALTER TABLE public.payroll_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bulletins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.executive_approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.helpdesk_tickets ENABLE ROW LEVEL SECURITY;
-
--- ============================================================================
--- 16B. CEO PROFILE & COMPANY SETTINGS TABLES
--- ============================================================================
-CREATE TABLE IF NOT EXISTS public.ceo_profiles (
-    id VARCHAR(40) PRIMARY KEY DEFAULT 'ceo_primary',
-    full_name VARCHAR(120) NOT NULL,
-    designation VARCHAR(100) NOT NULL,
-    organization VARCHAR(120) NOT NULL,
-    official_email VARCHAR(160) NOT NULL,
-    phone VARCHAR(40) DEFAULT '',
-    location VARCHAR(120) DEFAULT '',
-    linkedin_url TEXT DEFAULT '',
-    github_url TEXT DEFAULT '',
-    portfolio_url TEXT DEFAULT '',
-    photo_data_url TEXT DEFAULT '',
-    bio TEXT DEFAULT '',
-    current_position VARCHAR(160) DEFAULT '',
-    previous_experience TEXT DEFAULT '',
-    educations JSONB DEFAULT '[]'::jsonb NOT NULL,
-    technical_skills JSONB DEFAULT '[]'::jsonb NOT NULL,
-    leadership_skills JSONB DEFAULT '[]'::jsonb NOT NULL,
-    certifications JSONB DEFAULT '[]'::jsonb NOT NULL,
-    achievements JSONB DEFAULT '[]'::jsonb NOT NULL,
-    updated_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS public.company_settings (
-    id VARCHAR(40) PRIMARY KEY DEFAULT 'default',
-    company_name VARCHAR(120) NOT NULL DEFAULT 'Hyna Studio',
-    industry VARCHAR(140) DEFAULT 'Agentic AI & Software Engineering',
-    website TEXT DEFAULT 'https://www.hynastudio.com',
-    support_email VARCHAR(160) DEFAULT 'ceo@hynastudio.com',
-    timezone VARCHAR(80) DEFAULT 'Asia/Kolkata (IST, UTC+05:30)',
-    workweek VARCHAR(80) DEFAULT 'Monday - Friday',
-    shift_policy VARCHAR(40) DEFAULT '09:00 AM',
-    updated_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
-);
-
-ALTER TABLE public.ceo_profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.company_settings ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow authenticated read ceo_profiles" ON public.ceo_profiles FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Allow authenticated read company_settings" ON public.company_settings FOR SELECT TO authenticated USING (true);
-
-CREATE POLICY "Allow employees read ceo_profiles or ceo write" ON public.ceo_profiles
-FOR ALL TO authenticated
-USING (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'))
-WITH CHECK (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'));
-
-CREATE POLICY "Allow ceo write company_settings" ON public.company_settings
-FOR ALL TO authenticated
-USING (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'))
-WITH CHECK (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'));
 
 CREATE POLICY "Allow authenticated read employees" ON public.employees FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Allow authenticated read projects" ON public.projects FOR SELECT TO authenticated USING (true);
