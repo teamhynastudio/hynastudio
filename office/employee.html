@@ -4238,9 +4238,11 @@
       submitLeaveRequest(leaveInput, actor) {
         const db = this.load();
         const empId = leaveInput.employee_id || actor.id;
-        const emp = db.employees.find(e => e.id === empId);
+        const targetEmail = (leaveInput.employee_email || actor.email || "").trim().toLowerCase();
+        const emp = db.employees.find(e => e.id === empId || (targetEmail && (e.email || "").toLowerCase() === targetEmail));
         const empName = emp ? emp.name : (leaveInput.employee_name || actor.name || "Employee");
-        const empEmail = emp ? emp.email : (actor.email || "");
+        const empEmail = emp ? emp.email : (leaveInput.employee_email || actor.email || "");
+        const empDept = (emp && emp.department) || leaveInput.employee_department || "Operations";
 
         const start = leaveInput.start_date;
         const end = leaveInput.end_date || start;
@@ -4254,9 +4256,10 @@
 
         const newReq = {
           id: uid("lv"),
-          employee_id: empId,
+          employee_id: emp ? emp.id : empId,
           employee_name: empName,
           employee_email: empEmail,
+          employee_department: empDept,
           leave_type: leaveInput.leave_type || "Casual Leave (CL)",
           start_date: start,
           end_date: end,
@@ -5343,6 +5346,10 @@
 
         if (!start_date) {
           toast("Please select leave dates");
+          return;
+        }
+        if (end_date && end_date < start_date) {
+          toast("End date cannot be earlier than start date");
           return;
         }
 
