@@ -12937,6 +12937,13 @@ Chief Executive Officer | HynaStudio`;
     }
 
     /* Global Search */
+    if ($("#global-search")) {
+      $("#global-search").onkeydown = (e) => {
+        if (e.key === "Enter") {
+          toast(`Searching across HynaStudio records for "${e.target.value}"`);
+        }
+      };
+    }
     $("#global-search").onkeydown = (e) => {
       if (e.key === "Enter") {
         toast(`Searching across HynaStudio records for "${e.target.value}"`);
@@ -12971,6 +12978,7 @@ Chief Executive Officer | HynaStudio`;
 
     function closeSwipeSheet() {
       const overlay = $("#swipe-sheet-layer");
+      if (overlay) overlay.classList.remove("open");
       overlay.classList.remove("open");
       resetSwipeKnob();
       activeSwipeCallback = null;
@@ -12980,6 +12988,13 @@ Chief Executive Officer | HynaStudio`;
       const knob = $("#swipe-knob");
       const fill = $("#swipe-track-fill");
       const label = $("#swipe-track-label");
+      if (knob) {
+        knob.style.transform = `translateX(0px)`;
+        knob.classList.remove("success");
+        knob.innerHTML = "→";
+      }
+      if (fill) fill.style.width = "0%";
+      if (label) label.style.opacity = "1";
       knob.style.transform = `translateX(0px)`;
       knob.classList.remove("success");
       knob.innerHTML = "→";
@@ -12994,6 +13009,7 @@ Chief Executive Officer | HynaStudio`;
       const knob = $("#swipe-knob");
       const fill = $("#swipe-track-fill");
       const label = $("#swipe-track-label");
+      if (!track || !knob || !fill || !label) return;
 
       function onPointerDown(e) {
         swipeDragging = true;
