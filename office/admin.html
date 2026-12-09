@@ -3853,6 +3853,7 @@
       justify-content: center;
       overflow: auto;
     }
+
     /* ============================================================
        CEO Profile & Settings Enhancement Styles
        ============================================================ */
@@ -4310,6 +4311,7 @@
     }
 
     @media (max-width: 900px) {
+
       .ceo-preview-grid,
       .ceo-form-grid,
       .ceo-form-grid.cols-3 {
@@ -4358,7 +4360,8 @@
       </div>
       <div class="nav-container" id="nav"></div>
       <div class="side-footer">
-        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" src="/office/assets/hyna_logo.jpg" alt="HynaStudio"></div>
+        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" src="/office/assets/hyna_logo.jpg"
+            alt="HynaStudio"></div>
         <div class="nm" style="font-size:12px;flex:1">
           HynaStudio
           <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Enterprise Core</small>
@@ -8458,10 +8461,10 @@
             <div class="ceo-btn-row">
               <button type="button" class="pill" onclick="openCeoPreviewModal()">Preview Profile</button>
               ${canEdit ? (isEditing
-                ? `<button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+          ? `<button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
                    <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>`
-                : `<button type="button" class="pill ceo-btn-primary" onclick="enterCeoEditMode()">Edit Profile</button>`)
-              : `<span class="tag wr">Read-Only (CEO/Admin Only)</span>`}
+          : `<button type="button" class="pill ceo-btn-primary" onclick="enterCeoEditMode()">Edit Profile</button>`)
+          : `<span class="tag wr">Read-Only (CEO/Admin Only)</span>`}
             </div>
           </div>
 
@@ -9959,7 +9962,6 @@ Chief Executive Officer | HynaStudio`;
         if (kpiLbl1) kpiLbl1.textContent = "MY STATUS TODAY";
         if (kpiSub1) kpiSub1.textContent = hasClockedIn ? "shift verified" : "pending check-in";
         const pEl = $("#att-present-count"); if (pEl) { pEl.textContent = hasClockedIn ? "PRESENT" : "ABSENT"; pEl.className = hasClockedIn ? "ok" : "er"; }
-
         if (kpiLbl2) kpiLbl2.textContent = "MY CHECK-IN TIME";
         if (kpiSub2) kpiSub2.textContent = hasClockedIn ? "official timestamp" : "awaiting login";
         const aEl = $("#att-absent-count"); if (aEl) { aEl.textContent = hasClockedIn ? myLog.time : "—"; aEl.className = hasClockedIn ? "" : "sub"; }
