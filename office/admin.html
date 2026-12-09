@@ -22,6 +22,9 @@
         if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('hyna-anim-prep');
         }
+        setTimeout(function () {
+          document.documentElement.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
+        }, 1600);
       } catch (e) { }
     })();
   </script>
@@ -39,9 +42,18 @@
       display: block;
       position: fixed;
       inset: 0;
-      z-index: 9998;
+      z-index: 10002;
       background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
-      pointer-events: all;
+      pointer-events: none;
+      opacity: 1;
+      visibility: visible;
+      will-change: opacity;
+      transition: opacity .42s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .42s;
+    }
+
+    html.hyna-entering.hyna-reveal #hyna-entry-splash {
+      opacity: 0;
+      visibility: hidden;
     }
 
     .hyna-entry-core {
@@ -99,6 +111,7 @@
       background: linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%);
       clip-path: circle(0px at 0px 0px);
       -webkit-clip-path: circle(0px at 0px 0px);
+      z-index: 1;
     }
   </style>
   <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
@@ -2295,14 +2308,23 @@
       transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
       will-change: opacity, transform;
     }
+    /* Smooth Pure-GPU Crossfade Reveal + Lightweight Entrance */
+    @media (min-width: 901px) {
+      html.hyna-anim-prep .side {
+        opacity: 0;
+        transform: translate3d(-10px, 0, 0);
+        transition: opacity .38s cubic-bezier(.22, 1, .36, 1), transform .4s cubic-bezier(.22, 1, .36, 1);
+      }
 
-    html.hyna-anim-prep .top-bar>* {
-      opacity: 0;
-      transform: translate3d(0, -10px, 0);
-      transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
-      will-change: opacity, transform;
+      html.hyna-entering.hyna-anim-prep .side,
+      html.hyna-entering.hyna-anim-prep .side .brand {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
     }
 
+    html.hyna-anim-prep .top-bar>*,
     html.hyna-anim-prep #v-dashboard .adm-h1,
     html.hyna-anim-prep #v-dashboard .adm-sub,
     html.hyna-anim-prep #v-dashboard .adm-stat,
@@ -2313,16 +2335,11 @@
     html.hyna-anim-prep #v-dashboard .adm-pill,
     html.hyna-anim-prep #v-dashboard .adm-m-item {
       opacity: 0;
-      transform: translate3d(0, 16px, 0) scale3d(.988, .988, 1);
-      transition: opacity .76s cubic-bezier(.16, 1, .3, 1), transform .8s cubic-bezier(.16, 1, .3, 1);
-      will-change: opacity, transform;
+      transform: translate3d(0, 10px, 0);
+      transition: opacity .36s cubic-bezier(.22, 1, .36, 1), transform .4s cubic-bezier(.22, 1, .36, 1);
     }
 
     html.hyna-anim-go .side,
-    html.hyna-anim-go .side .brand,
-    html.hyna-anim-go .side .nav-group-label,
-    html.hyna-anim-go .side .nav,
-    html.hyna-anim-go .side .side-footer,
     html.hyna-anim-go .top-bar>*,
     html.hyna-anim-go #v-dashboard .adm-h1,
     html.hyna-anim-go #v-dashboard .adm-sub,
@@ -2334,142 +2351,21 @@
     html.hyna-anim-go #v-dashboard .adm-pill,
     html.hyna-anim-go #v-dashboard .adm-m-item {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+      transform: translate3d(0, 0, 0);
     }
 
-    html.hyna-anim-go .side {
-      transition-delay: .02s;
-    }
-
-    html.hyna-anim-go .side .brand {
-      transition-delay: .06s;
-    }
-
-    html.hyna-anim-go .side .nav-group-label {
-      transition-delay: .1s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(1) {
-      transition-delay: .12s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(2) {
-      transition-delay: .15s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(3) {
-      transition-delay: .18s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(4) {
-      transition-delay: .21s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(5) {
-      transition-delay: .24s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(6) {
-      transition-delay: .27s;
-    }
-
-    html.hyna-anim-go .side .nav:nth-of-type(n+7) {
-      transition-delay: .3s;
-    }
-
-    html.hyna-anim-go .side .side-footer {
-      transition-delay: .34s;
-    }
-
-    html.hyna-anim-go .top-bar> :nth-child(1),
-    html.hyna-anim-go .top-bar> :nth-child(2) {
-      transition-delay: .08s;
-    }
-
-    html.hyna-anim-go .top-bar> :nth-child(3) {
-      transition-delay: .14s;
-    }
-
-    html.hyna-anim-go .top-bar> :nth-child(4),
-    html.hyna-anim-go .top-bar> :nth-child(5) {
-      transition-delay: .2s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-h1 {
-      transition-delay: .12s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-sub {
-      transition-delay: .18s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) {
-      transition-delay: .22s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) {
-      transition-delay: .28s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) {
-      transition-delay: .34s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) {
-      transition-delay: .4s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:first-child {
-      transition-delay: .44s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1) {
-      transition-delay: .5s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2) {
-      transition-delay: .56s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:last-child {
-      transition-delay: .62s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-att {
-      transition-delay: .46s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-meet {
-      transition-delay: .54s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(1) {
-      transition-delay: .52s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(2) {
-      transition-delay: .57s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(3) {
-      transition-delay: .62s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(4) {
-      transition-delay: .67s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(1) {
-      transition-delay: .6s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(2) {
-      transition-delay: .66s;
-    }
-
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(3) {
-      transition-delay: .72s;
-    }
+    html.hyna-anim-go #v-dashboard .adm-h1,
+    html.hyna-anim-go #v-dashboard .adm-sub { transition-delay: .02s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) { transition-delay: .04s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) { transition-delay: .07s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) { transition-delay: .10s; }
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) { transition-delay: .13s; }
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:first-child,
+    html.hyna-anim-go #v-dashboard .adm-att { transition-delay: .12s; }
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1),
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2),
+    html.hyna-anim-go #v-dashboard .adm-meet { transition-delay: .16s; }
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:last-child { transition-delay: .18s; }
 
     /* Admin Home Dashboard Screen (Plus Jakarta Sans, #2f5bff, 26px cards) */
     #v-dashboard {
@@ -13035,102 +12931,6 @@ Chief Executive Officer | HynaStudio`;
             </div>
           `).join("") : `<div class="empty"><b>No XP records yet</b>Complete project modules to climb the leaderboard.</div>`}
         </div>
-        <div class="top" style="margin-top:16px;justify-content:flex-end">
-          <button class="pill" onclick="closeModal()">Close</button>
-        </div>
-      `;
-      $("#modal-layer").classList.remove("hide");
-    }
-
-    // Initialize projects section
-    renderProjectsSection();
-
-    function createIssue() {
-      const val = $("#issue-text").value.trim();
-      if (!val) return;
-      const num = Math.floor(Math.random() * 800) + 100;
-      const list = $("#issue-list");
-      if (list.querySelector(".empty")) list.innerHTML = "";
-      const row = document.createElement("div");
-      row.className = "row";
-      row.style.borderRadius = "18px";
-      row.innerHTML = `<span class="tag">TASK</span><div class="gr"><b>HS-${num}</b> ${val}</div><span class="tag ok">NORMAL</span><span class="sub">Open</span>`;
-      list.prepend(row);
-      $("#issue-text").value = "";
-      toast(`Created Module HS-${num}`);
-    }
-
-    /* Global Search */
-    $("#global-search").onkeydown = (e) => {
-      if (e.key === "Enter") {
-        toast(`Searching across HynaStudio records for "${e.target.value}"`);
-      }
-    };
-    const searchKbdBtn = document.getElementById("search-kbd-btn");
-    if (searchKbdBtn) {
-      searchKbdBtn.onclick = () => {
-        const gs = $("#global-search");
-        if (gs) { gs.focus(); gs.select(); }
-      };
-    }
-    document.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
-        const gs = $("#global-search");
-        if (gs && document.activeElement !== gs) {
-          e.preventDefault();
-          gs.focus();
-          gs.select();
-        }
-      }
-    });
-
-    /* ============================================================
-       Neumorphic Bottom Sheet Swipe Popup System
-       ============================================================ */
-    let activeSwipeCallback = null;
-    let swipeDragging = false;
-    let swipeStartX = 0;
-    let swipeCurrentX = 0;
-    let swipeMaxDistance = 0;
-
-    function closeSwipeSheet() {
-      const overlay = $("#swipe-sheet-layer");
-      overlay.classList.remove("open");
-      resetSwipeKnob();
-      activeSwipeCallback = null;
-    }
-
-    function resetSwipeKnob() {
-      const knob = $("#swipe-knob");
-      const fill = $("#swipe-track-fill");
-      const label = $("#swipe-track-label");
-      knob.style.transform = `translateX(0px)`;
-      knob.classList.remove("success");
-      knob.innerHTML = "→";
-      fill.style.width = "0%";
-      label.style.opacity = "1";
-      swipeDragging = false;
-      swipeCurrentX = 0;
-    }
-
-    function initSwipeInteraction() {
-      const track = $("#swipe-track");
-      const knob = $("#swipe-knob");
-      const fill = $("#swipe-track-fill");
-      const label = $("#swipe-track-label");
-
-      function onPointerDown(e) {
-        swipeDragging = true;
-        swipeStartX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
-        const trackRect = track.getBoundingClientRect();
-        const knobRect = knob.getBoundingClientRect();
-        swipeMaxDistance = trackRect.width - knobRect.width - 8;
-        knob.style.transition = "none";
-        fill.style.transition = "none";
-      }
-
-      function onPointerMove(e) {
-        if (!swipeDragging) return;
         const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
         let diff = clientX - swipeStartX;
         if (diff < 0) diff = 0;
@@ -13301,7 +13101,7 @@ Chief Executive Officer | HynaStudio`;
     }
     renderEmployees();
 
-    /* Smooth GPU Turning-Page Reveal + All-Element Staggered Entrance */
+    /* Smooth Pure-GPU Crossfade Reveal + Staggered Entrance */
     (function () {
       const rootEl = document.documentElement;
       const splashEl = document.getElementById('hyna-entry-splash');
@@ -13319,21 +13119,16 @@ Chief Executive Officer | HynaStudio`;
       }
 
       const startContentReveal = (delayMs) => {
-        setTimeout(() => {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              rootEl.classList.add('hyna-anim-go');
-            });
-          });
-        }, delayMs);
-
+        requestAnimationFrame(() => {
+          rootEl.classList.add('hyna-anim-go');
+        });
         setTimeout(() => {
           rootEl.classList.remove('hyna-anim-prep', 'hyna-anim-go');
-        }, delayMs + 1650);
+        }, delayMs + 650);
       };
 
       if (!isEntering) {
-        startContentReveal(30);
+        startContentReveal(0);
         return;
       }
       const entryCore = splashEl ? splashEl.querySelector('.hyna-entry-core') : null;
@@ -13345,19 +13140,15 @@ Chief Executive Officer | HynaStudio`;
           entryCore.style.top = br.top + 'px';
         }
       }
-      setTimeout(() => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            rootEl.classList.add('hyna-reveal');
-          });
-        });
-      }, 40);
-      startContentReveal(160);
+      requestAnimationFrame(() => {
+        rootEl.classList.add('hyna-reveal');
+        rootEl.classList.add('hyna-anim-go');
+      });
 
       setTimeout(() => {
-        rootEl.classList.remove('hyna-entering', 'hyna-reveal');
+        rootEl.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
         if (splashEl) splashEl.remove();
-      }, 1680);
+      }, 620);
     })();
   </script>
 </body>

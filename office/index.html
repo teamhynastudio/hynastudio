@@ -1035,14 +1035,14 @@
       visibility: hidden;
       transform: translateZ(0);
       will-change: opacity;
-      transition: opacity .26s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .26s;
+      transition: opacity .33s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .33s;
     }
 
     .hyna-splash-transition.active {
       pointer-events: all;
       opacity: 1;
       visibility: visible;
-      transition: opacity .26s cubic-bezier(.22, 1, .36, 1), visibility 0s linear 0s;
+      transition: opacity .33s cubic-bezier(.22, 1, .36, 1), visibility 0s linear 0s;
     }
 
     .hyna-splash-core {
@@ -1057,7 +1057,7 @@
       transform-origin: center center;
       transform: translate3d(calc(50vw - 50% - 43px), calc(50vh - 50% - 41px), 0) scale(1.45);
       opacity: 0;
-      transition: transform .36s cubic-bezier(.22, 1, .36, 1) .04s, opacity .24s ease .04s;
+      transition: transform .45s cubic-bezier(.22, 1, .36, 1) .05s, opacity .30s ease .05s;
       will-change: transform, opacity;
       backface-visibility: hidden;
     }
@@ -1069,7 +1069,7 @@
 
     .hyna-splash-transition.dock-top-left .hyna-splash-core {
       transform: translate3d(0, 0, 0) scale(1);
-      transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+      transition: transform .53s cubic-bezier(.22, 1, .36, 1);
     }
 
     .hyna-splash-mark-wrap {
@@ -1126,7 +1126,7 @@
       display: inline-block;
       opacity: 0;
       transform: translate3d(0, 4px, 0);
-      transition: opacity .22s cubic-bezier(.22, 1, .36, 1), transform .22s cubic-bezier(.22, 1, .36, 1);
+      transition: opacity .28s cubic-bezier(.22, 1, .36, 1), transform .28s cubic-bezier(.22, 1, .36, 1);
     }
 
     .hyna-splash-word span.sp {
@@ -1615,22 +1615,22 @@
           splashOverlay.classList.add('active');
         });
 
-        // Stage 1: Crisp GPU letter-by-letter "HYNASTUDIO" reveal
+        // Stage 1: Crisp GPU letter-by-letter "HYNASTUDIO" reveal (0.8x smooth pacing)
         splashLetters.forEach(function (ch, idx) {
           setTimeout(function () {
             ch.classList.add('on');
-          }, 120 + idx * 36);
+          }, 150 + idx * 45);
         });
 
         // Stage 2: Smoothly glide the logo + wordmark to the top-left corner
         setTimeout(function () {
           splashOverlay.classList.add('dock-top-left');
-        }, 680);
+        }, 850);
 
         // Stage 3: Navigate cleanly once settled at top-left coordinates
         setTimeout(function () {
           window.location.href = dest;
-        }, 1120);
+        }, 1400);
       }
 
       window.addEventListener('pageshow', function (e) {
