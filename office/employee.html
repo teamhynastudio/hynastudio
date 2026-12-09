@@ -5692,10 +5692,6 @@ Chief Executive Officer | HynaStudio`;
     <div class="field"><input id="ne-role" placeholder="Job Title / Designation"></div>
     <div class="field"><input id="ne-dept" placeholder="Department" value="Engineering"></div>
     <div class="field"><input id="ne-email" placeholder="Corporate Email"></div>
-    <div class="field">
-      <input id="ne-ctc" placeholder="Annual CTC (e.g. ₹12,00,000)" value="₹12,00,000">
-      <input id="ne-mo" placeholder="Monthly Package (e.g. ₹1,00,000)" value="₹1,00,000">
-    </div>
     <div class="top" style="margin-top:18px;justify-content:flex-end">
       <button class="pill" onclick="closeModal()">Cancel</button>
       <button class="pill p" onclick="addEmployee()">Add to Directory</button>
@@ -5714,8 +5710,10 @@ Chief Executive Officer | HynaStudio`;
       const role = $("#ne-role").value.trim();
       const dept = $("#ne-dept").value.trim() || "Operations";
       const email = $("#ne-email").value.trim();
-      const ctc = $("#ne-ctc").value.trim() || "—";
-      const mo = $("#ne-mo").value.trim() || "—";
+      const ctcEl = $("#ne-ctc");
+      const moEl = $("#ne-mo");
+      const ctc = ctcEl ? (ctcEl.value.trim() || "—") : "—";
+      const mo = moEl ? (moEl.value.trim() || "—") : "—";
 
       if (!name) { toast("Name is required"); return; }
 
