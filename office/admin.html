@@ -8392,7 +8392,6 @@
       }
       const p = isEditing ? window._ceoProfileDraft : savedProfile;
       const cs = HynaDB.getCompanySettings();
-      const shift = HynaDB.getShiftPolicy();
       const errs = Array.isArray(window._ceoProfileValidationErrs) ? window._ceoProfileValidationErrs : [];
 
       const renderEduPreview = (p.educations || []).length
@@ -8454,7 +8453,7 @@
           <div class="hd" style="margin-bottom:4px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Manage the Founder &amp; CEO executive profile, company configuration, and attendance policies.</div>
+              <div class="sub">Manage the Founder &amp; CEO executive profile and company configuration.</div>
             </div>
             <div class="ceo-btn-row">
               <button type="button" class="pill" onclick="openCeoPreviewModal()">Preview Profile</button>
@@ -8476,7 +8475,6 @@
             <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-certifications')">6. Certifications &amp; Achievements</button>
             <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-social-links')">7. Social Links</button>
             <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-company-settings')">8. Company Settings</button>
-            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-attendance-policy')">9. Attendance Policy</button>
           </div>
 
           ${isEditing ? `
@@ -8913,32 +8911,6 @@
             </div>
           </section>
 
-          <!-- 9. ATTENDANCE POLICY -->
-          <section class="ceo-sec-card" id="sec-attendance-policy">
-            <div class="ceo-sec-head">
-              <div class="ceo-sec-title-wrap">
-                <span class="ceo-badge-num">09</span>
-                <div>
-                  <h2>Attendance Policy</h2>
-                  <div class="sub">Standard check-in cutoff schedule preserved for employee attendance tracking.</div>
-                </div>
-              </div>
-              <span class="tag ok">Active Cutoff: ${esc(shift)}</span>
-            </div>
-            <div class="ceo-subcard">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-                <div>
-                  <div style="font-weight:800;font-size:15px;color:var(--tx)">Standard Shift Check-In Cutoff</div>
-                  <div class="sub">Used to flag On-Time vs Late employee attendance logs.</div>
-                </div>
-                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-                  <input id="admin-shift-input" class="search" style="width:160px" value="${esc(shift)}" ${canEdit ? "" : "disabled"}>
-                  <button class="pill p" id="admin-shift-save" ${canEdit ? "" : "disabled"}>Save Policy</button>
-                </div>
-              </div>
-            </div>
-          </section>
-
           ${isEditing ? `
             <div class="ceo-sticky-bar" style="position:static">
               <div class="sub" style="font-size:12.5px">All changes are stored persistently in the Hyna Studio database.</div>
@@ -8949,37 +8921,6 @@
             </div>
           ` : ""}
         </div>`;
-
-      const saveBtn = document.getElementById('admin-shift-save');
-      const shiftInp = document.getElementById('admin-shift-input');
-      if (saveBtn && shiftInp) saveBtn.onclick = () => {
-        if (!HynaDB.isAdmin(HynaDB.resolveCurrentUser())) {
-          toast('Permission denied: Only CEO / Admin can update Attendance Policy.', 'er');
-          return;
-        }
-        const val = (shiftInp.value || '').trim();
-        if (!val) {
-          toast('Shift check-in cutoff time cannot be empty.', 'er');
-          shiftInp.focus();
-          return;
-        }
-        if (!/^\d{1,2}:\d{2}(:\d{2})?(\s*(AM|PM))?$/i.test(val)) {
-          toast('Please enter a valid time (e.g. 09:00 AM).', 'er');
-          shiftInp.focus();
-          return;
-        }
-        if (window._ceoProfileEditMode) captureCeoDraftFromDom();
-        const d = HynaDB.load();
-        d.shift_policy = val;
-        HynaDB.save(d);
-        toast('Shift policy updated to ' + val, 'ok');
-        if (!window._ceoProfileEditMode) {
-          renderAdminModule("settings", "Company Settings");
-        } else {
-          const activeTag = document.querySelector("#sec-attendance-policy .tag.ok");
-          if (activeTag) activeTag.textContent = "Active Cutoff: " + val;
-        }
-      };
     }
 
     function removeAdminMeeting(idx) {
