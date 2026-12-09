@@ -12079,6 +12079,102 @@ Chief Executive Officer | HynaStudio`;
             </div>
           `).join("") : `<div class="empty"><b>No XP records yet</b>Complete project modules to climb the leaderboard.</div>`}
         </div>
+        <div class="top" style="margin-top:16px;justify-content:flex-end">
+          <button class="pill" onclick="closeModal()">Close</button>
+        </div>
+      `;
+      $("#modal-layer").classList.remove("hide");
+    }
+
+    // Initialize projects section
+    renderProjectsSection();
+
+    function createIssue() {
+      const val = $("#issue-text").value.trim();
+      if (!val) return;
+      const num = Math.floor(Math.random() * 800) + 100;
+      const list = $("#issue-list");
+      if (list.querySelector(".empty")) list.innerHTML = "";
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.borderRadius = "18px";
+      row.innerHTML = `<span class="tag">TASK</span><div class="gr"><b>HS-${num}</b> ${val}</div><span class="tag ok">NORMAL</span><span class="sub">Open</span>`;
+      list.prepend(row);
+      $("#issue-text").value = "";
+      toast(`Created Module HS-${num}`);
+    }
+
+    /* Global Search */
+    $("#global-search").onkeydown = (e) => {
+      if (e.key === "Enter") {
+        toast(`Searching across HynaStudio records for "${e.target.value}"`);
+      }
+    };
+    const searchKbdBtn = document.getElementById("search-kbd-btn");
+    if (searchKbdBtn) {
+      searchKbdBtn.onclick = () => {
+        const gs = $("#global-search");
+        if (gs) { gs.focus(); gs.select(); }
+      };
+    }
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        const gs = $("#global-search");
+        if (gs && document.activeElement !== gs) {
+          e.preventDefault();
+          gs.focus();
+          gs.select();
+        }
+      }
+    });
+
+    /* ============================================================
+       Neumorphic Bottom Sheet Swipe Popup System
+       ============================================================ */
+    let activeSwipeCallback = null;
+    let swipeDragging = false;
+    let swipeStartX = 0;
+    let swipeCurrentX = 0;
+    let swipeMaxDistance = 0;
+
+    function closeSwipeSheet() {
+      const overlay = $("#swipe-sheet-layer");
+      overlay.classList.remove("open");
+      resetSwipeKnob();
+      activeSwipeCallback = null;
+    }
+
+    function resetSwipeKnob() {
+      const knob = $("#swipe-knob");
+      const fill = $("#swipe-track-fill");
+      const label = $("#swipe-track-label");
+      knob.style.transform = `translateX(0px)`;
+      knob.classList.remove("success");
+      knob.innerHTML = "→";
+      fill.style.width = "0%";
+      label.style.opacity = "1";
+      swipeDragging = false;
+      swipeCurrentX = 0;
+    }
+
+    function initSwipeInteraction() {
+      const track = $("#swipe-track");
+      const knob = $("#swipe-knob");
+      const fill = $("#swipe-track-fill");
+      const label = $("#swipe-track-label");
+
+      function onPointerDown(e) {
+        swipeDragging = true;
+        swipeStartX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
+        const trackRect = track.getBoundingClientRect();
+        const knobRect = knob.getBoundingClientRect();
+        swipeMaxDistance = trackRect.width - knobRect.width - 8;
+        knob.style.transition = "none";
+        fill.style.transition = "none";
+      }
+
+      function onPointerMove(e) {
+        if (!swipeDragging) return;
         const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
         let diff = clientX - swipeStartX;
         if (diff < 0) diff = 0;
