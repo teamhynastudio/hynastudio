@@ -21,6 +21,9 @@
         if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('hyna-anim-prep');
         }
+        setTimeout(function () {
+          document.documentElement.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
+        }, 1600);
       } catch (e) { }
     })();
   </script>
