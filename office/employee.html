@@ -3093,13 +3093,13 @@
       milestones: [],
       risks: [],
       audit_trail: [
-        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on backlog: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
-        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
-        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on backlog: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
-        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on backlog: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
-        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
-        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on backlog: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
-        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on backlog: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
+        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on module: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
+        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
+        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on module: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
+        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on module: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
+        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
+        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on module: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
+        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on module: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
         { id: "at_8", user: "Vignesh V.L", action: "Completed issue: Intelligent Workflow Automation", timestamp: "29/11/2026 19:45" },
         { id: "at_9", user: "Vignesh V.L", action: "Completed issue: Project Team Member Allocation & Onboarding", timestamp: "29/11/2026 19:42" }
       ],
@@ -3274,7 +3274,7 @@
         project.audit_trail.unshift({
           id: uid("at"),
           user: actor.name || "Lead",
-          action: "Created new issue on backlog: " + taskInput.summary,
+          action: "Created new issue on module: " + taskInput.summary,
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         const completedCount = project.tasks.filter(t => t.status === "Completed").length;
@@ -6038,19 +6038,19 @@ Chief Executive Officer | HynaStudio`;
       </div>
     </div>
   `,
-      Backlog: `
+      Module: `
     <div class="card">
-      <div class="sub"><b>ISSUE REGISTRATION</b></div>
+      <div class="sub"><b>MODULE REGISTRATION</b></div>
       <div class="field">
         <input id="issue-text" placeholder="Describe feature, task, or defect…" style="flex:3">
         <select><option>Task</option><option>Story</option><option>Bug</option></select>
         <select><option>Medium</option><option>High</option><option>Low</option></select>
-        <button class="pill p" onclick="createIssue()">+ Create Issue</button>
+        <button class="pill p" onclick="createIssue()">+ Create Module</button>
       </div>
     </div>
     <div class="card" style="margin-top:20px">
       <div id="issue-list">
-        <div class="empty"><b>Backlog is clean</b>Use the issue creator above to log technical work items.</div>
+        <div class="empty"><b>Module is clean</b>Use the module creator above to log technical work items.</div>
       </div>
     </div>
   `,
@@ -6063,7 +6063,7 @@ Chief Executive Officer | HynaStudio`;
       <div class="hd">
         <div>
           <h2>Current Sprint <span class="tag wr">Planning</span></h2>
-          <div class="sub">Committed backlog deliverables for current sprint cycle.</div>
+          <div class="sub">Committed module deliverables for current sprint cycle.</div>
         </div>
         <div class="top">
           <button class="pill ok" onclick="toast('Sprint initiated')">▶ Start Sprint</button>
@@ -6071,7 +6071,7 @@ Chief Executive Officer | HynaStudio`;
       </div>
       <div class="empty">
         <b>Sprint is empty</b>
-        Pull user stories or tasks from the backlog to commit work.
+        Pull user stories or tasks from the module to commit work.
       </div>
     </div>
   `,
@@ -6183,9 +6183,9 @@ Chief Executive Officer | HynaStudio`;
     let projectSearchQuery = "";
     let projectStatusFilter = "all";
     let projectHealthFilter = "all";
-    let backlogSearchQuery = "";
-    let backlogTypeFilter = "all";
-    let backlogPriorityFilter = "all";
+    let moduleSearchQuery = "";
+    let moduleTypeFilter = "all";
+    let modulePriorityFilter = "all";
 
     function filterProjectsByKeyword(val) {
       projectSearchQuery = (val || "").trim().toLowerCase();
@@ -6233,7 +6233,7 @@ Chief Executive Officer | HynaStudio`;
               Are you sure you want to permanently delete <b>"${esc(projectName)}"</b>?
             </p>
             <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
-              This will remove all associated backlog issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
+              This will remove all associated module issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
             </p>
           </div>
           <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
@@ -6289,7 +6289,7 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
-    function quickCreateBacklogIssue(projectId) {
+    function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const titleInput = $("#ws-new-task-title");
       const typeInput = $("#ws-new-task-type");
@@ -6298,7 +6298,7 @@ Chief Executive Officer | HynaStudio`;
 
       const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
       if (!summary) {
-        toast("Issue title is required");
+        toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -6315,7 +6315,7 @@ Chief Executive Officer | HynaStudio`;
           assignee: assigneeName,
           assigneeRole: assigneeName.includes("Intern") ? "Intern" : "Engineer"
         }, actor);
-        toast("Created issue " + newTask.id);
+        toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
         renderProjectDetail(projectId);
       } catch (err) {
@@ -6445,7 +6445,7 @@ Chief Executive Officer | HynaStudio`;
         <div class="proj-hub-banner">
           <div>
             <h2 class="proj-hub-banner-title">Operational Projects</h2>
-            <p class="proj-hub-banner-sub">Explore modular sprints, roadmap milestones, issue backlogs, and developer task boards.</p>
+            <p class="proj-hub-banner-sub">Explore modular sprints, roadmap milestones, project modules, and developer task boards.</p>
           </div>
           <div>
             ${isCeo ? `
@@ -6606,7 +6606,7 @@ Chief Executive Officer | HynaStudio`;
               <span class="ic wr" style="border-radius:50%">🔥</span>
               <small>ACTIVE SPRINT</small>
               <b style="font-size:18px">No Active Sprint</b>
-              <span class="sub">Backlog execution mode</span>
+              <span class="sub">Module execution mode</span>
             </div>
           </div>
 
@@ -6698,27 +6698,27 @@ Chief Executive Officer | HynaStudio`;
             </div>
           </div>
         `;
-      } else if (currentWorkspaceTab === "backlog") {
+      } else if (currentWorkspaceTab === "module") {
         let displayTasks = tasks;
-        if (backlogSearchQuery) {
+        if (moduleSearchQuery) {
           displayTasks = displayTasks.filter(t =>
-            t.summary.toLowerCase().includes(backlogSearchQuery) ||
-            t.id.toLowerCase().includes(backlogSearchQuery) ||
-            (t.assignee && t.assignee.toLowerCase().includes(backlogSearchQuery))
+            t.summary.toLowerCase().includes(moduleSearchQuery) ||
+            t.id.toLowerCase().includes(moduleSearchQuery) ||
+            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery))
           );
         }
-        if (backlogTypeFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === backlogTypeFilter.toLowerCase());
+        if (moduleTypeFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === moduleTypeFilter.toLowerCase());
         }
-        if (backlogPriorityFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === backlogPriorityFilter.toLowerCase());
+        if (modulePriorityFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === modulePriorityFilter.toLowerCase());
         }
         displayTasks = [...displayTasks].sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
 
         tabContentHtml = `
-          <!-- Quick Issue Creator Card -->
+          <!-- Quick Module Creator Card -->
           <div class="card" style="padding:18px 22px;border-radius:16px;margin-bottom:18px">
-            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK ISSUE CREATOR</div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
                 <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
@@ -6746,7 +6746,7 @@ Chief Executive Officer | HynaStudio`;
                   ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
-              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateBacklogIssue('${p.id}')">+ Create Issue</button>
+              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
             </div>
           </div>
 
@@ -6754,26 +6754,26 @@ Chief Executive Officer | HynaStudio`;
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px;position:relative;display:flex;align-items:center">
               <span style="position:absolute;left:12px;color:var(--mu)">🔍</span>
-              <input type="text" placeholder="Search backlog issues by ID, title or tags..." value="${esc(backlogSearchQuery)}" oninput="backlogSearchQuery = this.value.toLowerCase(); renderProjectDetail('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
+              <input type="text" placeholder="Search module issues by ID, title or tags..." value="${esc(moduleSearchQuery)}" oninput="moduleSearchQuery = this.value.toLowerCase(); renderProjectDetail('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
             </div>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogTypeFilter = this.value; renderProjectDetail('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="moduleTypeFilter = this.value; renderProjectDetail('${p.id}');">
               <option value="all">All Issue Types</option>
               <option value="Task">Task</option>
               <option value="Bug">Bug</option>
               <option value="Feature">Feature</option>
             </select>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogPriorityFilter = this.value; renderProjectDetail('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="modulePriorityFilter = this.value; renderProjectDetail('${p.id}');">
               <option value="all">All Priorities</option>
               <option value="High">High</option>
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
             </select>
             <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600">
-              <option>All Sprints &amp; Backlog</option>
+              <option>All Sprints &amp; Module</option>
             </select>
           </div>
 
-          <!-- Backlog Table -->
+          <!-- Module Table -->
           <div class="card" style="padding:0;overflow:hidden;border-radius:16px">
             <table style="width:100%;border-collapse:collapse;margin:0">
               <thead>
@@ -7030,7 +7030,7 @@ Chief Executive Officer | HynaStudio`;
         <!-- 5 Workspace Navigation Tabs -->
         <div class="ws-tabs-bar">
           <button class="ws-tab-btn ${currentWorkspaceTab === 'overview' ? 'active' : ''}" onclick="switchWorkspaceTab('overview')">▦ Overview</button>
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'backlog' ? 'active' : ''}" onclick="switchWorkspaceTab('backlog')">📋 Backlog</button>
+          <button class="ws-tab-btn ${currentWorkspaceTab === 'module' ? 'active' : ''}" onclick="switchWorkspaceTab('module')">📋 Module</button>
           <button class="ws-tab-btn ${currentWorkspaceTab === 'board' ? 'active' : ''}" onclick="switchWorkspaceTab('board')">🗂 Board Views</button>
           <button class="ws-tab-btn ${currentWorkspaceTab === 'team' ? 'active' : ''}" onclick="switchWorkspaceTab('team')">👥 Team Allocations</button>
           <button class="ws-tab-btn ${currentWorkspaceTab === 'docs' ? 'active' : ''}" onclick="switchWorkspaceTab('docs')">📖 Docs</button>
@@ -7379,7 +7379,7 @@ Chief Executive Officer | HynaStudio`;
       row.innerHTML = `<span class="tag">TASK</span><div class="gr"><b>HS-${num}</b> ${val}</div><span class="tag ok">NORMAL</span><span class="sub">Open</span>`;
       list.prepend(row);
       $("#issue-text").value = "";
-      toast(`Created Issue HS-${num}`);
+      toast(`Created Module HS-${num}`);
     }
 
     /* Global Search */

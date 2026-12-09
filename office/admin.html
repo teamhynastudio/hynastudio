@@ -26,8 +26,15 @@
     })();
   </script>
   <style id="hyna-critical-css">
-    html, body { background: #ffffff; }
-    #hyna-entry-splash { display: none; }
+    html,
+    body {
+      background: #ffffff;
+    }
+
+    #hyna-entry-splash {
+      display: none;
+    }
+
     html.hyna-entering #hyna-entry-splash {
       display: block;
       position: fixed;
@@ -36,6 +43,7 @@
       background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
       pointer-events: all;
     }
+
     .hyna-entry-core {
       position: fixed;
       left: 43px;
@@ -48,6 +56,7 @@
       will-change: transform;
       backface-visibility: hidden;
     }
+
     .hyna-entry-mark-wrap {
       width: 40px;
       height: 40px;
@@ -59,12 +68,14 @@
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
       flex-shrink: 0;
     }
+
     .hyna-entry-mark {
       width: 100%;
       height: 100%;
       display: block;
       object-fit: cover;
     }
+
     .hyna-entry-word {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 16px;
@@ -74,9 +85,14 @@
       white-space: nowrap;
       color: #000000;
     }
+
     @media (max-width: 900px) {
-      .hyna-entry-core { left: 24px; top: 24px; }
+      .hyna-entry-core {
+        left: 24px;
+        top: 24px;
+      }
     }
+
     html.hyna-entering .app {
       position: relative;
       z-index: 9999;
@@ -2258,7 +2274,7 @@
       will-change: opacity, transform;
     }
 
-    html.hyna-anim-prep .top-bar > * {
+    html.hyna-anim-prep .top-bar>* {
       opacity: 0;
       transform: translate3d(0, -10px, 0);
       transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
@@ -2285,7 +2301,7 @@
     html.hyna-anim-go .side .nav-group-label,
     html.hyna-anim-go .side .nav,
     html.hyna-anim-go .side .side-footer,
-    html.hyna-anim-go .top-bar > *,
+    html.hyna-anim-go .top-bar>*,
     html.hyna-anim-go #v-dashboard .adm-h1,
     html.hyna-anim-go #v-dashboard .adm-sub,
     html.hyna-anim-go #v-dashboard .adm-stat,
@@ -2299,43 +2315,139 @@
       transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
     }
 
-    html.hyna-anim-go .side { transition-delay: .02s; }
-    html.hyna-anim-go .side .brand { transition-delay: .06s; }
-    html.hyna-anim-go .side .nav-group-label { transition-delay: .1s; }
-    html.hyna-anim-go .side .nav:nth-of-type(1) { transition-delay: .12s; }
-    html.hyna-anim-go .side .nav:nth-of-type(2) { transition-delay: .15s; }
-    html.hyna-anim-go .side .nav:nth-of-type(3) { transition-delay: .18s; }
-    html.hyna-anim-go .side .nav:nth-of-type(4) { transition-delay: .21s; }
-    html.hyna-anim-go .side .nav:nth-of-type(5) { transition-delay: .24s; }
-    html.hyna-anim-go .side .nav:nth-of-type(6) { transition-delay: .27s; }
-    html.hyna-anim-go .side .nav:nth-of-type(n+7) { transition-delay: .3s; }
-    html.hyna-anim-go .side .side-footer { transition-delay: .34s; }
+    html.hyna-anim-go .side {
+      transition-delay: .02s;
+    }
 
-    html.hyna-anim-go .top-bar > :nth-child(1),
-    html.hyna-anim-go .top-bar > :nth-child(2) { transition-delay: .08s; }
-    html.hyna-anim-go .top-bar > :nth-child(3) { transition-delay: .14s; }
-    html.hyna-anim-go .top-bar > :nth-child(4),
-    html.hyna-anim-go .top-bar > :nth-child(5) { transition-delay: .2s; }
+    html.hyna-anim-go .side .brand {
+      transition-delay: .06s;
+    }
 
-    html.hyna-anim-go #v-dashboard .adm-h1 { transition-delay: .12s; }
-    html.hyna-anim-go #v-dashboard .adm-sub { transition-delay: .18s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) { transition-delay: .22s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) { transition-delay: .28s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) { transition-delay: .34s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) { transition-delay: .4s; }
-    html.hyna-anim-go #v-dashboard .adm-left > .adm-bar-card:first-child { transition-delay: .44s; }
-    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1) { transition-delay: .5s; }
-    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2) { transition-delay: .56s; }
-    html.hyna-anim-go #v-dashboard .adm-left > .adm-bar-card:last-child { transition-delay: .62s; }
-    html.hyna-anim-go #v-dashboard .adm-att { transition-delay: .46s; }
-    html.hyna-anim-go #v-dashboard .adm-meet { transition-delay: .54s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(1) { transition-delay: .52s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(2) { transition-delay: .57s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(3) { transition-delay: .62s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(4) { transition-delay: .67s; }
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(1) { transition-delay: .6s; }
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(2) { transition-delay: .66s; }
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(3) { transition-delay: .72s; }
+    html.hyna-anim-go .side .nav-group-label {
+      transition-delay: .1s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(1) {
+      transition-delay: .12s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(2) {
+      transition-delay: .15s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(3) {
+      transition-delay: .18s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(4) {
+      transition-delay: .21s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(5) {
+      transition-delay: .24s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(6) {
+      transition-delay: .27s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(n+7) {
+      transition-delay: .3s;
+    }
+
+    html.hyna-anim-go .side .side-footer {
+      transition-delay: .34s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(1),
+    html.hyna-anim-go .top-bar> :nth-child(2) {
+      transition-delay: .08s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(3) {
+      transition-delay: .14s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(4),
+    html.hyna-anim-go .top-bar> :nth-child(5) {
+      transition-delay: .2s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-h1 {
+      transition-delay: .12s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-sub {
+      transition-delay: .18s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) {
+      transition-delay: .22s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) {
+      transition-delay: .28s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) {
+      transition-delay: .34s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) {
+      transition-delay: .4s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:first-child {
+      transition-delay: .44s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1) {
+      transition-delay: .5s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2) {
+      transition-delay: .56s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:last-child {
+      transition-delay: .62s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-att {
+      transition-delay: .46s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-meet {
+      transition-delay: .54s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(1) {
+      transition-delay: .52s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(2) {
+      transition-delay: .57s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(3) {
+      transition-delay: .62s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(4) {
+      transition-delay: .67s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(1) {
+      transition-delay: .6s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(2) {
+      transition-delay: .66s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(3) {
+      transition-delay: .72s;
+    }
 
     /* Admin Home Dashboard Screen (Plus Jakarta Sans, #2f5bff, 26px cards) */
     #v-dashboard {
@@ -3314,9 +3426,20 @@
       background: var(--up-line);
     }
 
-    .hyna-up-file i:nth-child(1) { top: 16px; width: 36px; }
-    .hyna-up-file i:nth-child(2) { top: 27px; width: 30px; }
-    .hyna-up-file i:nth-child(3) { top: 38px; width: 22px; }
+    .hyna-up-file i:nth-child(1) {
+      top: 16px;
+      width: 36px;
+    }
+
+    .hyna-up-file i:nth-child(2) {
+      top: 27px;
+      width: 30px;
+    }
+
+    .hyna-up-file i:nth-child(3) {
+      top: 38px;
+      width: 22px;
+    }
 
     .hyna-up-file b {
       position: absolute;
@@ -3334,8 +3457,17 @@
     }
 
     @keyframes hynaUpFloat {
-      0%, 100% { translate: 0 0; rotate: -4deg; }
-      50% { translate: 0 -8px; rotate: 3deg; }
+
+      0%,
+      100% {
+        translate: 0 0;
+        rotate: -4deg;
+      }
+
+      50% {
+        translate: 0 -8px;
+        rotate: 3deg;
+      }
     }
 
     .hyna-up-stage.uploading .hyna-up-file {
@@ -3468,13 +3600,23 @@
     }
 
     @keyframes hynaUpDraw {
-      to { stroke-dashoffset: 0; }
+      to {
+        stroke-dashoffset: 0;
+      }
     }
 
     @keyframes hynaUpPop {
-      0% { transform: translateX(-50%) scale(.9); }
-      60% { transform: translateX(-50%) scale(1.07); }
-      100% { transform: translateX(-50%) scale(1); }
+      0% {
+        transform: translateX(-50%) scale(.9);
+      }
+
+      60% {
+        transform: translateX(-50%) scale(1.07);
+      }
+
+      100% {
+        transform: translateX(-50%) scale(1);
+      }
     }
 
     .hyna-up-bubble {
@@ -3490,9 +3632,19 @@
     }
 
     @keyframes hynaUpRise {
-      0% { opacity: 0; transform: translateY(0) scale(.4); }
-      20% { opacity: 1; }
-      100% { opacity: 0; transform: translateY(-46px) scale(1); }
+      0% {
+        opacity: 0;
+        transform: translateY(0) scale(.4);
+      }
+
+      20% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-46px) scale(1);
+      }
     }
 
     /* Workspace Team Allocations: Allocate Capacity Panel */
@@ -3688,7 +3840,8 @@
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
       <div class="hyna-entry-mark-wrap">
-        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          alt="HynaStudio Logo">
       </div>
       <div class="hyna-entry-word">HYNASTUDIO</div>
     </div>
@@ -3702,7 +3855,8 @@
     <aside class="side" id="app-sidebar">
       <div class="brand">
         <div class="brand-frame">
-          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+            alt="HynaStudio Logo">
         </div>
         <div class="brand-text">HYNA<span>STUDIO</span></div>
         <button class="mobile-close-btn" onclick="toggleMobileSidebar(false)" title="Close Navigation">✕</button>
@@ -3725,7 +3879,8 @@
         <div class="tb-left">
           <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
           <div class="tb-search-wrap">
-            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
@@ -3734,14 +3889,18 @@
           </div>
         </div>
         <div class="tb-right">
-          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')" aria-label="Messages">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')"
+            aria-label="Messages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
               <polyline points="3 7 12 13 21 7"></polyline>
             </svg>
           </button>
-          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')" aria-label="Notifications">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')"
+            aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
@@ -4284,13 +4443,13 @@
       milestones: [],
       risks: [],
       audit_trail: [
-        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on backlog: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
-        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
-        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on backlog: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
-        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on backlog: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
-        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
-        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on backlog: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
-        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on backlog: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
+        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on module: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
+        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
+        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on module: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
+        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on module: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
+        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
+        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on module: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
+        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on module: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
         { id: "at_8", user: "Vignesh V.L", action: "Completed issue: Intelligent Workflow Automation", timestamp: "29/11/2026 19:45" },
         { id: "at_9", user: "Vignesh V.L", action: "Completed issue: Project Team Member Allocation & Onboarding", timestamp: "29/11/2026 19:42" }
       ],
@@ -4423,7 +4582,7 @@
               id: "tasks_default",
               key: "TASKS",
               name: "Tasks & Operations",
-              description: "Manage timeline milestones, backlog issues, sprint boards, and risks.",
+              description: "Manage timeline milestones, module issues, sprint boards, and risks.",
               deadline: "—",
               lead_name: "Vignesh V.L (Software Engineering)",
               tasks: [],
@@ -4487,7 +4646,7 @@
         project.audit_trail.unshift({
           id: uid("at"),
           user: actor.name || "Lead",
-          action: "Created new issue on backlog: " + taskInput.summary,
+          action: "Created new issue on module: " + taskInput.summary,
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         const completedCount = project.tasks.filter(t => t.status === "Completed").length;
@@ -5660,7 +5819,7 @@
         const onHoldCount = modulesList.filter(m => !m.is_completed && (m.status === "On Hold" || m.status === "In Review")).length;
         const blockedCount = modulesList.filter(m => !m.is_completed && m.status === "Blocked").length;
         const toolsCount = modulesList.filter(m => !m.is_completed && (m.status === "Tools" || m.status === "Todo")).length;
-        const backlogCount = modulesList.filter(m => !m.is_completed && m.status === "Backlog").length;
+        const moduleCount = modulesList.filter(m => !m.is_completed && (m.status === "Module" || m.status === "Backlog")).length;
 
         let savedMeetings = [];
         try { savedMeetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
@@ -5688,11 +5847,11 @@
             { name: "In Progress", v: inProgressCount, c: "#2f5bff" },
             { name: "Completed", v: completedTasks, c: "#4cd694" },
             { name: "On Hold", v: onHoldCount, c: "#cfcfd2" },
-            { name: "Backlog", v: backlogCount, c: "#9cb0fb" },
+            { name: "Module", v: moduleCount, c: "#9cb0fb" },
             { name: "Blocked", v: blockedCount, c: "#f23a2f" },
             { name: "Tools", v: toolsCount, c: "#ebeefb" }
           ],
-          legend: [["Completed", "#10b26c"], ["In Progress", "#2f5bff"], ["On Hold", "#c4c4c8"], ["Blocked", "#ef2b2b"], ["Tools", "#7c4fe0"], ["Backlog", "#2b3363"]],
+          legend: [["Completed", "#10b26c"], ["In Progress", "#2f5bff"], ["On Hold", "#c4c4c8"], ["Blocked", "#ef2b2b"], ["Tools", "#7c4fe0"], ["Module", "#2b3363"]],
           attendance: (ext && ext.attendance) || { present: actualPresent, late: lateCount, absent: absentCount, leave: onLeaveCount },
           meetings: (ext && ext.meetings) || savedMeetings.map(m => ({
             title: m.title || "Meeting",
@@ -5926,7 +6085,7 @@
           <div class="hd" style="align-items:center;margin-bottom:18px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Select a project workspace box to open Overview, Backlog, Board Views, Team Allocations, Docs, and Audit Logs.</div>
+              <div class="sub">Select a project workspace box to open Overview, Module, Board Views, Team Allocations, Docs, and Audit Logs.</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <input id="tasks-proj-search" class="search" style="max-width:250px;margin:0" value="${esc(window._hynaTaskProjSearch || "")}" placeholder="Search projects or leads…">
@@ -5937,21 +6096,21 @@
           ${visibleProjs.length ? `
             <div class="tasks-proj-grid">
               ${visibleProjs.map(p => {
-                const tasks = p.tasks || [];
-                const completedCount = tasks.filter(t => t.status === "Completed").length;
-                const totalCount = tasks.length || 0;
-                const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
-                const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
-                const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
-                const st = statusBadgeMap[p.status] || statusBadgeMap.Active;
-                const pKey = p.key || (p.name ? p.name.slice(0, 6).toUpperCase() : "PROJ");
-                const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
-                const memberLinks = (db.project_members || []).filter(pm => pm.project_id === p.id).length;
-                const allocated = memberLinks || Number(p.allocated_count) || 0;
-                const startDt = p.start || (p.createdAt ? String(p.createdAt).slice(0, 10) : "—");
-                const endDt = p.deadline || "—";
+          const tasks = p.tasks || [];
+          const completedCount = tasks.filter(t => t.status === "Completed").length;
+          const totalCount = tasks.length || 0;
+          const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+          const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+          const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+          const st = statusBadgeMap[p.status] || statusBadgeMap.Active;
+          const pKey = p.key || (p.name ? p.name.slice(0, 6).toUpperCase() : "PROJ");
+          const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+          const memberLinks = (db.project_members || []).filter(pm => pm.project_id === p.id).length;
+          const allocated = memberLinks || Number(p.allocated_count) || 0;
+          const startDt = p.start || (p.createdAt ? String(p.createdAt).slice(0, 10) : "—");
+          const endDt = p.deadline || "—";
 
-                return `
+          return `
                   <div class="tasks-proj-card" onclick="openTaskProjectWorkspace('${esc(p.id)}')">
                     <div class="tasks-proj-stripe" style="background:${st.stripe}"></div>
                     <div class="tasks-proj-body">
@@ -5959,7 +6118,7 @@
                         <span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;border:1px solid #d9e0ef;background:#f8faff;font-size:11px;font-weight:800;letter-spacing:.04em;color:#334155;text-transform:uppercase">${esc(pKey)}</span>
                         <div style="font-size:16.5px;font-weight:800;color:#0f1230;line-height:1.25">${esc(p.name || 'Untitled Project')}</div>
                       </div>
-                      <div style="font-size:13px;color:#5b6275;line-height:1.45;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.description || 'Manage milestones, backlog tasks, sprint boards, and risks.')}</div>
+                      <div style="font-size:13px;color:#5b6275;line-height:1.45;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.description || 'Manage milestones, module tasks, sprint boards, and risks.')}</div>
 
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
                         <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#5b6275;font-weight:500">${calSvg} ${esc(startDt)} to ${esc(endDt)}</span>
@@ -5987,7 +6146,7 @@
                     </div>
                   </div>
                 `;
-              }).join("")}
+        }).join("")}
             </div>
           ` : `
             <div class="card empty">
@@ -7996,19 +8155,19 @@ Chief Executive Officer | HynaStudio`;
       </div>
     </div>
   `,
-      Backlog: `
+      Module: `
     <div class="card">
-      <div class="sub"><b>ISSUE REGISTRATION</b></div>
+      <div class="sub"><b>MODULE REGISTRATION</b></div>
       <div class="field">
         <input id="issue-text" placeholder="Describe feature, task, or defect…" style="flex:3">
         <select><option>Task</option><option>Story</option><option>Bug</option></select>
         <select><option>Medium</option><option>High</option><option>Low</option></select>
-        <button class="pill p" onclick="createIssue()">+ Create Issue</button>
+        <button class="pill p" onclick="createIssue()">+ Create Module</button>
       </div>
     </div>
     <div class="card" style="margin-top:20px">
       <div id="issue-list">
-        <div class="empty"><b>Backlog is clean</b>Use the issue creator above to log technical work items.</div>
+        <div class="empty"><b>Module is clean</b>Use the module creator above to log technical work items.</div>
       </div>
     </div>
   `,
@@ -8021,7 +8180,7 @@ Chief Executive Officer | HynaStudio`;
       <div class="hd">
         <div>
           <h2>Current Sprint <span class="tag wr">Planning</span></h2>
-          <div class="sub">Committed backlog deliverables for current sprint cycle.</div>
+          <div class="sub">Committed module deliverables for current sprint cycle.</div>
         </div>
         <div class="top">
           <button class="pill ok" onclick="toast('Sprint initiated')">▶ Start Sprint</button>
@@ -8029,7 +8188,7 @@ Chief Executive Officer | HynaStudio`;
       </div>
       <div class="empty">
         <b>Sprint is empty</b>
-        Pull user stories or tasks from the backlog to commit work.
+        Pull user stories or tasks from the module to commit work.
       </div>
     </div>
   `,
@@ -8144,9 +8303,9 @@ Chief Executive Officer | HynaStudio`;
     let projectTypeFilter = "all";
     let projectStatusFilter = "all";
     let projectHealthFilter = "all";
-    let backlogSearchQuery = "";
-    let backlogTypeFilter = "all";
-    let backlogPriorityFilter = "all";
+    let moduleSearchQuery = "";
+    let moduleTypeFilter = "all";
+    let modulePriorityFilter = "all";
 
     function filterProjectsByKeyword(val) {
       const inpBefore = document.getElementById("pt-search-input");
@@ -8207,7 +8366,7 @@ Chief Executive Officer | HynaStudio`;
               Are you sure you want to permanently delete <b>"${esc(projectName)}"</b>?
             </p>
             <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
-              This will remove all associated backlog issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
+              This will remove all associated module issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
             </p>
           </div>
           <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
@@ -8285,7 +8444,7 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
-    function quickCreateBacklogIssue(projectId) {
+    function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const titleInput = $("#ws-new-task-title");
       const typeInput = $("#ws-new-task-type");
@@ -8294,7 +8453,7 @@ Chief Executive Officer | HynaStudio`;
 
       const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
       if (!summary) {
-        toast("Issue title is required");
+        toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -8311,7 +8470,7 @@ Chief Executive Officer | HynaStudio`;
           assignee: assigneeName,
           assigneeRole: assigneeName.includes("Intern") ? "Intern" : "Engineer"
         }, actor);
-        toast("Created issue " + newTask.id);
+        toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
         refreshActiveWorkspace(projectId);
       } catch (err) {
@@ -8486,19 +8645,19 @@ Chief Executive Officer | HynaStudio`;
                 </thead>
                 <tbody>
                   ${projects.map(p => {
-                    const tasks = p.tasks || [];
-                    const completedCount = tasks.filter(t => t.status === "Completed").length;
-                    const totalCount = tasks.length || 0;
-                    const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
-                    const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
-                    const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
-                    const pStatus = p.status || "Planning";
-                    const stStyle = statusColors[pStatus] || statusColors.Planning;
-                    const pType = p.project_type || "Application";
-                    const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
-                    const allocated = Number(p.allocated_count) || 0;
+        const tasks = p.tasks || [];
+        const completedCount = tasks.filter(t => t.status === "Completed").length;
+        const totalCount = tasks.length || 0;
+        const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+        const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+        const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+        const pStatus = p.status || "Planning";
+        const stStyle = statusColors[pStatus] || statusColors.Planning;
+        const pType = p.project_type || "Application";
+        const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+        const allocated = Number(p.allocated_count) || 0;
 
-                    return `
+        return `
                       <tr style="cursor:pointer" onclick="openProjectWorkspace('${p.id}')">
                         <td>
                           <div class="nm">${esc(p.name)}<small>${esc(p.description || 'No description')}</small></div>
@@ -8529,7 +8688,7 @@ Chief Executive Officer | HynaStudio`;
                         </td>
                       </tr>
                     `;
-                  }).join("")}
+      }).join("")}
                 </tbody>
               </table>
             </div>
@@ -8726,27 +8885,27 @@ Chief Executive Officer | HynaStudio`;
             </div>
           </div>
         `;
-      } else if (currentWorkspaceTab === "backlog") {
+      } else if (currentWorkspaceTab === "module") {
         let displayTasks = tasks;
-        if (backlogSearchQuery) {
+        if (moduleSearchQuery) {
           displayTasks = displayTasks.filter(t =>
-            t.summary.toLowerCase().includes(backlogSearchQuery) ||
-            t.id.toLowerCase().includes(backlogSearchQuery) ||
-            (t.assignee && t.assignee.toLowerCase().includes(backlogSearchQuery))
+            t.summary.toLowerCase().includes(moduleSearchQuery) ||
+            t.id.toLowerCase().includes(moduleSearchQuery) ||
+            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery))
           );
         }
-        if (backlogTypeFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === backlogTypeFilter.toLowerCase());
+        if (moduleTypeFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === moduleTypeFilter.toLowerCase());
         }
-        if (backlogPriorityFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === backlogPriorityFilter.toLowerCase());
+        if (modulePriorityFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === modulePriorityFilter.toLowerCase());
         }
         displayTasks = [...displayTasks].sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
 
         tabContentHtml = `
-          <!-- Quick Issue Creator Card -->
+          <!-- Quick Module Creator Card -->
           <div class="card" style="padding:18px 22px;border-radius:16px;margin-bottom:18px">
-            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK ISSUE CREATOR</div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
                 <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
@@ -8774,7 +8933,7 @@ Chief Executive Officer | HynaStudio`;
                   ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
-              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateBacklogIssue('${p.id}')">+ Create Issue</button>
+              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
             </div>
           </div>
 
@@ -8782,26 +8941,26 @@ Chief Executive Officer | HynaStudio`;
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px;position:relative;display:flex;align-items:center">
               <span style="position:absolute;left:12px;color:var(--mu)">🔍</span>
-              <input type="text" placeholder="Search backlog issues by ID, title or tags..." value="${esc(backlogSearchQuery)}" oninput="backlogSearchQuery = this.value.toLowerCase(); refreshActiveWorkspace('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
+              <input type="text" placeholder="Search module issues by ID, title or tags..." value="${esc(moduleSearchQuery)}" oninput="moduleSearchQuery = this.value.toLowerCase(); refreshActiveWorkspace('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
             </div>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogTypeFilter = this.value; refreshActiveWorkspace('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="moduleTypeFilter = this.value; refreshActiveWorkspace('${p.id}');">
               <option value="all">All Issue Types</option>
               <option value="Task">Task</option>
               <option value="Bug">Bug</option>
               <option value="Feature">Feature</option>
             </select>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogPriorityFilter = this.value; refreshActiveWorkspace('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="modulePriorityFilter = this.value; refreshActiveWorkspace('${p.id}');">
               <option value="all">All Priorities</option>
               <option value="High">High</option>
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
             </select>
             <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600">
-              <option>All Sprints &amp; Backlog</option>
+              <option>All Sprints &amp; Module</option>
             </select>
           </div>
 
-          <!-- Backlog Table -->
+          <!-- Module Table -->
           <div class="card" style="padding:0;overflow:hidden;border-radius:16px">
             <table style="width:100%;border-collapse:collapse;margin:0">
               <thead>
@@ -9004,12 +9163,12 @@ Chief Executive Officer | HynaStudio`;
 
             <div class="ws-alloc-grid" id="ws-alloc-grid">
               ${filteredPool.length ? filteredPool.map(emp => {
-                const isInt = isInternEmp(emp);
-                const isAllocated = Boolean(memberRecordById[emp.id]);
-                const isSelected = selSet.has(emp.id);
-                const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
-                const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
-                return `
+          const isInt = isInternEmp(emp);
+          const isAllocated = Boolean(memberRecordById[emp.id]);
+          const isSelected = selSet.has(emp.id);
+          const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+          const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+          return `
                   <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
                     data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
                     <div style="display:flex;align-items:center;gap:12px;min-width:0">
@@ -9036,7 +9195,7 @@ Chief Executive Officer | HynaStudio`;
                     </div>
                   </div>
                 `;
-              }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+        }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
             </div>
 
             <div class="ws-alloc-foot">
@@ -9069,10 +9228,10 @@ Chief Executive Officer | HynaStudio`;
 
           <div class="alloc-card-grid">
             ${allocatedEmps.length ? allocatedEmps.map(emp => {
-              const memRec = memberRecordById[emp.id];
-              const dispRole = (memRec && memRec.role) || emp.designation || 'Member';
-              const dispCap = memRec && memRec.weekly_capacity ? `${memRec.weekly_capacity} hrs/wk` : (emp.capacity || "40 hrs/wk");
-              return `
+          const memRec = memberRecordById[emp.id];
+          const dispRole = (memRec && memRec.role) || emp.designation || 'Member';
+          const dispCap = memRec && memRec.weekly_capacity ? `${memRec.weekly_capacity} hrs/wk` : (emp.capacity || "40 hrs/wk");
+          return `
                 <div class="card" style="padding:16px;border-radius:14px;background:#fff;border:1px solid var(--border)">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
                     <div style="display:flex;align-items:center;gap:10px">
@@ -9098,7 +9257,7 @@ Chief Executive Officer | HynaStudio`;
                   </div>
                 </div>
               `;
-            }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>No members allocated yet</b>Select associates above and click Allocate Selected Associates to assign them to this workspace.</div>`}
+        }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>No members allocated yet</b>Select associates above and click Allocate Selected Associates to assign them to this workspace.</div>`}
           </div>
         `;
       } else if (currentWorkspaceTab === "docs") {
@@ -9175,12 +9334,12 @@ Chief Executive Officer | HynaStudio`;
 
               <div id="ws-docs-list">
                 ${filteredDocs.length ? filteredDocs.map(doc => {
-                  const isSel = selDoc && selDoc.id === doc.id;
-                  const isPdf = doc.kind === "pdf";
-                  const badgeBg = isPdf ? "#fee2e2" : (doc.kind === "link" ? "#eef4ff" : "#f3e8ff");
-                  const badgeFg = isPdf ? "#dc2626" : (doc.kind === "link" ? "#2f5bff" : "#7c3aed");
-                  const typeTag = isPdf ? "PDF" : (doc.kind === "link" ? "LINK" : "NOTE");
-                  return `
+          const isSel = selDoc && selDoc.id === doc.id;
+          const isPdf = doc.kind === "pdf";
+          const badgeBg = isPdf ? "#fee2e2" : (doc.kind === "link" ? "#eef4ff" : "#f3e8ff");
+          const badgeFg = isPdf ? "#dc2626" : (doc.kind === "link" ? "#2f5bff" : "#7c3aed");
+          const typeTag = isPdf ? "PDF" : (doc.kind === "link" ? "LINK" : "NOTE");
+          return `
                     <div class="ws-docs-item ${isSel ? 'active' : ''}" data-doc-select="${esc(doc.id)}">
                       <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
                         <div style="width:32px;height:32px;border-radius:8px;background:${badgeBg};color:${badgeFg};display:grid;place-items:center;flex-shrink:0">
@@ -9200,7 +9359,7 @@ Chief Executive Officer | HynaStudio`;
                       </div>
                     </div>
                   `;
-                }).join("") : `<div class="empty" style="padding:20px 10px"><b>No documents yet</b>Use Upload PDF or Add Link above to attach project docs.</div>`}
+        }).join("") : `<div class="empty" style="padding:20px 10px"><b>No documents yet</b>Use Upload PDF or Add Link above to attach project docs.</div>`}
               </div>
             </div>
 
@@ -9285,7 +9444,7 @@ Chief Executive Officer | HynaStudio`;
                   </select>
                 ` : ''}
               </div>
-              <div class="sub" style="font-size:12px">${esc(p.description || "Manage milestones, backlog tasks, sprint boards, and risks.")}</div>
+              <div class="sub" style="font-size:12px">${esc(p.description || "Manage milestones, module tasks, sprint boards, and risks.")}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -9301,7 +9460,7 @@ Chief Executive Officer | HynaStudio`;
         <!-- 5 Workspace Navigation Tabs -->
         <div class="ws-tabs-bar">
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'overview' ? 'active' : ''}" onclick="switchWorkspaceTab('overview')">${icTabOver} Overview</button>
-          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'backlog' ? 'active' : ''}" onclick="switchWorkspaceTab('backlog')">${icTabBack} Backlog</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'module' ? 'active' : ''}" onclick="switchWorkspaceTab('module')">${icTabBack} Module</button>
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'board' ? 'active' : ''}" onclick="switchWorkspaceTab('board')">${icTabBoard} Board Views</button>
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'team' ? 'active' : ''}" onclick="switchWorkspaceTab('team')">${icTabTeam} Team Allocations</button>
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'docs' ? 'active' : ''}" onclick="switchWorkspaceTab('docs')">${icTabDocs} Docs</button>
@@ -9937,7 +10096,7 @@ Chief Executive Officer | HynaStudio`;
       row.innerHTML = `<span class="tag">TASK</span><div class="gr"><b>HS-${num}</b> ${val}</div><span class="tag ok">NORMAL</span><span class="sub">Open</span>`;
       list.prepend(row);
       $("#issue-text").value = "";
-      toast(`Created Issue HS-${num}`);
+      toast(`Created Module HS-${num}`);
     }
 
     /* Global Search */
@@ -10214,7 +10373,6 @@ Chief Executive Officer | HynaStudio`;
         startContentReveal(30);
         return;
       }
-
       const entryCore = splashEl ? splashEl.querySelector('.hyna-entry-core') : null;
       const sideBrandFrame = document.querySelector('.side .brand .brand-frame');
       if (entryCore && sideBrandFrame && window.innerWidth > 900) {
@@ -10224,7 +10382,6 @@ Chief Executive Officer | HynaStudio`;
           entryCore.style.top = br.top + 'px';
         }
       }
-
       setTimeout(() => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -10232,7 +10389,6 @@ Chief Executive Officer | HynaStudio`;
           });
         });
       }, 40);
-
       startContentReveal(160);
 
       setTimeout(() => {
