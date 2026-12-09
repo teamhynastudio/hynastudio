@@ -30,7 +30,7 @@
   <style id="hyna-critical-css">
     html,
     body {
-      background: #eef4ff;
+      background: #ebf0f9;
     }
 
     #hyna-entry-splash {
@@ -106,27 +106,30 @@
 
     html.hyna-entering .app {
       position: relative;
-      z-index: 1;
+      z-index: 9999;
+      background: #eef4ff;
+      clip-path: circle(0px at 0px 0px);
+      -webkit-clip-path: circle(0px at 0px 0px);
     }
   </style>
   <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
   <style>
     :root {
-      --bg: #eef4ff;
-      --card-bg: #ffffff;
-      --tx: #141824;
-      --mu: #64748b;
+      --bg: #ebf0f9;
+      --card-bg: #f1f5fc;
+      --tx: #0f1230;
+      --mu: #5b6275;
       --ac: #5b3ad6;
-      --ac-glow: rgba(91, 58, 214, 0.18);
-      --ok: #10b981;
+      --ac-glow: rgba(91, 58, 214, 0.2);
+      --ok: #10b26c;
       --wr: #f59e0b;
-      --er: #ef4444;
-      --border: #e5ebf4;
-      --sh1: rgba(15, 23, 42, 0.04);
-      --sh2: rgba(15, 23, 42, 0.07);
-      --o: 0 10px 30px -8px rgba(30, 41, 59, 0.07), 0 2px 8px -2px rgba(30, 41, 59, 0.04);
-      --os: 0 2px 8px -1px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
-      --i: none;
+      --er: #ef2b2b;
+      --border: rgba(255, 255, 255, 0.85);
+      --sh1: rgba(174, 190, 218, 0.45);
+      --sh2: rgba(255, 255, 255, 0.94);
+      --o: -7px -7px 16px rgba(255, 255, 255, 0.94), 8px 8px 18px rgba(174, 190, 218, 0.45);
+      --os: -4px -4px 10px rgba(255, 255, 255, 0.92), 5px 5px 12px rgba(174, 190, 218, 0.38);
+      --i: inset 4px 4px 9px rgba(174, 190, 218, 0.44), inset -4px -4px 9px rgba(255, 255, 255, 0.92);
       --side-w: 224px;
     }
 
@@ -2198,20 +2201,30 @@
       }
     }
 
-    /* Smooth Pure-GPU Crossfade Reveal + Lightweight Entrance */
-    @media (min-width: 901px) {
-      html.hyna-anim-prep .side {
-        opacity: 0;
-        transform: translate3d(-10px, 0, 0);
-        transition: opacity .38s cubic-bezier(.22, 1, .36, 1), transform .4s cubic-bezier(.22, 1, .36, 1);
-      }
+    /* Smooth Single-Page Reveal from Top-Left to Bottom-Right */
+    html.hyna-entering .app {
+      position: relative;
+      z-index: 9999;
+      background: radial-gradient(circle at 10% 10%, #dfeeff 0%, rgba(223, 238, 255, 0) 46%),
+        radial-gradient(circle at 90% 88%, #e1eeff 0%, rgba(225, 238, 255, 0) 48%),
+        linear-gradient(135deg, #ecf4ff 0%, #f1f4ff 52%, #eaf3ff 100%);
+      clip-path: circle(0px at 0px 0px);
+      -webkit-clip-path: circle(0px at 0px 0px);
+      transition: clip-path 1.55s cubic-bezier(.16, 1, .3, 1), -webkit-clip-path 1.55s cubic-bezier(.16, 1, .3, 1);
+      will-change: clip-path;
+    }
 
-      html.hyna-entering.hyna-anim-prep .side,
-      html.hyna-entering.hyna-anim-prep .side .brand {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-      }
+    html.hyna-entering.hyna-reveal .app {
+      clip-path: circle(175vmax at 0px 0px);
+      -webkit-clip-path: circle(175vmax at 0px 0px);
+    }
+
+    html.hyna-entering.hyna-anim-prep .side,
+    html.hyna-entering.hyna-anim-prep .side .brand {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
     }
 
     html.hyna-anim-prep .top-bar>*,
@@ -2232,9 +2245,17 @@
       transform: translate3d(0, 0, 0);
     }
 
-    html.hyna-anim-go #v-dashboard>.hd { transition-delay: .04s; }
-    html.hyna-anim-go #v-dashboard>.card { transition-delay: .10s; }
-    html.hyna-anim-go #v-dashboard .dash-layout-grid .card { transition-delay: .15s; }
+    html.hyna-anim-go #v-dashboard>.hd {
+      transition-delay: .04s;
+    }
+
+    html.hyna-anim-go #v-dashboard>.card {
+      transition-delay: .10s;
+    }
+
+    html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
+      transition-delay: .15s;
+    }
 
     /* Files Page: Stylized Project & Workspace Folder Cards */
     .hyna-folder-grid {
@@ -2295,6 +2316,146 @@
       height: 100%;
       min-height: 156px;
     }
+
+    /* ============================================================
+       Cohesive Soft Ice-Blue Neumorphism Theme Layer
+       ============================================================ */
+    html,
+    body,
+    .app {
+      background: radial-gradient(circle at 14% 12%, #f7faff 0%, rgba(247, 250, 255, 0) 48%),
+        radial-gradient(circle at 88% 86%, #e4ebf7 0%, rgba(228, 235, 247, 0) 52%),
+        linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%) !important;
+    }
+
+    .side {
+      background: linear-gradient(155deg, #f5f9ff 0%, #eaeff9 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.9) !important;
+      border-radius: 26px !important;
+      box-shadow: -8px -8px 20px rgba(255, 255, 255, 0.94), 10px 10px 24px rgba(174, 190, 218, 0.46) !important;
+    }
+
+    .brand-frame {
+      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.92), 4px 4px 12px rgba(15, 23, 42, 0.16) !important;
+    }
+
+    .nav {
+      border-radius: 14px !important;
+      transition: all 0.22s cubic-bezier(.16, 1, .3, 1) !important;
+    }
+
+    .nav:hover {
+      background: rgba(255, 255, 255, 0.65) !important;
+      box-shadow: -2px -2px 6px rgba(255, 255, 255, 0.85), 3px 3px 8px rgba(174, 190, 218, 0.3) !important;
+    }
+
+    .nav.on {
+      background: linear-gradient(145deg, #e5eeff 0%, #d8e5fe 100%) !important;
+      border-color: rgba(255, 255, 255, 0.85) !important;
+      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.9), 4px 4px 10px rgba(164, 182, 216, 0.42), inset 1px 1px 2px rgba(255, 255, 255, 0.78) !important;
+      color: #2f5bff !important;
+    }
+
+    .top-bar {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 4px 4px 6px !important;
+      min-height: 54px !important;
+    }
+
+    .tb-search-wrap {
+      background: linear-gradient(145deg, #f6f9ff 0%, #edf2fa 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.9) !important;
+      box-shadow: -4px -4px 10px rgba(255, 255, 255, 0.92), 5px 5px 12px rgba(174, 190, 218, 0.38) !important;
+    }
+
+    .tb-search-wrap:focus-within {
+      background: #f5f8ff !important;
+      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.36), inset -3px -3px 7px rgba(255, 255, 255, 0.92), 0 0 0 2px rgba(91, 58, 214, 0.16) !important;
+    }
+
+    .tb-icon-btn,
+    .logout-btn,
+    .badge,
+    .av,
+    .tb-profile {
+      background: linear-gradient(145deg, #f6f9ff 0%, #eaeff8 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.9) !important;
+      box-shadow: -4px -4px 9px rgba(255, 255, 255, 0.92), 4px 4px 10px rgba(174, 190, 218, 0.42) !important;
+    }
+
+    .tb-icon-btn:hover,
+    .logout-btn:hover,
+    .tb-profile:hover {
+      transform: translateY(-1px);
+      box-shadow: -5px -5px 12px rgba(255, 255, 255, 0.96), 6px 6px 14px rgba(174, 190, 218, 0.5) !important;
+    }
+
+    .tb-icon-btn:active,
+    .logout-btn:active {
+      transform: translateY(0) scale(0.97);
+      box-shadow: inset 3px 3px 6px rgba(174, 190, 218, 0.45), inset -3px -3px 6px rgba(255, 255, 255, 0.92) !important;
+    }
+
+    /* Raised Neumorphic Surface Cards Across Employee Dashboard & Modules */
+    .card,
+    .ws-topbar,
+    .ws-kpi-card,
+    .pt-card,
+    .pt-table-wrap,
+    .stat {
+      background: linear-gradient(145deg, #f6f9ff 0%, #edf2fa 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.88) !important;
+      box-shadow: -7px -7px 16px rgba(255, 255, 255, 0.94), 8px 8px 18px rgba(174, 190, 218, 0.46) !important;
+      border-radius: 24px !important;
+    }
+
+    .ic {
+      border: 1px solid rgba(255, 255, 255, 0.85) !important;
+      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.9), 4px 4px 10px rgba(174, 190, 218, 0.36) !important;
+    }
+
+    .row,
+    .proj-checklist-item {
+      background: linear-gradient(145deg, #f3f7fe 0%, #eaeff8 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.85) !important;
+      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.86), 4px 4px 10px rgba(174, 190, 218, 0.34) !important;
+    }
+
+    .search:not(.tb-search-wrap .search),
+    .proj-member-chip {
+      background: #e9eff9 !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92) !important;
+    }
+
+    .search:not(.tb-search-wrap .search):focus {
+      background: #f2f6fe !important;
+      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92), 0 0 0 2px rgba(91, 58, 214, 0.18) !important;
+    }
+
+    .pill,
+    .ws-tab-btn {
+      box-shadow: -3px -3px 7px rgba(255, 255, 255, 0.9), 3px 3px 8px rgba(174, 190, 218, 0.38) !important;
+    }
+
+    .pill:not(.p):not(.ok):not(.wr):not(.er):not(.on) {
+      background: linear-gradient(145deg, #f6f9ff 0%, #eaeff8 100%) !important;
+      border-color: rgba(255, 255, 255, 0.88) !important;
+    }
+
+    .pill:active {
+      box-shadow: inset 2px 2px 5px rgba(174, 190, 218, 0.45), inset -2px -2px 5px rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .modal-card,
+    .np-modal,
+    .swipe-sheet {
+      background: linear-gradient(155deg, #f6f9ff 0%, #ecf1fa 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.92) !important;
+      box-shadow: 0 24px 60px rgba(30, 41, 75, 0.2), -6px -6px 16px rgba(255, 255, 255, 0.7) !important;
+    }
   </style>
 </head>
 
@@ -2304,7 +2465,8 @@
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
       <div class="hyna-entry-mark-wrap">
-        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          alt="HynaStudio Logo">
       </div>
       <div class="hyna-entry-word">HYNASTUDIO</div>
     </div>
@@ -2318,7 +2480,8 @@
     <aside class="side" id="app-sidebar">
       <div class="brand">
         <div class="brand-frame">
-          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+            alt="HynaStudio Logo">
         </div>
         <div class="brand-text">HYNA<span>STUDIO</span></div>
         <button class="mobile-close-btn" onclick="toggleMobileSidebar(false)" title="Close Navigation">✕</button>
@@ -2341,7 +2504,8 @@
         <div class="tb-left">
           <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
           <div class="tb-search-wrap">
-            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
@@ -2350,14 +2514,18 @@
           </div>
         </div>
         <div class="tb-right">
-          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')" aria-label="Messages">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')"
+            aria-label="Messages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
               <polyline points="3 7 12 13 21 7"></polyline>
             </svg>
           </button>
-          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')" aria-label="Notifications">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')"
+            aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
@@ -4566,8 +4734,8 @@
             </div>
             <div class="hyna-folder-grid" id="emp-folder-grid" style="margin-bottom:0">
               ${allFolders.map(fld => {
-                const isActive = activeFolderObj && activeFolderObj.name.toLowerCase() === fld.name.toLowerCase();
-                return `
+          const isActive = activeFolderObj && activeFolderObj.name.toLowerCase() === fld.name.toLowerCase();
+          return `
                   <div class="hyna-folder-card ${isActive ? 'active' : ''}" data-folder-name="${esc(fld.name)}" style="margin:0" title="${esc(fld.name)} — Click to open folder">
                     <div class="hyna-folder-inner" style="background:${fld.gradient}">
                       <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
@@ -4588,7 +4756,7 @@
                       </div>
                     </div>
                   </div>`;
-              }).join('')}
+        }).join('')}
             </div>
           </div>
 
