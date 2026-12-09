@@ -6,6 +6,8 @@ DROP TRIGGER IF EXISTS trg_module_assignment_progress ON public.module_assignmen
 DROP TRIGGER IF EXISTS trg_proj_module_progress ON public.project_modules;
 DROP FUNCTION IF EXISTS public.fn_auto_award_module_xp() CASCADE;
 DROP FUNCTION IF EXISTS public.fn_recalculate_project_progress() CASCADE;
+DROP TABLE IF EXISTS public.company_settings CASCADE;
+DROP TABLE IF EXISTS public.ceo_profiles CASCADE;
 DROP TABLE IF EXISTS public.helpdesk_tickets CASCADE;
 DROP TABLE IF EXISTS public.payroll_records CASCADE;
 DROP TABLE IF EXISTS public.leave_requests CASCADE;
@@ -373,6 +375,45 @@ AFTER UPDATE ON public.module_assignments
 FOR EACH ROW EXECUTE FUNCTION public.fn_auto_award_module_xp();
 
 -- ============================================================================
+-- 14B. CEO PROFILE & COMPANY SETTINGS TABLES
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.ceo_profiles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    full_name VARCHAR(120) NOT NULL DEFAULT 'Vignesh V L',
+    designation VARCHAR(120) NOT NULL DEFAULT 'Founder & CEO',
+    organization VARCHAR(120) NOT NULL DEFAULT 'Hyna Studio',
+    official_email VARCHAR(160) NOT NULL DEFAULT 'ceo@hynastudio.com',
+    phone VARCHAR(40) DEFAULT '',
+    location VARCHAR(160) DEFAULT '',
+    photo_url TEXT DEFAULT '',
+    bio TEXT DEFAULT '',
+    current_position VARCHAR(180) DEFAULT 'Founder & CEO at Hyna Studio',
+    educations JSONB NOT NULL DEFAULT '[]'::jsonb,
+    previous_experience JSONB NOT NULL DEFAULT '[]'::jsonb,
+    technical_skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+    leadership_skills JSONB NOT NULL DEFAULT '[]'::jsonb,
+    certifications JSONB NOT NULL DEFAULT '[]'::jsonb,
+    achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
+    linkedin_url TEXT DEFAULT '',
+    github_url TEXT DEFAULT '',
+    portfolio_url TEXT DEFAULT '',
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.company_settings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    company_name VARCHAR(120) NOT NULL DEFAULT 'Hyna Studio',
+    tagline VARCHAR(220) DEFAULT '',
+    website VARCHAR(240) DEFAULT '',
+    contact_email VARCHAR(160) DEFAULT 'ceo@hynastudio.com',
+    work_schedule VARCHAR(120) DEFAULT 'Monday - Friday',
+    timezone VARCHAR(120) DEFAULT 'Asia/Kolkata (IST, UTC+05:30)',
+    shift_policy VARCHAR(40) NOT NULL DEFAULT '09:00 AM',
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- ============================================================================
 -- 15. COMPUTED VIEWS FOR CLIENT DASHBOARDS
 -- ============================================================================
 
@@ -433,8 +474,18 @@ ALTER TABLE public.payroll_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bulletins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.executive_approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.helpdesk_tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ceo_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.company_settings ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Allow authenticated read employees" ON public.employees FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow authenticated read ceo_profiles" ON public.ceo_profiles FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow CEO manage ceo_profiles" ON public.ceo_profiles FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'))
+WITH CHECK (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'));
+CREATE POLICY "Allow authenticated read company_settings" ON public.company_settings FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow CEO manage company_settings" ON public.company_settings FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'))
+WITH CHECK (EXISTS (SELECT 1 FROM public.employees e WHERE e.user_id = auth.uid() AND e.role = 'ceo'));
 CREATE POLICY "Allow authenticated read projects" ON public.projects FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Allow authenticated read project_members" ON public.project_members FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Allow authenticated read project_modules" ON public.project_modules FOR SELECT TO authenticated USING (true);

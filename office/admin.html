@@ -26,8 +26,15 @@
     })();
   </script>
   <style id="hyna-critical-css">
-    html, body { background: #ffffff; }
-    #hyna-entry-splash { display: none; }
+    html,
+    body {
+      background: #ffffff;
+    }
+
+    #hyna-entry-splash {
+      display: none;
+    }
+
     html.hyna-entering #hyna-entry-splash {
       display: block;
       position: fixed;
@@ -36,6 +43,7 @@
       background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
       pointer-events: all;
     }
+
     .hyna-entry-core {
       position: fixed;
       left: 43px;
@@ -48,6 +56,7 @@
       will-change: transform;
       backface-visibility: hidden;
     }
+
     .hyna-entry-mark-wrap {
       width: 40px;
       height: 40px;
@@ -59,12 +68,14 @@
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
       flex-shrink: 0;
     }
+
     .hyna-entry-mark {
       width: 100%;
       height: 100%;
       display: block;
       object-fit: cover;
     }
+
     .hyna-entry-word {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 16px;
@@ -74,9 +85,14 @@
       white-space: nowrap;
       color: #000000;
     }
+
     @media (max-width: 900px) {
-      .hyna-entry-core { left: 24px; top: 24px; }
+      .hyna-entry-core {
+        left: 24px;
+        top: 24px;
+      }
     }
+
     html.hyna-entering .app {
       position: relative;
       z-index: 9999;
@@ -331,11 +347,191 @@
     /* Top bar: Fixed height */
     .top-bar {
       flex-shrink: 0;
-      height: 50px;
+      min-height: 62px;
+      background: #f6f7f9;
+      border: 1px solid #eef0f4;
+      border-radius: 18px;
+      padding: 10px 16px;
       display: flex;
       gap: 14px;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 18px;
+    }
+
+    .tb-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tb-search-wrap {
+      flex: 1;
+      max-width: 370px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, 0.75);
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px 0 15px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .tb-search-wrap:focus-within {
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.12);
+    }
+
+    .tb-search-ico {
+      color: #1f2937;
+      flex-shrink: 0;
+      opacity: .85;
+    }
+
+    .tb-search-wrap .search {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      color: var(--tx);
+      padding: 0;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: 0;
+    }
+
+    .tb-search-wrap .search:focus {
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .tb-search-wrap .search::placeholder {
+      color: #9ca3af;
+      font-weight: 400;
+    }
+
+    .tb-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #efefef;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .02em;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tb-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(226, 232, 240, 0.75);
+      background: #ffffff;
+      color: #1f2937;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .tb-icon-btn:hover {
+      transform: translateY(-1px);
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+      color: var(--ac);
+    }
+
+    .tb-icon-btn:active {
+      transform: translateY(0);
+    }
+
+    .tb-notif-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--ac);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #f6f7f9;
+    }
+
+    .tb-notif-badge.hide {
+      display: none;
+    }
+
+    .tb-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 4px;
+      cursor: pointer;
+      border-radius: 999px;
+      transition: opacity .15s ease;
+    }
+
+    .tb-profile:hover {
+      opacity: .88;
+    }
+
+    .tb-user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .tb-user-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .tb-user-email {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #6b7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
     }
 
     .search {
@@ -1033,11 +1229,33 @@
       border-radius: 999px;
       background: var(--card-bg);
       border: 1px solid var(--border);
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.12);
       font-weight: 600;
       color: var(--tx);
       z-index: 10000;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(420px, calc(100vw - 32px));
       transition: opacity .3s, transform .3s;
+    }
+
+    .toast.ok {
+      background: #ecfdf5;
+      border-color: rgba(16, 178, 108, 0.35);
+      color: #065f46;
+    }
+
+    .toast.er {
+      background: #fef2f2;
+      border-color: rgba(239, 43, 43, 0.35);
+      color: #991b1b;
+    }
+
+    .toast.wr {
+      background: #fffbeb;
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #92400e;
     }
 
     /* Responsive Mobile & Tablet Alignment */
@@ -1193,23 +1411,24 @@
 
       .top-bar {
         height: auto;
-        display: grid;
-        grid-template-columns: auto auto 1fr auto;
-        grid-template-areas:
-          "menu badge spacer av"
-          "search search search search";
-        gap: 8px 10px;
-        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
         margin-bottom: 6px;
+        border-radius: 16px;
+      }
+
+      .tb-left {
+        display: contents;
       }
 
       .mobile-menu-btn {
         display: inline-flex !important;
-        grid-area: menu;
-        width: 36px;
-        height: 36px;
+        order: 1;
+        width: 38px;
+        height: 38px;
         border-radius: 50%;
-        box-shadow: var(--os);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         border: 1px solid rgba(226, 232, 240, 0.9);
         background: #ffffff;
         color: var(--tx);
@@ -1217,31 +1436,40 @@
         cursor: pointer;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
       }
 
-      .top-bar .badge {
-        grid-area: badge;
-        font-size: 9px;
-        padding: 5px 8px;
+      .tb-right {
+        order: 2;
+        margin-left: auto;
+        gap: 8px;
       }
 
-      .top-bar #notif-btn {
-        display: none;
+      .tb-icon-btn {
+        width: 36px;
+        height: 36px;
       }
 
       .top-bar .av {
-        grid-area: av;
-        width: 34px;
-        height: 34px;
+        width: 36px;
+        height: 36px;
         padding: 0;
       }
 
-      .top-bar .search {
-        grid-area: search;
+      .tb-search-wrap {
+        order: 3;
+        flex: 1 0 100%;
         max-width: 100%;
         width: 100%;
-        padding: 9px 14px;
-        font-size: 13px;
+        height: 40px;
+      }
+
+      .tb-kbd {
+        display: none;
+      }
+
+      .tb-user-meta {
+        display: none;
       }
 
       .content-area {
@@ -2068,7 +2296,7 @@
       will-change: opacity, transform;
     }
 
-    html.hyna-anim-prep .top-bar > * {
+    html.hyna-anim-prep .top-bar>* {
       opacity: 0;
       transform: translate3d(0, -10px, 0);
       transition: opacity .62s cubic-bezier(.16, 1, .3, 1), transform .68s cubic-bezier(.16, 1, .3, 1);
@@ -2095,7 +2323,7 @@
     html.hyna-anim-go .side .nav-group-label,
     html.hyna-anim-go .side .nav,
     html.hyna-anim-go .side .side-footer,
-    html.hyna-anim-go .top-bar > *,
+    html.hyna-anim-go .top-bar>*,
     html.hyna-anim-go #v-dashboard .adm-h1,
     html.hyna-anim-go #v-dashboard .adm-sub,
     html.hyna-anim-go #v-dashboard .adm-stat,
@@ -2109,43 +2337,139 @@
       transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
     }
 
-    html.hyna-anim-go .side { transition-delay: .02s; }
-    html.hyna-anim-go .side .brand { transition-delay: .06s; }
-    html.hyna-anim-go .side .nav-group-label { transition-delay: .1s; }
-    html.hyna-anim-go .side .nav:nth-of-type(1) { transition-delay: .12s; }
-    html.hyna-anim-go .side .nav:nth-of-type(2) { transition-delay: .15s; }
-    html.hyna-anim-go .side .nav:nth-of-type(3) { transition-delay: .18s; }
-    html.hyna-anim-go .side .nav:nth-of-type(4) { transition-delay: .21s; }
-    html.hyna-anim-go .side .nav:nth-of-type(5) { transition-delay: .24s; }
-    html.hyna-anim-go .side .nav:nth-of-type(6) { transition-delay: .27s; }
-    html.hyna-anim-go .side .nav:nth-of-type(n+7) { transition-delay: .3s; }
-    html.hyna-anim-go .side .side-footer { transition-delay: .34s; }
+    html.hyna-anim-go .side {
+      transition-delay: .02s;
+    }
 
-    html.hyna-anim-go .top-bar > :nth-child(1),
-    html.hyna-anim-go .top-bar > :nth-child(2) { transition-delay: .08s; }
-    html.hyna-anim-go .top-bar > :nth-child(3) { transition-delay: .14s; }
-    html.hyna-anim-go .top-bar > :nth-child(4),
-    html.hyna-anim-go .top-bar > :nth-child(5) { transition-delay: .2s; }
+    html.hyna-anim-go .side .brand {
+      transition-delay: .06s;
+    }
 
-    html.hyna-anim-go #v-dashboard .adm-h1 { transition-delay: .12s; }
-    html.hyna-anim-go #v-dashboard .adm-sub { transition-delay: .18s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) { transition-delay: .22s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) { transition-delay: .28s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) { transition-delay: .34s; }
-    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) { transition-delay: .4s; }
-    html.hyna-anim-go #v-dashboard .adm-left > .adm-bar-card:first-child { transition-delay: .44s; }
-    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1) { transition-delay: .5s; }
-    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2) { transition-delay: .56s; }
-    html.hyna-anim-go #v-dashboard .adm-left > .adm-bar-card:last-child { transition-delay: .62s; }
-    html.hyna-anim-go #v-dashboard .adm-att { transition-delay: .46s; }
-    html.hyna-anim-go #v-dashboard .adm-meet { transition-delay: .54s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(1) { transition-delay: .52s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(2) { transition-delay: .57s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(3) { transition-delay: .62s; }
-    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(4) { transition-delay: .67s; }
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(1) { transition-delay: .6s; }
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(2) { transition-delay: .66s; }
-    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(3) { transition-delay: .72s; }
+    html.hyna-anim-go .side .nav-group-label {
+      transition-delay: .1s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(1) {
+      transition-delay: .12s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(2) {
+      transition-delay: .15s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(3) {
+      transition-delay: .18s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(4) {
+      transition-delay: .21s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(5) {
+      transition-delay: .24s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(6) {
+      transition-delay: .27s;
+    }
+
+    html.hyna-anim-go .side .nav:nth-of-type(n+7) {
+      transition-delay: .3s;
+    }
+
+    html.hyna-anim-go .side .side-footer {
+      transition-delay: .34s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(1),
+    html.hyna-anim-go .top-bar> :nth-child(2) {
+      transition-delay: .08s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(3) {
+      transition-delay: .14s;
+    }
+
+    html.hyna-anim-go .top-bar> :nth-child(4),
+    html.hyna-anim-go .top-bar> :nth-child(5) {
+      transition-delay: .2s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-h1 {
+      transition-delay: .12s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-sub {
+      transition-delay: .18s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(1) {
+      transition-delay: .22s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(2) {
+      transition-delay: .28s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(3) {
+      transition-delay: .34s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-stat:nth-child(4) {
+      transition-delay: .4s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:first-child {
+      transition-delay: .44s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(1) {
+      transition-delay: .5s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-chart-card:nth-child(2) {
+      transition-delay: .56s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-left>.adm-bar-card:last-child {
+      transition-delay: .62s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-att {
+      transition-delay: .46s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-meet {
+      transition-delay: .54s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(1) {
+      transition-delay: .52s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(2) {
+      transition-delay: .57s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(3) {
+      transition-delay: .62s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-pill:nth-child(4) {
+      transition-delay: .67s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(1) {
+      transition-delay: .6s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(2) {
+      transition-delay: .66s;
+    }
+
+    html.hyna-anim-go #v-dashboard .adm-m-item:nth-child(3) {
+      transition-delay: .72s;
+    }
 
     /* Admin Home Dashboard Screen (Plus Jakarta Sans, #2f5bff, 26px cards) */
     #v-dashboard {
@@ -3124,9 +3448,20 @@
       background: var(--up-line);
     }
 
-    .hyna-up-file i:nth-child(1) { top: 16px; width: 36px; }
-    .hyna-up-file i:nth-child(2) { top: 27px; width: 30px; }
-    .hyna-up-file i:nth-child(3) { top: 38px; width: 22px; }
+    .hyna-up-file i:nth-child(1) {
+      top: 16px;
+      width: 36px;
+    }
+
+    .hyna-up-file i:nth-child(2) {
+      top: 27px;
+      width: 30px;
+    }
+
+    .hyna-up-file i:nth-child(3) {
+      top: 38px;
+      width: 22px;
+    }
 
     .hyna-up-file b {
       position: absolute;
@@ -3144,8 +3479,17 @@
     }
 
     @keyframes hynaUpFloat {
-      0%, 100% { translate: 0 0; rotate: -4deg; }
-      50% { translate: 0 -8px; rotate: 3deg; }
+
+      0%,
+      100% {
+        translate: 0 0;
+        rotate: -4deg;
+      }
+
+      50% {
+        translate: 0 -8px;
+        rotate: 3deg;
+      }
     }
 
     .hyna-up-stage.uploading .hyna-up-file {
@@ -3278,13 +3622,23 @@
     }
 
     @keyframes hynaUpDraw {
-      to { stroke-dashoffset: 0; }
+      to {
+        stroke-dashoffset: 0;
+      }
     }
 
     @keyframes hynaUpPop {
-      0% { transform: translateX(-50%) scale(.9); }
-      60% { transform: translateX(-50%) scale(1.07); }
-      100% { transform: translateX(-50%) scale(1); }
+      0% {
+        transform: translateX(-50%) scale(.9);
+      }
+
+      60% {
+        transform: translateX(-50%) scale(1.07);
+      }
+
+      100% {
+        transform: translateX(-50%) scale(1);
+      }
     }
 
     .hyna-up-bubble {
@@ -3300,9 +3654,19 @@
     }
 
     @keyframes hynaUpRise {
-      0% { opacity: 0; transform: translateY(0) scale(.4); }
-      20% { opacity: 1; }
-      100% { opacity: 0; transform: translateY(-46px) scale(1); }
+      0% {
+        opacity: 0;
+        transform: translateY(0) scale(.4);
+      }
+
+      20% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-46px) scale(1);
+      }
     }
 
     /* Workspace Team Allocations: Allocate Capacity Panel */
@@ -3489,6 +3853,481 @@
       justify-content: center;
       overflow: auto;
     }
+
+    /* ============================================================
+       CEO Profile & Settings Enhancement Styles
+       ============================================================ */
+    .ceo-settings-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1180px;
+    }
+
+    .ceo-nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #f8fbff 0%, #eef5ff 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--os);
+    }
+
+    .ceo-nav-pill {
+      border: 1px solid #e1e8f5;
+      background: #ffffff;
+      color: var(--mu);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: 600 12px/1.2 "Plus Jakarta Sans", system-ui, sans-serif;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+
+    .ceo-nav-pill:hover {
+      color: var(--ac);
+      border-color: rgba(47, 91, 255, 0.35);
+      background: #f5f8ff;
+    }
+
+    .ceo-sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(238, 244, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(47, 91, 255, 0.25);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .ceo-alert {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #fef2f2;
+      border: 1px solid rgba(239, 43, 43, 0.3);
+      color: #991b1b;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .ceo-alert ul {
+      margin: 6px 0 0 18px;
+    }
+
+    .ceo-sec-card {
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--o);
+      padding: 22px;
+      background: linear-gradient(145deg, #f9fbff 0%, #eff5ff 100%);
+      transition: box-shadow .2s ease;
+    }
+
+    .ceo-sec-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e2eaf6;
+    }
+
+    .ceo-sec-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .ceo-badge-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2f5bff 0%, #5b7bff 100%);
+      color: #ffffff;
+      font: 800 12px/1 "Plus Jakarta Sans", system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(47, 91, 255, 0.24);
+    }
+
+    .ceo-sec-head h2 {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--tx);
+      margin: 0;
+    }
+
+    .ceo-hero-card {
+      border-radius: 22px;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top right, rgba(47, 91, 255, 0.11), transparent 48%),
+        linear-gradient(145deg, #ffffff 0%, #eef5ff 100%);
+      border: 1px solid #e0eaf9;
+      box-shadow: var(--o);
+    }
+
+    .ceo-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #e1eaf7;
+    }
+
+    .ceo-identity-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .ceo-avatar-frame {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 3px solid #ffffff;
+      box-shadow: 0 10px 24px rgba(30, 40, 90, 0.16);
+      position: relative;
+    }
+
+    .ceo-avatar-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ceo-role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(47, 91, 255, 0.1);
+      border: 1px solid rgba(47, 91, 255, 0.22);
+      color: #2f5bff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .ceo-hero-name {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--tx);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .ceo-hero-sub {
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 3px;
+    }
+
+    .ceo-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .ceo-meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #e2e8f4;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ceo-actions-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ceo-btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ceo-btn-primary {
+      background: linear-gradient(135deg, #2f5bff 0%, #4c6fff 100%);
+      color: #ffffff !important;
+      border: none !important;
+      box-shadow: 0 4px 14px rgba(47, 91, 255, 0.25);
+    }
+
+    .ceo-btn-primary:hover {
+      background: linear-gradient(135deg, #244ae8 0%, #3b5ef5 100%);
+      color: #ffffff !important;
+      filter: brightness(1.02);
+    }
+
+    .ceo-preview-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .ceo-preview-panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2ebf8;
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 10px rgba(30, 40, 90, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ceo-preview-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .07em;
+      color: #2f5bff;
+      text-transform: uppercase;
+    }
+
+    .ceo-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .ceo-form-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ceo-field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ceo-field-box.full {
+      grid-column: 1 / -1;
+    }
+
+    .ceo-field-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      letter-spacing: .02em;
+    }
+
+    .ceo-inp,
+    .ceo-select,
+    .ceo-textarea {
+      width: 100%;
+      border: 1px solid #dce5f2;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--tx);
+      padding: 10px 14px;
+      font: 500 13.5px/1.45 "Plus Jakarta Sans", system-ui, sans-serif;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .ceo-textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+
+    .ceo-inp:focus,
+    .ceo-select:focus,
+    .ceo-textarea:focus {
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.14);
+    }
+
+    .ceo-read-val {
+      background: #ffffff;
+      border: 1px solid #e6edf8;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--tx);
+      min-height: 41px;
+      word-break: break-word;
+    }
+
+    .ceo-read-val.muted {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .ceo-subcard {
+      background: #ffffff;
+      border: 1px solid #e2eaf6;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(30, 40, 90, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ceo-subcard-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ceo-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ceo-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid #dbe4f5;
+      background: #ffffff;
+      color: #1e293b;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .ceo-chip.tech {
+      background: #eef4ff;
+      border-color: #c7d7fe;
+      color: #1e40af;
+    }
+
+    .ceo-chip.lead {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #5b21b6;
+    }
+
+    .ceo-chip-rm {
+      border: none;
+      background: rgba(15, 23, 42, 0.08);
+      color: inherit;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .ceo-chip-rm:hover {
+      background: rgba(239, 43, 43, 0.16);
+      color: #b91c1c;
+    }
+
+    .ceo-chip-suggest {
+      border: 1px dashed #93b0ff;
+      background: #f8fbff;
+      color: #2f5bff;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+
+    .ceo-chip-suggest:hover {
+      background: #eef4ff;
+      border-style: solid;
+    }
+
+    .ceo-social-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #dce6f7;
+      color: #1e3a8a;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color .15s, background .15s;
+    }
+
+    .ceo-social-link:hover {
+      border-color: var(--ac);
+      background: #f5f8ff;
+    }
+
+    @media (max-width: 900px) {
+
+      .ceo-preview-grid,
+      .ceo-form-grid,
+      .ceo-form-grid.cols-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .ceo-actions-col {
+        align-items: flex-start;
+        width: 100%;
+      }
+
+      .ceo-sec-card,
+      .ceo-hero-card {
+        padding: 16px;
+      }
+    }
   </style>
 </head>
 
@@ -3498,7 +4337,8 @@
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
       <div class="hyna-entry-mark-wrap">
-        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          alt="HynaStudio Logo">
       </div>
       <div class="hyna-entry-word">HYNASTUDIO</div>
     </div>
@@ -3512,14 +4352,16 @@
     <aside class="side" id="app-sidebar">
       <div class="brand">
         <div class="brand-frame">
-          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+            alt="HynaStudio Logo">
         </div>
         <div class="brand-text">HYNA<span>STUDIO</span></div>
         <button class="mobile-close-btn" onclick="toggleMobileSidebar(false)" title="Close Navigation">✕</button>
       </div>
       <div class="nav-container" id="nav"></div>
       <div class="side-footer">
-        <div class="av" style="width:34px;height:34px"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio"></div>
+        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" src="/office/assets/hyna_logo.jpg"
+            alt="HynaStudio"></div>
         <div class="nm" style="font-size:12px;flex:1">
           HynaStudio
           <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Enterprise Core</small>
@@ -3532,13 +4374,44 @@
     <main class="main">
       <!-- Top Fixed Bar -->
       <header class="top-bar">
-        <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
-        <span class="badge">‹ ADMIN</span>
-        <input class="search" id="global-search" placeholder="Search resources, records, directives…">
-        <button class="pill" id="notif-btn" title="Notifications"
-          style="background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04);padding:8px 14px">🔔
-          <span id="notif-count" style="font-size:11px;font-weight:700;color:var(--tx)">0</span></button>
-        <div class="av" title="HynaStudio Admin"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
+        <div class="tb-left">
+          <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
+          <div class="tb-search-wrap">
+            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input class="search" id="global-search" placeholder="Search task" aria-label="Search task">
+            <kbd class="tb-kbd" id="search-kbd-btn" title="Shortcut: ⌘F">⌘ F</kbd>
+          </div>
+        </div>
+        <div class="tb-right">
+          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')"
+            aria-label="Messages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+              <polyline points="3 7 12 13 21 7"></polyline>
+            </svg>
+          </button>
+          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')"
+            aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span id="notif-count" class="tb-notif-badge hide">0</span>
+          </button>
+          <div class="tb-profile" onclick="go('settings','Setting')" title="Account Settings">
+            <div class="av"><img id="tb-user-av" src="/office/assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
+            <div class="tb-user-meta">
+              <div class="tb-user-name" id="tb-user-name">Vignesh (CEO)</div>
+              <div class="tb-user-email" id="tb-user-email">ceo@hynastudio.com</div>
+            </div>
+          </div>
+        </div>
       </header>
 
       <!-- Content Area (Scrolls independently within viewport) -->
@@ -3984,6 +4857,10 @@
       const adminLabel = sessionStorage.getItem('hyna_user_name') || 'Vignesh';
       sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Admin Console</small>`;
     }
+    const tbUserNameEl = document.getElementById('tb-user-name');
+    const tbUserEmailEl = document.getElementById('tb-user-email');
+    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || 'Vignesh (CEO)';
+    if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || 'ceo@hynastudio.com';
 
     /* ============================================================
            Hyna Management – Persistent DB, Project Assignment,
@@ -4064,13 +4941,13 @@
       milestones: [],
       risks: [],
       audit_trail: [
-        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on backlog: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
-        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
-        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on backlog: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
-        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on backlog: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
-        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
-        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on backlog: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
-        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on backlog: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
+        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on module: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
+        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
+        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on module: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
+        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on module: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
+        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
+        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on module: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
+        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on module: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
         { id: "at_8", user: "Vignesh V.L", action: "Completed issue: Intelligent Workflow Automation", timestamp: "29/11/2026 19:45" },
         { id: "at_9", user: "Vignesh V.L", action: "Completed issue: Project Team Member Allocation & Onboarding", timestamp: "29/11/2026 19:42" }
       ],
@@ -4170,6 +5047,8 @@
           attendance: [],
           shift_policy: "09:00 AM",
           leave_requests: [],
+          ceo_profile: this.getDefaultCeoProfile(),
+          company_settings: this.getDefaultCompanySettings(),
           seed_purged_v5: true,
           seed_purged_v6: true
         };
@@ -4178,6 +5057,67 @@
         return emptyDb;
       },
 
+      getDefaultCeoProfile() {
+        return {
+          fullName: "Vignesh V L",
+          designation: "Founder & CEO",
+          organization: "Hyna Studio",
+          email: "ceo@hynastudio.com",
+          phone: "",
+          location: "",
+          photoDataUrl: "",
+          photoUpdatedAt: "",
+          bio: "Founder & CEO of Hyna Studio focused on building resilient software platforms, cloud/DevOps automation pipelines, and intelligent agentic AI systems.",
+          currentPosition: "Founder & CEO at Hyna Studio",
+          previousExperience: [],
+          technicalSkills: [
+            "Cloud Computing",
+            "DevOps Engineering",
+            "Docker & Kubernetes",
+            "CI/CD Automation",
+            "Linux Administration",
+            "Jenkins",
+            "Agentic AI & Automation",
+            "Software Development"
+          ],
+          leadershipSkills: [
+            "Product Research & Development",
+            "Business Management"
+          ],
+          educations: [
+            {
+              id: "edu_smce_be_cse",
+              institution: "Stella Mary's College of Engineering",
+              degree: "Bachelor of Engineering (B.E.)",
+              department: "Computer Science and Engineering",
+              startYear: "2025",
+              endYear: "2029",
+              status: "Currently Pursuing",
+              grade: ""
+            }
+          ],
+          certifications: [],
+          achievements: [],
+          links: {
+            linkedin: "",
+            github: "",
+            portfolio: ""
+          },
+          updatedAt: ""
+        };
+      },
+
+      getDefaultCompanySettings() {
+        return {
+          companyName: "Hyna Studio",
+          tagline: "Product Engineering, Cloud & Agentic AI Studio",
+          website: "https://www.hynastudio.com",
+          contactEmail: "ceo@hynastudio.com",
+          workSchedule: "Monday – Friday",
+          timezone: "Asia/Kolkata (IST, UTC+05:30)",
+          updatedAt: ""
+        };
+      },
 
       seedDefaultCompanyData(db) {
         let changed = false;
@@ -4185,6 +5125,25 @@
         if (!Array.isArray(db.projects)) { db.projects = []; changed = true; }
         if (!Array.isArray(db.project_members)) { db.project_members = []; changed = true; }
         if (!Array.isArray(db.attendance)) { db.attendance = []; changed = true; }
+
+        if (!db.ceo_profile || typeof db.ceo_profile !== "object") {
+          db.ceo_profile = this.getDefaultCeoProfile();
+          changed = true;
+        } else {
+          const cp = db.ceo_profile;
+          if (!Array.isArray(cp.educations)) { cp.educations = []; changed = true; }
+          if (!Array.isArray(cp.previousExperience)) { cp.previousExperience = []; changed = true; }
+          if (!Array.isArray(cp.technicalSkills)) { cp.technicalSkills = []; changed = true; }
+          if (!Array.isArray(cp.leadershipSkills)) { cp.leadershipSkills = []; changed = true; }
+          if (!Array.isArray(cp.certifications)) { cp.certifications = []; changed = true; }
+          if (!Array.isArray(cp.achievements)) { cp.achievements = []; changed = true; }
+          if (!cp.links || typeof cp.links !== "object") { cp.links = { linkedin: "", github: "", portfolio: "" }; changed = true; }
+        }
+
+        if (!db.company_settings || typeof db.company_settings !== "object") {
+          db.company_settings = this.getDefaultCompanySettings();
+          changed = true;
+        }
 
         db.deleted_employee_ids = db.deleted_employee_ids || [];
         db.deleted_employee_emails = db.deleted_employee_emails || [];
@@ -4203,7 +5162,7 @@
               id: "tasks_default",
               key: "TASKS",
               name: "Tasks & Operations",
-              description: "Manage timeline milestones, backlog issues, sprint boards, and risks.",
+              description: "Manage timeline milestones, module issues, sprint boards, and risks.",
               deadline: "—",
               lead_name: "Vignesh V.L (Software Engineering)",
               tasks: [],
@@ -4262,12 +5221,20 @@
           assigneeRole: taskInput.assigneeRole || "Engineer",
           status: "To Do"
         };
+        if (taskInput.fileName) {
+          newTask.fileName = taskInput.fileName;
+          newTask.fileSize = taskInput.fileSize || "";
+          newTask.fileUrl = taskInput.fileUrl || "";
+          newTask.uploadedModule = true;
+        }
         project.tasks.push(newTask);
         project.audit_trail = project.audit_trail || [];
         project.audit_trail.unshift({
           id: uid("at"),
           user: actor.name || "Lead",
-          action: "Created new issue on backlog: " + taskInput.summary,
+          action: taskInput.fileName
+            ? "Uploaded module (" + taskInput.fileName + "): " + taskInput.summary
+            : "Created new issue on module: " + taskInput.summary,
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         const completedCount = project.tasks.filter(t => t.status === "Completed").length;
@@ -4276,6 +5243,32 @@
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
         this.save(db);
         return newTask;
+      },
+
+      deleteProjectTasks(projectId, taskIds, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        const idSet = new Set(Array.isArray(taskIds) ? taskIds : [taskIds]);
+        project.tasks = project.tasks || [];
+        const removed = project.tasks.filter(t => idSet.has(t.id));
+        if (!removed.length) return [];
+        project.tasks = project.tasks.filter(t => !idSet.has(t.id));
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: removed.length === 1
+            ? "Deleted module (" + removed[0].id + "): " + removed[0].summary
+            : "Deleted " + removed.length + " modules: " + removed.map(t => t.id).join(", "),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        const completedCount = project.tasks.filter(t => t.status === "Completed").length;
+        project.completed_tasks = completedCount;
+        project.total_tasks = project.tasks.length;
+        project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
+        this.save(db);
+        return removed;
       },
 
       addProjectMilestone(projectId, milestoneInput, actor) {
@@ -4854,6 +5847,7 @@
         const db = this.load();
         const project = db.projects.find(p => p.id === projectId);
         if (!project) throw new Error("Project not found.");
+        const prevProjectName = project.name || "";
         const now = new Date().toISOString();
 
         project.name = payload.name;
@@ -4932,6 +5926,33 @@
 
         this.recalculateProjectProgressInDB(db, projectId);
         this.save(db);
+        if (prevProjectName && payload.name && prevProjectName !== payload.name) {
+          try {
+            const adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]');
+            let changed = false;
+            adminFiles.forEach(f => {
+              if (f.projectId === projectId || (f.projectName || '').toLowerCase() === prevProjectName.toLowerCase()) {
+                f.projectName = payload.name;
+                f.projectId = projectId;
+                changed = true;
+              }
+              if ((f.category || '').toLowerCase() === prevProjectName.toLowerCase()) {
+                f.category = payload.name;
+                changed = true;
+              }
+            });
+            if (changed) localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
+          } catch (e) { }
+          if ((window._hynaSelectedUploadFolder || '').toLowerCase() === prevProjectName.toLowerCase()) {
+            window._hynaSelectedUploadFolder = payload.name;
+          }
+          if ((window._hynaFilesActiveFolder || '').toLowerCase() === prevProjectName.toLowerCase()) {
+            window._hynaFilesActiveFolder = payload.name;
+          }
+          if ((window._hynaSelectedUploadProject || '').toLowerCase() === prevProjectName.toLowerCase()) {
+            window._hynaSelectedUploadProject = payload.name;
+          }
+        }
         return project;
       },
 
@@ -5177,11 +6198,249 @@
         return db.shift_policy || "09:00 AM";
       },
 
-      setShiftPolicy(policyStr) {
+      setShiftPolicy(policyStr, actor) {
+        if (actor) this.assertAdmin(actor);
         const db = this.load();
         db.shift_policy = (policyStr || "09:00 AM").trim();
         this.save(db);
         return db.shift_policy;
+      },
+
+      isValidHttpUrl(val) {
+        if (!val) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === "http:" || parsed.protocol === "https:";
+        } catch (e) {
+          return false;
+        }
+      },
+
+      isSafeImageDataUrl(val) {
+        if (!val) return true;
+        return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(String(val).trim());
+      },
+
+      getCeoProfile() {
+        const db = this.load();
+        return JSON.parse(JSON.stringify(db.ceo_profile || this.getDefaultCeoProfile()));
+      },
+
+      validateCeoProfile(input) {
+        const errors = [];
+        const src = input && typeof input === "object" ? input : {};
+        const linksIn = src.links && typeof src.links === "object" ? src.links : {};
+
+        const fullName = String(src.fullName || "").trim();
+        const designation = String(src.designation || "").trim();
+        const organization = String(src.organization || "").trim();
+        const email = String(src.email || "").trim();
+        const phone = String(src.phone || "").trim();
+        const location = String(src.location || "").trim();
+        const bio = String(src.bio || "").trim();
+        const currentPosition = String(src.currentPosition || "").trim();
+        const photoDataUrl = String(src.photoDataUrl || "").trim();
+
+        if (!fullName || fullName.length < 2) errors.push("Full Name is required (minimum 2 characters).");
+        if (!designation) errors.push("Designation is required.");
+        if (!organization) errors.push("Organization is required.");
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errors.push("A valid Official Email Address is required.");
+        }
+        if (phone && !/^[+\d\s().-]{7,20}$/.test(phone)) {
+          errors.push("Phone Number must contain 7 to 20 valid digits/symbols.");
+        }
+        if (!this.isSafeImageDataUrl(photoDataUrl)) {
+          errors.push("Profile photo must be a safe JPEG, PNG, or WebP image.");
+        }
+
+        const linkedin = String(linksIn.linkedin || "").trim();
+        const github = String(linksIn.github || "").trim();
+        const portfolio = String(linksIn.portfolio || "").trim();
+        if (linkedin && !this.isValidHttpUrl(linkedin)) errors.push("LinkedIn URL must start with http:// or https://.");
+        if (github && !this.isValidHttpUrl(github)) errors.push("GitHub URL must start with http:// or https://.");
+        if (portfolio && !this.isValidHttpUrl(portfolio)) errors.push("Portfolio URL must start with http:// or https://.");
+
+        const normEducations = (Array.isArray(src.educations) ? src.educations : []).map((ed, idx) => {
+          const item = {
+            id: String(ed.id || uid("edu")),
+            institution: String(ed.institution || "").trim(),
+            degree: String(ed.degree || "").trim(),
+            department: String(ed.department || "").trim(),
+            startYear: String(ed.startYear || "").trim(),
+            endYear: String(ed.endYear || "").trim(),
+            status: String(ed.status || "Currently Pursuing").trim() || "Currently Pursuing",
+            grade: String(ed.grade || "").trim()
+          };
+          if (!item.institution) errors.push(`Education #${idx + 1}: Institution / College Name is required.`);
+          if (!item.degree) errors.push(`Education #${idx + 1}: Degree is required.`);
+          if (item.startYear && !/^(19|20|21)\d{2}$/.test(item.startYear)) {
+            errors.push(`Education #${idx + 1}: Start Year must be a 4-digit year.`);
+          }
+          if (item.endYear && !/^(19|20|21)\d{2}$/.test(item.endYear)) {
+            errors.push(`Education #${idx + 1}: Expected Graduation Year must be a 4-digit year.`);
+          }
+          if (item.startYear && item.endYear && /^(19|20|21)\d{2}$/.test(item.startYear) && /^(19|20|21)\d{2}$/.test(item.endYear)) {
+            if (Number(item.endYear) < Number(item.startYear)) {
+              errors.push(`Education #${idx + 1}: Graduation year cannot be earlier than Start Year.`);
+            }
+          }
+          return item;
+        });
+
+        const normExperience = (Array.isArray(src.previousExperience) ? src.previousExperience : []).map((ex, idx) => {
+          const item = {
+            id: String(ex.id || uid("exp")),
+            role: String(ex.role || "").trim(),
+            organization: String(ex.organization || "").trim(),
+            duration: String(ex.duration || "").trim(),
+            description: String(ex.description || "").trim()
+          };
+          if (!item.role) errors.push(`Previous Experience #${idx + 1}: Role / Title is required.`);
+          return item;
+        });
+
+        const cleanSkillList = arr => {
+          const out = [];
+          const seen = new Set();
+          (Array.isArray(arr) ? arr : []).forEach(s => {
+            const val = String(s || "").trim();
+            if (val && !seen.has(val.toLowerCase())) {
+              seen.add(val.toLowerCase());
+              out.push(val);
+            }
+          });
+          return out;
+        };
+
+        const normCerts = (Array.isArray(src.certifications) ? src.certifications : []).map((c, idx) => {
+          const item = {
+            id: String(c.id || uid("cert")),
+            title: String(c.title || "").trim(),
+            issuer: String(c.issuer || "").trim(),
+            year: String(c.year || "").trim(),
+            credentialUrl: String(c.credentialUrl || "").trim()
+          };
+          if (!item.title) errors.push(`Certification #${idx + 1}: Certification title is required.`);
+          if (item.credentialUrl && !this.isValidHttpUrl(item.credentialUrl)) {
+            errors.push(`Certification #${idx + 1}: Credential URL must start with http:// or https://.`);
+          }
+          return item;
+        });
+
+        const normAchievements = (Array.isArray(src.achievements) ? src.achievements : []).map((a, idx) => {
+          const item = {
+            id: String(a.id || uid("ach")),
+            title: String(a.title || "").trim(),
+            category: String(a.category || "Achievement").trim() || "Achievement",
+            year: String(a.year || "").trim(),
+            description: String(a.description || "").trim()
+          };
+          if (!item.title) errors.push(`Project / Achievement #${idx + 1}: Title is required.`);
+          return item;
+        });
+
+        return {
+          errors,
+          normalized: {
+            fullName,
+            designation,
+            organization,
+            email,
+            phone,
+            location,
+            photoDataUrl,
+            photoUpdatedAt: String(src.photoUpdatedAt || ""),
+            bio,
+            currentPosition,
+            previousExperience: normExperience,
+            technicalSkills: cleanSkillList(src.technicalSkills),
+            leadershipSkills: cleanSkillList(src.leadershipSkills),
+            educations: normEducations,
+            certifications: normCerts,
+            achievements: normAchievements,
+            links: { linkedin, github, portfolio },
+            updatedAt: String(src.updatedAt || "")
+          }
+        };
+      },
+
+      saveCeoProfile(input, actor) {
+        this.assertAdmin(actor);
+        const { errors, normalized } = this.validateCeoProfile(input);
+        if (errors.length) {
+          const err = new Error(errors[0]);
+          err.errors = errors;
+          throw err;
+        }
+        const db = this.load();
+        normalized.updatedAt = new Date().toISOString();
+        if (normalized.photoDataUrl && (!db.ceo_profile || db.ceo_profile.photoDataUrl !== normalized.photoDataUrl)) {
+          normalized.photoUpdatedAt = normalized.updatedAt;
+        } else if (!normalized.photoDataUrl) {
+          normalized.photoUpdatedAt = "";
+        }
+        db.ceo_profile = normalized;
+        this.save(db);
+        return JSON.parse(JSON.stringify(db.ceo_profile));
+      },
+
+      updateCeoPhoto(dataUrl, actor) {
+        this.assertAdmin(actor);
+        const cleanUrl = String(dataUrl || "").trim();
+        if (!this.isSafeImageDataUrl(cleanUrl)) {
+          throw new Error("Invalid photo format. Please upload a JPEG, PNG, or WebP image.");
+        }
+        const db = this.load();
+        if (!db.ceo_profile) db.ceo_profile = this.getDefaultCeoProfile();
+        db.ceo_profile.photoDataUrl = cleanUrl;
+        db.ceo_profile.photoUpdatedAt = cleanUrl ? new Date().toISOString() : "";
+        db.ceo_profile.updatedAt = new Date().toISOString();
+        this.save(db);
+        return JSON.parse(JSON.stringify(db.ceo_profile));
+      },
+
+      getCompanySettings() {
+        const db = this.load();
+        return JSON.parse(JSON.stringify(db.company_settings || this.getDefaultCompanySettings()));
+      },
+
+      saveCompanySettings(input, actor) {
+        this.assertAdmin(actor);
+        const src = input && typeof input === "object" ? input : {};
+        const companyName = String(src.companyName || "").trim();
+        const tagline = String(src.tagline || "").trim();
+        const website = String(src.website || "").trim();
+        const contactEmail = String(src.contactEmail || "").trim();
+        const workSchedule = String(src.workSchedule || "").trim() || "Monday – Friday";
+        const timezone = String(src.timezone || "").trim() || "Asia/Kolkata (IST, UTC+05:30)";
+
+        const errors = [];
+        if (!companyName) errors.push("Organization Name is required.");
+        if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+          errors.push("Primary Contact Email must be valid.");
+        }
+        if (website && !this.isValidHttpUrl(website)) {
+          errors.push("Corporate Website URL must start with http:// or https://.");
+        }
+        if (errors.length) {
+          const err = new Error(errors[0]);
+          err.errors = errors;
+          throw err;
+        }
+
+        const db = this.load();
+        db.company_settings = {
+          companyName,
+          tagline,
+          website,
+          contactEmail,
+          workSchedule,
+          timezone,
+          updatedAt: new Date().toISOString()
+        };
+        this.save(db);
+        return JSON.parse(JSON.stringify(db.company_settings));
       },
 
       parseShiftMinutes(timeStr) {
@@ -5412,7 +6671,7 @@
         const onHoldCount = modulesList.filter(m => !m.is_completed && (m.status === "On Hold" || m.status === "In Review")).length;
         const blockedCount = modulesList.filter(m => !m.is_completed && m.status === "Blocked").length;
         const toolsCount = modulesList.filter(m => !m.is_completed && (m.status === "Tools" || m.status === "Todo")).length;
-        const backlogCount = modulesList.filter(m => !m.is_completed && m.status === "Backlog").length;
+        const moduleCount = modulesList.filter(m => !m.is_completed && (m.status === "Module" || m.status === "Backlog")).length;
 
         let savedMeetings = [];
         try { savedMeetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
@@ -5440,11 +6699,11 @@
             { name: "In Progress", v: inProgressCount, c: "#2f5bff" },
             { name: "Completed", v: completedTasks, c: "#4cd694" },
             { name: "On Hold", v: onHoldCount, c: "#cfcfd2" },
-            { name: "Backlog", v: backlogCount, c: "#9cb0fb" },
+            { name: "Module", v: moduleCount, c: "#9cb0fb" },
             { name: "Blocked", v: blockedCount, c: "#f23a2f" },
             { name: "Tools", v: toolsCount, c: "#ebeefb" }
           ],
-          legend: [["Completed", "#10b26c"], ["In Progress", "#2f5bff"], ["On Hold", "#c4c4c8"], ["Blocked", "#ef2b2b"], ["Tools", "#7c4fe0"], ["Backlog", "#2b3363"]],
+          legend: [["Completed", "#10b26c"], ["In Progress", "#2f5bff"], ["On Hold", "#c4c4c8"], ["Blocked", "#ef2b2b"], ["Tools", "#7c4fe0"], ["Module", "#2b3363"]],
           attendance: (ext && ext.attendance) || { present: actualPresent, late: lateCount, absent: absentCount, leave: onLeaveCount },
           meetings: (ext && ext.meetings) || savedMeetings.map(m => ({
             title: m.title || "Meeting",
@@ -5678,7 +6937,7 @@
           <div class="hd" style="align-items:center;margin-bottom:18px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Select a project workspace box to open Overview, Backlog, Board Views, Team Allocations, Docs, and Audit Logs.</div>
+              <div class="sub">Select a project workspace box to open Overview, Module, Board Views, Team Allocations, Docs, and Audit Logs.</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <input id="tasks-proj-search" class="search" style="max-width:250px;margin:0" value="${esc(window._hynaTaskProjSearch || "")}" placeholder="Search projects or leads…">
@@ -5689,21 +6948,21 @@
           ${visibleProjs.length ? `
             <div class="tasks-proj-grid">
               ${visibleProjs.map(p => {
-                const tasks = p.tasks || [];
-                const completedCount = tasks.filter(t => t.status === "Completed").length;
-                const totalCount = tasks.length || 0;
-                const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
-                const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
-                const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
-                const st = statusBadgeMap[p.status] || statusBadgeMap.Active;
-                const pKey = p.key || (p.name ? p.name.slice(0, 6).toUpperCase() : "PROJ");
-                const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
-                const memberLinks = (db.project_members || []).filter(pm => pm.project_id === p.id).length;
-                const allocated = memberLinks || Number(p.allocated_count) || 0;
-                const startDt = p.start || (p.createdAt ? String(p.createdAt).slice(0, 10) : "—");
-                const endDt = p.deadline || "—";
+          const tasks = p.tasks || [];
+          const completedCount = tasks.filter(t => t.status === "Completed").length;
+          const totalCount = tasks.length || 0;
+          const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+          const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+          const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+          const st = statusBadgeMap[p.status] || statusBadgeMap.Active;
+          const pKey = p.key || (p.name ? p.name.slice(0, 6).toUpperCase() : "PROJ");
+          const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+          const memberLinks = (db.project_members || []).filter(pm => pm.project_id === p.id).length;
+          const allocated = memberLinks || Number(p.allocated_count) || 0;
+          const startDt = p.start || (p.createdAt ? String(p.createdAt).slice(0, 10) : "—");
+          const endDt = p.deadline || "—";
 
-                return `
+          return `
                   <div class="tasks-proj-card" onclick="openTaskProjectWorkspace('${esc(p.id)}')">
                     <div class="tasks-proj-stripe" style="background:${st.stripe}"></div>
                     <div class="tasks-proj-body">
@@ -5711,7 +6970,7 @@
                         <span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;border:1px solid #d9e0ef;background:#f8faff;font-size:11px;font-weight:800;letter-spacing:.04em;color:#334155;text-transform:uppercase">${esc(pKey)}</span>
                         <div style="font-size:16.5px;font-weight:800;color:#0f1230;line-height:1.25">${esc(p.name || 'Untitled Project')}</div>
                       </div>
-                      <div style="font-size:13px;color:#5b6275;line-height:1.45;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.description || 'Manage milestones, backlog tasks, sprint boards, and risks.')}</div>
+                      <div style="font-size:13px;color:#5b6275;line-height:1.45;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.description || 'Manage milestones, module tasks, sprint boards, and risks.')}</div>
 
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
                         <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#5b6275;font-weight:500">${calSvg} ${esc(startDt)} to ${esc(endDt)}</span>
@@ -5739,7 +6998,7 @@
                     </div>
                   </div>
                 `;
-              }).join("")}
+        }).join("")}
             </div>
           ` : `
             <div class="card empty">
@@ -5767,7 +7026,7 @@
         let adminFiles = [];
         try { adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]'); } catch (e) { }
         const projs = db.projects || [];
-        const activeFilter = window._hynaFilesCategoryFilter || "All";
+        const activeFolderFilter = window._hynaFilesActiveFolder || "";
         const searchTerm = (window._hynaFilesSearch || "").toLowerCase();
 
         const projectDocs = projs.flatMap(p => {
@@ -5775,7 +7034,8 @@
             return p.docs.map((d, dIdx) => ({
               id: `projdoc_${p.id}_${dIdx}`,
               name: typeof d === "string" ? d : (d.name || d.title || "Project Document"),
-              category: (typeof d === "object" && d.category) ? d.category : "Documents",
+              category: (typeof d === "object" && d.category) ? d.category : p.name || "Documents",
+              projectId: p.id,
               projectName: p.name || "Untitled Project",
               url: typeof d === "object" ? (d.url || "") : "",
               sizeLabel: typeof d === "object" ? (d.sizeLabel || "Project Doc") : "Project Doc",
@@ -5787,6 +7047,28 @@
         });
 
         const allEntries = [...adminFiles, ...projectDocs];
+        const folderGradients = [
+          "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)",
+          "linear-gradient(120deg,#bfdbfe 0%,#a5b4fc 48%,#c4b5fd 82%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#bbf7d0 0%,#99f6e4 46%,#93c5fd 86%,#ddd6fe 100%)",
+          "linear-gradient(120deg,#fde68a 0%,#fdba74 44%,#fca5a5 78%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#c7d2fe 0%,#93c5fd 52%,#67e8f9 88%,#fbcfe8 100%)"
+        ];
+
+        const projectFolders = projs.map((p, idx) => {
+          const pName = (p.name || "Untitled Project").trim();
+          const pSub = [p.project_type || "Project", p.client_name || p.key].filter(Boolean).join(" • ");
+          return {
+            name: pName,
+            subtitle: pSub || "Project Workspace",
+            gradient: folderGradients[idx % folderGradients.length],
+            isProject: true,
+            projectId: p.id,
+            projectName: pName,
+            projectStatus: p.status || "Active"
+          };
+        });
+
         const presetFolders = [
           { name: "Designs", subtitle: "Web & App Designs", gradient: "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)" },
           { name: "Specifications", subtitle: "Architecture & PRDs", gradient: "linear-gradient(120deg,#bfdbfe 0%,#a5b4fc 48%,#c4b5fd 82%,#f9a8d4 100%)" },
@@ -5794,57 +7076,111 @@
           { name: "Reports", subtitle: "Sprint Audits & Analytics", gradient: "linear-gradient(120deg,#fde68a 0%,#fdba74 44%,#fca5a5 78%,#f9a8d4 100%)" },
           { name: "Documents", subtitle: "Studio Docs & Assets", gradient: "linear-gradient(120deg,#c7d2fe 0%,#93c5fd 52%,#67e8f9 88%,#fbcfe8 100%)" }
         ];
-        const extraFolderNames = Array.from(new Set(allEntries.map(f => f.category).filter(c => c && !presetFolders.some(pf => pf.name.toLowerCase() === c.toLowerCase()))));
-        const allFolders = [
-          ...presetFolders,
-          ...extraFolderNames.map(nm => ({ name: nm, subtitle: "Custom Workspace Folder", gradient: "linear-gradient(120deg,#e0e7ff 0%,#ddd6fe 50%,#fbcfe8 100%)" }))
-        ].map(fObj => {
-          const matching = allEntries.filter(x => (x.category || "").toLowerCase() === fObj.name.toLowerCase());
+
+        const seenFolderNames = new Set();
+        const combinedBaseFolders = [];
+        [...projectFolders, ...presetFolders].forEach(f => {
+          const key = (f.name || "").toLowerCase();
+          if (!key || seenFolderNames.has(key)) return;
+          seenFolderNames.add(key);
+          combinedBaseFolders.push(f);
+        });
+
+        const extraFolderNames = Array.from(new Set(
+          allEntries
+            .map(f => f.category)
+            .filter(c => c && !seenFolderNames.has(c.toLowerCase()))
+        ));
+        extraFolderNames.forEach((nm, idx) => {
+          combinedBaseFolders.push({
+            name: nm,
+            subtitle: "Custom Workspace Folder",
+            gradient: folderGradients[(projectFolders.length + idx) % folderGradients.length]
+          });
+        });
+
+        const matchesFolder = (entry, fld) => {
+          const catMatch = (entry.category || "").toLowerCase() === fld.name.toLowerCase();
+          if (fld.isProject) {
+            return catMatch ||
+              (fld.projectId && entry.projectId === fld.projectId) ||
+              (entry.projectName || "").toLowerCase() === fld.name.toLowerCase();
+          }
+          return catMatch;
+        };
+
+        const allFolders = combinedBaseFolders.map(fObj => {
+          const matching = allEntries.filter(x => matchesFolder(x, fObj));
           const projectCount = new Set(matching.map(x => x.projectName || "General Workspace")).size;
           return {
             ...fObj,
             count: matching.length,
-            meta: matching.length ? `${projectCount} ${projectCount === 1 ? 'Scope' : 'Scopes'}` : "Empty Folder"
+            meta: matching.length
+              ? (fObj.isProject ? (fObj.projectStatus || "Active") : `${projectCount} ${projectCount === 1 ? 'Scope' : 'Scopes'}`)
+              : "Empty Folder"
           };
         });
 
-        const selectedUploadFolderName = window._hynaSelectedUploadFolder || "Designs";
+        const projectFolderItems = allFolders.filter(f => f.isProject);
+        const workspaceFolderItems = allFolders.filter(f => !f.isProject);
+
+        const defaultUploadFolder = projectFolderItems.length ? projectFolderItems[0].name : "Designs";
+        const selectedUploadFolderName = window._hynaSelectedUploadFolder || activeFolderFilter || defaultUploadFolder;
         const previewFolder = allFolders.find(f => f.name.toLowerCase() === selectedUploadFolderName.toLowerCase()) || {
           name: selectedUploadFolderName,
           subtitle: "Upload Target Folder",
-          gradient: "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)",
+          gradient: folderGradients[0],
           count: allEntries.filter(x => (x.category || "").toLowerCase() === selectedUploadFolderName.toLowerCase()).length,
           meta: "Ready for Upload"
         };
 
-        const renderStylizedFolder = (fld, isPreview) => `
-          <div class="hyna-folder-card" style="cursor:default;margin:0" title="${esc(fld.name)}">
-            <div class="hyna-folder-inner" style="background:${fld.gradient}">
-              <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M 0,24 Q 0,0 24,0 L 94,0 Q 116,0 128,18 L 136,30 Q 146,44 166,44 L 276,44 Q 300,44 300,68 L 300,200 L 0,200 Z" fill="#f7f7f5" stroke="rgba(255,255,255,0.9)" stroke-width="2"/>
-              </svg>
-              <div class="hyna-folder-content">
-                <div style="margin-top:20px">
-                  <div style="font-size:17px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;line-height:1.2">${esc(fld.name)}</div>
-                  <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500">${esc(fld.subtitle)}</div>
-                </div>
-                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:26px">
-                  <div style="display:flex;align-items:baseline;gap:5px">
-                    <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1">${String(fld.count).padStart(2, '0')}</span>
-                    <span style="font-size:12.5px;font-weight:600;color:#1e293b">Files</span>
+        const selectedLinkedProject = window._hynaSelectedUploadProject !== undefined
+          ? window._hynaSelectedUploadProject
+          : (previewFolder.isProject ? previewFolder.name : "General Workspace");
+
+        const activeFolderObj = activeFolderFilter
+          ? allFolders.find(f => f.name.toLowerCase() === activeFolderFilter.toLowerCase())
+          : null;
+
+        const renderStylizedFolder = (fld, isPreview) => {
+          const isActive = !isPreview && activeFolderObj && activeFolderObj.name.toLowerCase() === fld.name.toLowerCase();
+          return `
+            <div class="hyna-folder-card ${isActive ? 'active' : ''}" ${isPreview ? 'style="cursor:default;margin:0"' : `data-folder-name="${esc(fld.name)}" style="margin:0"`} title="${esc(fld.name)}${isPreview ? '' : ' — Click to open folder'}">
+              <div class="hyna-folder-inner" style="background:${fld.gradient}">
+                <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M 0,24 Q 0,0 24,0 L 94,0 Q 116,0 128,18 L 136,30 Q 146,44 166,44 L 276,44 Q 300,44 300,68 L 300,200 L 0,200 Z" fill="#f7f7f5" stroke="rgba(255,255,255,0.9)" stroke-width="2"/>
+                </svg>
+                <div class="hyna-folder-content">
+                  <div style="margin-top:20px">
+                    <div style="font-size:17px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.name)}</div>
+                    <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.subtitle)}</div>
                   </div>
-                  <span style="font-size:12px;font-weight:600;color:#334155">${esc(fld.meta)}</span>
+                  <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:26px">
+                    <div style="display:flex;align-items:baseline;gap:5px">
+                      <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1">${String(fld.count).padStart(2, '0')}</span>
+                      <span style="font-size:12.5px;font-weight:600;color:#1e293b">Files</span>
+                    </div>
+                    <span style="font-size:12px;font-weight:600;color:#334155">${esc(fld.meta)}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        `;
+          `;
+        };
+
+        const filteredFolders = allFolders.filter(fld => {
+          return !searchTerm ||
+            (fld.name || "").toLowerCase().includes(searchTerm) ||
+            (fld.subtitle || "").toLowerCase().includes(searchTerm);
+        });
 
         const filteredEntries = allEntries.filter(f => {
-          return !searchTerm ||
+          const matchFolder = !activeFolderObj || matchesFolder(f, activeFolderObj);
+          const matchSearch = !searchTerm ||
             (f.name || "").toLowerCase().includes(searchTerm) ||
             (f.category || "").toLowerCase().includes(searchTerm) ||
             (f.projectName || "").toLowerCase().includes(searchTerm);
+          return matchFolder && matchSearch;
         });
 
         const uploadIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
@@ -5854,7 +7190,7 @@
           <div class="hd" style="align-items:center;margin-bottom:16px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Upload files directly into organized folders and manage uploaded deliverables.</div>
+              <div class="sub">Project folders appear automatically below — drop files directly into any folder and manage deliverables.</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <input id="files-search-input" class="search" style="max-width:230px;margin:0" value="${esc(window._hynaFilesSearch || "")}" placeholder="Search files or folders…">
@@ -5895,15 +7231,22 @@
                   <div>
                     <div class="sub" style="margin-bottom:4px;font-weight:600">Target Folder</div>
                     <select id="file-cat-inp" class="search" style="max-width:100%;margin:0;background:#fff">
-                      ${allFolders.map(fl => `<option value="${esc(fl.name)}" ${fl.name.toLowerCase() === previewFolder.name.toLowerCase() ? 'selected' : ''}>${esc(fl.name)}</option>`).join("")}
+                      ${projectFolderItems.length ? `
+                        <optgroup label="Project Folders">
+                          ${projectFolderItems.map(fl => `<option value="${esc(fl.name)}" ${fl.name.toLowerCase() === previewFolder.name.toLowerCase() ? 'selected' : ''}>${esc(fl.name)}</option>`).join("")}
+                        </optgroup>
+                      ` : ''}
+                      <optgroup label="Workspace Folders">
+                        ${workspaceFolderItems.map(fl => `<option value="${esc(fl.name)}" ${fl.name.toLowerCase() === previewFolder.name.toLowerCase() ? 'selected' : ''}>${esc(fl.name)}</option>`).join("")}
+                      </optgroup>
                       <option value="__new__">+ New Custom Folder…</option>
                     </select>
                   </div>
                   <div>
                     <div class="sub" style="margin-bottom:4px;font-weight:600">Linked Project</div>
                     <select id="file-proj-inp" class="search" style="max-width:100%;margin:0;background:#fff">
-                      <option value="General Workspace">General Workspace</option>
-                      ${projs.map(p => `<option value="${esc(p.name || 'Project')}">${esc(p.name || 'Untitled Project')}</option>`).join("")}
+                      <option value="General Workspace" ${selectedLinkedProject === 'General Workspace' ? 'selected' : ''}>General Workspace</option>
+                      ${projs.map(p => `<option value="${esc(p.name || 'Project')}" ${(p.name || '').toLowerCase() === String(selectedLinkedProject || '').toLowerCase() ? 'selected' : ''}>${esc(p.name || 'Untitled Project')}</option>`).join("")}
                     </select>
                   </div>
                 </div>
@@ -5925,9 +7268,31 @@
             </div>
           </div>
 
-          ${filteredEntries.length ? `
+          <div class="card" id="files-folders-card" style="margin-bottom:18px">
+            <div class="hd" style="align-items:center;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <h2 style="margin:0">${activeFolderObj ? `Folder: ${esc(activeFolderObj.name)}` : 'Project & Workspace Folders'}</h2>
+                <span class="tag">${projectFolderItems.length} Project${projectFolderItems.length === 1 ? '' : 's'} • ${allFolders.length} Folders</span>
+              </div>
+              ${activeFolderObj ? `<button class="pill" id="clear-folder-filter-btn" type="button">← Show All Folders</button>` : ''}
+            </div>
+            <div class="hyna-folder-grid" id="hyna-folder-grid" style="margin-bottom:0">
+              ${filteredFolders.map(fld => renderStylizedFolder(fld, false)).join("")}
+            </div>
+          </div>
+
+          ${(filteredEntries.length || activeFolderObj) ? `
             <div class="card" id="files-list-card">
-              ${filteredEntries.map(f => `
+              ${activeFolderObj ? `
+                <div class="hd" style="align-items:center;margin-bottom:12px">
+                  <div>
+                    <h2 style="margin:0">${esc(activeFolderObj.name)} — Files</h2>
+                    <div class="sub">${String(filteredEntries.length).padStart(2, '0')} Files inside this folder</div>
+                  </div>
+                  <button class="pill" id="list-show-all-btn" type="button">Show All Files</button>
+                </div>
+              ` : ''}
+              ${filteredEntries.length ? filteredEntries.map(f => `
                 <div class="row" style="margin-top:0;margin-bottom:10px;align-items:center">
                   <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
                     <div style="width:38px;height:38px;border-radius:10px;background:#eef4ff;color:#2f5bff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0">DOC</div>
@@ -5941,7 +7306,12 @@
                     ${f.readOnly ? '' : `<button class="pill er" type="button" title="Delete File" aria-label="Delete File" onclick="removeAdminFile('${esc(f.id)}')">${trashSvg}</button>`}
                   </div>
                 </div>
-              `).join("")}
+              `).join("") : `
+                <div class="empty">
+                  <b>Empty Folder</b>
+                  Drop a file above or click "Upload &amp; Save" to store deliverables inside ${esc(activeFolderObj.name)}.
+                </div>
+              `}
             </div>
           ` : ''}
         `;
@@ -5967,6 +7337,33 @@
           if (inp) inp.click();
         };
 
+        document.querySelectorAll("#hyna-folder-grid .hyna-folder-card[data-folder-name]").forEach(cardEl => {
+          cardEl.addEventListener("click", () => {
+            const fname = cardEl.getAttribute("data-folder-name") || "";
+            if (!fname) return;
+            const isSame = (window._hynaFilesActiveFolder || "").toLowerCase() === fname.toLowerCase();
+            window._hynaFilesActiveFolder = isSame ? "" : fname;
+            window._hynaSelectedUploadFolder = fname;
+            const matchedProj = projs.find(p => (p.name || "").toLowerCase() === fname.toLowerCase());
+            if (matchedProj) {
+              window._hynaSelectedUploadProject = matchedProj.name;
+            }
+            renderAdminModule("files", "Files");
+          });
+        });
+
+        const clearFolderBtn = document.getElementById("clear-folder-filter-btn");
+        if (clearFolderBtn) clearFolderBtn.onclick = () => {
+          window._hynaFilesActiveFolder = "";
+          renderAdminModule("files", "Files");
+        };
+
+        const listShowAllBtn = document.getElementById("list-show-all-btn");
+        if (listShowAllBtn) listShowAllBtn.onclick = () => {
+          window._hynaFilesActiveFolder = "";
+          renderAdminModule("files", "Files");
+        };
+
         const catSel = document.getElementById("file-cat-inp");
         if (catSel) catSel.onchange = () => {
           const customRow = document.getElementById("custom-folder-row");
@@ -5977,7 +7374,23 @@
           } else {
             if (customRow) customRow.style.display = "none";
             window._hynaSelectedUploadFolder = catSel.value;
+            const matchedProj = projs.find(p => (p.name || "").toLowerCase() === (catSel.value || "").toLowerCase());
+            if (matchedProj) {
+              window._hynaSelectedUploadProject = matchedProj.name;
+            }
             renderAdminModule("files", "Files");
+          }
+        };
+
+        const projSel = document.getElementById("file-proj-inp");
+        if (projSel) projSel.onchange = () => {
+          window._hynaSelectedUploadProject = projSel.value;
+          if (projSel.value && projSel.value !== "General Workspace") {
+            const matchedProj = projs.find(p => (p.name || "").toLowerCase() === projSel.value.toLowerCase());
+            if (matchedProj) {
+              window._hynaSelectedUploadFolder = matchedProj.name;
+              renderAdminModule("files", "Files");
+            }
           }
         };
 
@@ -6077,6 +7490,8 @@
           const customName = (document.getElementById("custom-folder-inp")?.value || "").trim();
           const folderVal = catRaw === "__new__" ? (customName || "Documents") : catRaw;
           const projVal = document.getElementById("file-proj-inp")?.value || "General Workspace";
+          const matchedProjObj = projs.find(p => (p.name || "").toLowerCase() === projVal.toLowerCase());
+          const projIdVal = matchedProjObj ? matchedProjObj.id : "";
           const nowDate = new Date().toLocaleDateString("en-GB");
           const stageTitle = fileList.length === 1 ? fileList[0].name : `${fileList[0].name} (+${fileList.length - 1})`;
 
@@ -6087,11 +7502,11 @@
             const sz = file.size >= 1048576 ? `${(file.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
             if (file.size <= 262144 && typeof FileReader !== "undefined") {
               const rd = new FileReader();
-              rd.onload = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectName: projVal, url: typeof rd.result === "string" ? rd.result : "", sizeLabel: sz, addedAt: nowDate });
-              rd.onerror = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
+              rd.onload = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectId: projIdVal, projectName: projVal, url: typeof rd.result === "string" ? rd.result : "", sizeLabel: sz, addedAt: nowDate });
+              rd.onerror = () => resolve({ id: uid("file"), name: file.name, category: folderVal, projectId: projIdVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
               rd.readAsDataURL(file);
             } else {
-              resolve({ id: uid("file"), name: file.name, category: folderVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
+              resolve({ id: uid("file"), name: file.name, category: folderVal, projectId: projIdVal, projectName: projVal, url: "", sizeLabel: sz, addedAt: nowDate });
             }
           })));
 
@@ -6105,6 +7520,7 @@
                 localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
               }
               window._hynaSelectedUploadFolder = folderVal;
+              window._hynaSelectedUploadProject = projVal;
               renderAdminModule("files", "Files");
               toast(fileList.length === 1 ? `Uploaded ${fileList[0].name} to ${folderVal}` : `Uploaded ${fileList.length} files to ${folderVal}`);
             });
@@ -6150,6 +7566,8 @@
           const customName = (document.getElementById("custom-folder-inp")?.value || "").trim();
           const catVal = catRaw === "__new__" ? (customName || "Documents") : catRaw;
           const projVal = document.getElementById("file-proj-inp")?.value || "General Workspace";
+          const matchedProjObj = projs.find(p => (p.name || "").toLowerCase() === projVal.toLowerCase());
+          const projIdVal = matchedProjObj ? matchedProjObj.id : "";
           const urlVal = (document.getElementById("file-url-inp")?.value || "").trim();
           if (!nameVal) { toast("Please choose a file or enter a file name"); return; }
           const nowDate = new Date().toLocaleDateString("en-GB");
@@ -6159,6 +7577,7 @@
               id: uid("file"),
               name: nameVal,
               category: catVal,
+              projectId: projIdVal,
               projectName: projVal,
               url: urlVal || "",
               sizeLabel: urlVal ? "External Link" : "Uploaded File",
@@ -6170,6 +7589,7 @@
               localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
             }
             window._hynaSelectedUploadFolder = catVal;
+            window._hynaSelectedUploadProject = projVal;
             renderAdminModule("files", "Files");
             toast(`Uploaded to ${catVal}`);
           });
@@ -6353,36 +7773,7 @@
       }
 
       if (k === "settings") {
-        const shift = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
-        root.innerHTML = `
-          <div class="hd">
-            <div>
-              <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Configure organization defaults, attendance policy, and workspace preferences.</div>
-            </div>
-          </div>
-          <div class="card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-              <div>
-                <div style="font-weight:800;font-size:15px">Standard Shift Check-In Cutoff</div>
-                <div class="sub">Used to flag On-Time vs Late employee attendance logs.</div>
-              </div>
-              <div style="display:flex;gap:10px;align-items:center">
-                <input id="admin-shift-input" class="search" style="width:150px" value="${esc(shift)}">
-                <button class="pill p" id="admin-shift-save">Save Policy</button>
-              </div>
-            </div>
-          </div>`;
-        const saveBtn = document.getElementById('admin-shift-save');
-        const shiftInp = document.getElementById('admin-shift-input');
-        if (saveBtn && shiftInp) saveBtn.onclick = () => {
-          const val = (shiftInp.value || '').trim();
-          if (!val) return;
-          const d = HynaDB.load();
-          d.shift_policy = val;
-          HynaDB.save(d);
-          toast('Shift policy updated to ' + val);
-        };
+        renderSettingsWorkspace(root, pageTitle);
         return;
       }
 
@@ -6391,6 +7782,1147 @@
           <h1 style="margin-bottom:8px">${esc(pageTitle)}</h1>
           <div class="sub">Module configured and ready in HynaStudio Admin Console.</div>
           <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
+        </div>`;
+    }
+
+    /* ============================================================
+       CEO Admin Profile & Company Settings Enhancement
+       ============================================================ */
+    const CEO_SUGGESTED_TECH_SKILLS = [
+      "Cloud Computing",
+      "DevOps Engineering",
+      "Docker & Kubernetes",
+      "CI/CD Automation",
+      "Linux Administration",
+      "Jenkins",
+      "Agentic AI & Automation",
+      "Software Development"
+    ];
+
+    const CEO_SUGGESTED_LEAD_SKILLS = [
+      "Product Research & Development",
+      "Business Management"
+    ];
+
+    window._ceoProfileEditMode = false;
+    window._ceoProfileDraft = null;
+    window._ceoProfileValidationErrs = [];
+    window._ceoCompanySettingsErrs = [];
+
+    function safeExternalHref(url) {
+      const raw = String(url || "").trim();
+      if (!raw) return "";
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+      } catch (e) { }
+      return "";
+    }
+
+    function getCeoInitials(name) {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "VL";
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function syncCeoShellIdentity() {
+      if (typeof HynaDB === "undefined") return;
+      const actor = HynaDB.resolveCurrentUser();
+      const profile = HynaDB.getCeoProfile();
+      const isCeo = HynaDB.isAdmin(actor);
+      const tbN = document.getElementById("tb-user-name");
+      const tbE = document.getElementById("tb-user-email");
+      const tbAv = document.getElementById("tb-user-av");
+      const sfAv = document.getElementById("sf-user-av");
+      const sideNmEl = document.querySelector(".side-footer .nm");
+
+      if (isCeo && profile) {
+        const displayName = profile.fullName ? `${profile.fullName} (CEO)` : (actor.name || "Vignesh (CEO)");
+        if (tbN) tbN.textContent = displayName;
+        if (tbE) tbE.textContent = profile.email || actor.email || "ceo@hynastudio.com";
+        const avatarSrc = (profile.photoDataUrl && HynaDB.isSafeImageDataUrl(profile.photoDataUrl))
+          ? profile.photoDataUrl
+          : "/office/assets/hyna_logo.jpg";
+        if (tbAv) tbAv.src = avatarSrc;
+        if (sfAv) sfAv.src = avatarSrc;
+        if (sideNmEl) {
+          const shortName = profile.fullName || "Vignesh V L";
+          sideNmEl.innerHTML = `${esc(shortName)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">${esc(profile.designation || "Founder & CEO")}</small>`;
+        }
+      } else {
+        if (tbN && actor.name) tbN.textContent = actor.name;
+        if (tbE && actor.email) tbE.textContent = actor.email;
+      }
+    }
+
+    function processSecureProfileImage(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) { reject(new Error("No file selected.")); return; }
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!allowedTypes.includes(file.type)) {
+          reject(new Error("Please upload a JPEG, PNG, or WebP photograph."));
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          reject(new Error("Profile photo must be smaller than 2 MB."));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Failed to read selected image file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid or corrupted image file."));
+          img.onload = () => {
+            try {
+              const maxDim = 360;
+              const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+              if (!side || side <= 0) {
+                reject(new Error("Invalid image dimensions."));
+                return;
+              }
+              const sx = Math.floor(((img.naturalWidth || img.width) - side) / 2);
+              const sy = Math.floor(((img.naturalHeight || img.height) - side) / 2);
+              const targetSize = Math.min(maxDim, side);
+              const canvas = document.createElement("canvas");
+              canvas.width = targetSize;
+              canvas.height = targetSize;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, targetSize, targetSize);
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+              let outUrl = canvas.toDataURL("image/jpeg", 0.86);
+              if (outUrl.length > 220000) {
+                outUrl = canvas.toDataURL("image/jpeg", 0.7);
+              }
+              if (!HynaDB.isSafeImageDataUrl(outUrl)) {
+                reject(new Error("Image encoding failed security verification."));
+                return;
+              }
+              resolve(outUrl);
+            } catch (err) {
+              reject(new Error("Unable to process uploaded image."));
+            }
+          };
+          img.src = typeof reader.result === "string" ? reader.result : "";
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function captureCeoDraftFromDom() {
+      if (!window._ceoProfileEditMode || !window._ceoProfileDraft) return;
+      const d = window._ceoProfileDraft;
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? el.value : null;
+      };
+
+      const vFull = getVal("ceo-inp-fullName");
+      const vDesig = getVal("ceo-inp-designation");
+      const vOrg = getVal("ceo-inp-organization");
+      const vEmail = getVal("ceo-inp-email");
+      const vPhone = getVal("ceo-inp-phone");
+      const vLoc = getVal("ceo-inp-location");
+      const vBio = getVal("ceo-inp-bio");
+      const vCurPos = getVal("ceo-inp-currentPosition");
+      const vLinkedIn = getVal("ceo-inp-linkedin");
+      const vGithub = getVal("ceo-inp-github");
+      const vPortfolio = getVal("ceo-inp-portfolio");
+
+      if (vFull !== null) d.fullName = vFull;
+      if (vDesig !== null) d.designation = vDesig;
+      if (vOrg !== null) d.organization = vOrg;
+      if (vEmail !== null) d.email = vEmail;
+      if (vPhone !== null) d.phone = vPhone;
+      if (vLoc !== null) d.location = vLoc;
+      if (vBio !== null) d.bio = vBio;
+      if (vCurPos !== null) d.currentPosition = vCurPos;
+      d.links = d.links || { linkedin: "", github: "", portfolio: "" };
+      if (vLinkedIn !== null) d.links.linkedin = vLinkedIn;
+      if (vGithub !== null) d.links.github = vGithub;
+      if (vPortfolio !== null) d.links.portfolio = vPortfolio;
+
+      document.querySelectorAll("[data-edu-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-edu-idx"));
+        if (!d.educations[idx]) return;
+        d.educations[idx].institution = row.querySelector("[data-f='institution']")?.value ?? d.educations[idx].institution;
+        d.educations[idx].degree = row.querySelector("[data-f='degree']")?.value ?? d.educations[idx].degree;
+        d.educations[idx].department = row.querySelector("[data-f='department']")?.value ?? d.educations[idx].department;
+        d.educations[idx].startYear = row.querySelector("[data-f='startYear']")?.value ?? d.educations[idx].startYear;
+        d.educations[idx].endYear = row.querySelector("[data-f='endYear']")?.value ?? d.educations[idx].endYear;
+        d.educations[idx].status = row.querySelector("[data-f='status']")?.value ?? d.educations[idx].status;
+        d.educations[idx].grade = row.querySelector("[data-f='grade']")?.value ?? d.educations[idx].grade;
+      });
+
+      document.querySelectorAll("[data-exp-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-exp-idx"));
+        if (!d.previousExperience[idx]) return;
+        d.previousExperience[idx].role = row.querySelector("[data-f='role']")?.value ?? d.previousExperience[idx].role;
+        d.previousExperience[idx].organization = row.querySelector("[data-f='organization']")?.value ?? d.previousExperience[idx].organization;
+        d.previousExperience[idx].duration = row.querySelector("[data-f='duration']")?.value ?? d.previousExperience[idx].duration;
+        d.previousExperience[idx].description = row.querySelector("[data-f='description']")?.value ?? d.previousExperience[idx].description;
+      });
+
+      document.querySelectorAll("[data-cert-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-cert-idx"));
+        if (!d.certifications[idx]) return;
+        d.certifications[idx].title = row.querySelector("[data-f='title']")?.value ?? d.certifications[idx].title;
+        d.certifications[idx].issuer = row.querySelector("[data-f='issuer']")?.value ?? d.certifications[idx].issuer;
+        d.certifications[idx].year = row.querySelector("[data-f='year']")?.value ?? d.certifications[idx].year;
+        d.certifications[idx].credentialUrl = row.querySelector("[data-f='credentialUrl']")?.value ?? d.certifications[idx].credentialUrl;
+      });
+
+      document.querySelectorAll("[data-ach-idx]").forEach(row => {
+        const idx = Number(row.getAttribute("data-ach-idx"));
+        if (!d.achievements[idx]) return;
+        d.achievements[idx].title = row.querySelector("[data-f='title']")?.value ?? d.achievements[idx].title;
+        d.achievements[idx].category = row.querySelector("[data-f='category']")?.value ?? d.achievements[idx].category;
+        d.achievements[idx].year = row.querySelector("[data-f='year']")?.value ?? d.achievements[idx].year;
+        d.achievements[idx].description = row.querySelector("[data-f='description']")?.value ?? d.achievements[idx].description;
+      });
+    }
+
+    function ensureCeoEditMode(scrollSectionId) {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Access denied: Only CEO / Admin can modify the CEO profile.", "er");
+        return false;
+      }
+      if (!window._ceoProfileEditMode) {
+        window._ceoProfileDraft = HynaDB.getCeoProfile();
+        window._ceoProfileEditMode = true;
+        window._ceoProfileValidationErrs = [];
+      } else {
+        captureCeoDraftFromDom();
+      }
+      if (scrollSectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollSectionId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 40);
+      }
+      return true;
+    }
+
+    function enterCeoEditMode(scrollSectionId) {
+      if (!ensureCeoEditMode(scrollSectionId)) return;
+      renderAdminModule("settings", "Company Settings");
+      if (scrollSectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollSectionId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      }
+    }
+
+    function cancelCeoProfileEdit() {
+      window._ceoProfileEditMode = false;
+      window._ceoProfileDraft = null;
+      window._ceoProfileValidationErrs = [];
+      renderAdminModule("settings", "Company Settings");
+      toast("Unsaved CEO profile changes cancelled.", "wr");
+    }
+
+    function saveCeoProfileChanges() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can save changes.", "er");
+        return;
+      }
+      captureCeoDraftFromDom();
+      try {
+        HynaDB.saveCeoProfile(window._ceoProfileDraft || HynaDB.getCeoProfile(), actor);
+        window._ceoProfileEditMode = false;
+        window._ceoProfileDraft = null;
+        window._ceoProfileValidationErrs = [];
+        syncCeoShellIdentity();
+        renderAdminModule("settings", "Company Settings");
+        toast("CEO profile updated successfully.", "ok");
+      } catch (err) {
+        window._ceoProfileValidationErrs = Array.isArray(err.errors) && err.errors.length ? err.errors : [err.message || "Validation failed."];
+        renderAdminModule("settings", "Company Settings");
+        toast(window._ceoProfileValidationErrs[0], "er");
+        const alertEl = document.getElementById("ceo-validation-alert");
+        if (alertEl) alertEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function triggerCeoPhotoUpload() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can upload profile photo.", "er");
+        return;
+      }
+      const inp = document.getElementById("ceo-photo-file-input");
+      if (inp) inp.click();
+    }
+
+    function handleCeoPhotoSelected(inputEl) {
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      if (inputEl) inputEl.value = "";
+      if (!file) return;
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can update profile photo.", "er");
+        return;
+      }
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      processSecureProfileImage(file)
+        .then(dataUrl => {
+          HynaDB.updateCeoPhoto(dataUrl, actor);
+          if (window._ceoProfileEditMode && window._ceoProfileDraft) {
+            window._ceoProfileDraft.photoDataUrl = dataUrl;
+            window._ceoProfileDraft.photoUpdatedAt = new Date().toISOString();
+          }
+          syncCeoShellIdentity();
+          renderAdminModule("settings", "Company Settings");
+          toast("CEO profile photo uploaded and saved securely.", "ok");
+        })
+        .catch(err => {
+          toast(err.message || "Unable to upload photo.", "er");
+        });
+    }
+
+    function removeCeoProfilePhoto() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can remove profile photo.", "er");
+        return;
+      }
+      const current = HynaDB.getCeoProfile();
+      const hasPhoto = Boolean((window._ceoProfileEditMode && window._ceoProfileDraft && window._ceoProfileDraft.photoDataUrl) || current.photoDataUrl);
+      if (!hasPhoto) {
+        toast("No custom profile photo to remove.", "wr");
+        return;
+      }
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      try {
+        HynaDB.updateCeoPhoto("", actor);
+        if (window._ceoProfileEditMode && window._ceoProfileDraft) {
+          window._ceoProfileDraft.photoDataUrl = "";
+          window._ceoProfileDraft.photoUpdatedAt = "";
+        }
+        syncCeoShellIdentity();
+        renderAdminModule("settings", "Company Settings");
+        toast("Profile photo removed.", "ok");
+      } catch (err) {
+        toast(err.message || "Error removing photo.", "er");
+      }
+    }
+
+    function addCeoEducation() {
+      if (!ensureCeoEditMode("sec-education")) return;
+      window._ceoProfileDraft.educations.push({
+        id: uid("edu"),
+        institution: "",
+        degree: "",
+        department: "",
+        startYear: "",
+        endYear: "",
+        status: "Currently Pursuing",
+        grade: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-edu-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='institution']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoEducation(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.educations.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoExperience() {
+      if (!ensureCeoEditMode("sec-experience")) return;
+      window._ceoProfileDraft.previousExperience.push({
+        id: uid("exp"),
+        role: "",
+        organization: "",
+        duration: "",
+        description: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-exp-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='role']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoExperience(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.previousExperience.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoSkill(kind, presetVal) {
+      if (!ensureCeoEditMode("sec-skills")) return;
+      const d = window._ceoProfileDraft;
+      const inpId = kind === "lead" ? "ceo-add-lead-skill-inp" : "ceo-add-tech-skill-inp";
+      const inp = document.getElementById(inpId);
+      const val = String(presetVal !== undefined ? presetVal : (inp ? inp.value : "")).trim();
+      if (!val) {
+        toast("Enter a skill name first.", "er");
+        if (inp) inp.focus();
+        return;
+      }
+      const list = kind === "lead" ? d.leadershipSkills : d.technicalSkills;
+      if (list.some(s => s.toLowerCase() === val.toLowerCase())) {
+        toast(`"${val}" is already listed.`, "wr");
+        return;
+      }
+      list.push(val);
+      if (inp && presetVal === undefined) inp.value = "";
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function removeCeoSkill(kind, idx) {
+      if (!ensureCeoEditMode()) return;
+      const list = kind === "lead" ? window._ceoProfileDraft.leadershipSkills : window._ceoProfileDraft.technicalSkills;
+      list.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoCertification() {
+      if (!ensureCeoEditMode("sec-certifications")) return;
+      window._ceoProfileDraft.certifications.push({
+        id: uid("cert"),
+        title: "",
+        issuer: "",
+        year: "",
+        credentialUrl: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-cert-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='title']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoCertification(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.certifications.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function addCeoAchievement() {
+      if (!ensureCeoEditMode("sec-certifications")) return;
+      window._ceoProfileDraft.achievements.push({
+        id: uid("ach"),
+        title: "",
+        category: "Project",
+        year: "",
+        description: ""
+      });
+      renderAdminModule("settings", "Company Settings");
+      setTimeout(() => {
+        const cards = document.querySelectorAll("[data-ach-idx]");
+        const last = cards[cards.length - 1];
+        if (last) {
+          last.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const inp = last.querySelector("[data-f='title']");
+          if (inp) inp.focus();
+        }
+      }, 40);
+    }
+
+    function removeCeoAchievement(idx) {
+      if (!ensureCeoEditMode()) return;
+      window._ceoProfileDraft.achievements.splice(idx, 1);
+      renderAdminModule("settings", "Company Settings");
+    }
+
+    function saveCompanySettingsSection() {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: Only CEO / Admin can update Company Settings.", "er");
+        return;
+      }
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      const payload = {
+        companyName: document.getElementById("cs-inp-name")?.value || "",
+        tagline: document.getElementById("cs-inp-tagline")?.value || "",
+        website: document.getElementById("cs-inp-website")?.value || "",
+        contactEmail: document.getElementById("cs-inp-email")?.value || "",
+        workSchedule: document.getElementById("cs-inp-schedule")?.value || "",
+        timezone: document.getElementById("cs-inp-timezone")?.value || ""
+      };
+      try {
+        HynaDB.saveCompanySettings(payload, actor);
+        window._ceoCompanySettingsErrs = [];
+        toast("Company settings saved.", "ok");
+        if (!window._ceoProfileEditMode) {
+          renderAdminModule("settings", "Company Settings");
+        }
+      } catch (err) {
+        window._ceoCompanySettingsErrs = Array.isArray(err.errors) && err.errors.length ? err.errors : [err.message || "Invalid company settings."];
+        toast(window._ceoCompanySettingsErrs[0], "er");
+      }
+    }
+
+    function renderCeoAvatarHtml(profile, sizePx) {
+      const dim = sizePx || 96;
+      const safeSrc = (profile.photoDataUrl && HynaDB.isSafeImageDataUrl(profile.photoDataUrl)) ? profile.photoDataUrl : "";
+      if (safeSrc) {
+        return `<div class="ceo-avatar-frame" style="width:${dim}px;height:${dim}px"><img src="${esc(safeSrc)}" alt="${esc(profile.fullName || 'CEO Photo')}"></div>`;
+      }
+      return `<div class="ceo-avatar-frame" style="width:${dim}px;height:${dim}px">${esc(getCeoInitials(profile.fullName || 'Vignesh V L'))}</div>`;
+    }
+
+    function renderCeoSocialChipsHtml(links) {
+      const ln = safeExternalHref(links && links.linkedin);
+      const gh = safeExternalHref(links && links.github);
+      const pf = safeExternalHref(links && links.portfolio);
+      const chips = [];
+      if (ln) chips.push(`<a class="ceo-social-link" href="${esc(ln)}" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>`);
+      if (gh) chips.push(`<a class="ceo-social-link" href="${esc(gh)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`);
+      if (pf) chips.push(`<a class="ceo-social-link" href="${esc(pf)}" target="_blank" rel="noopener noreferrer">Portfolio ↗</a>`);
+      return chips.length ? chips.join("") : `<span class="sub" style="font-size:12px">Add LinkedIn, GitHub, or Portfolio links below.</span>`;
+    }
+
+    function openCeoPreviewModal() {
+      if (window._ceoProfileEditMode) captureCeoDraftFromDom();
+      const p = window._ceoProfileEditMode && window._ceoProfileDraft ? window._ceoProfileDraft : HynaDB.getCeoProfile();
+      const box = $("#modal-box");
+      if (!box) return;
+      box.classList.add("wide");
+      const allSkills = [...(p.technicalSkills || []), ...(p.leadershipSkills || [])];
+      box.innerHTML = `
+        <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="ceo-role-pill" style="margin:0">Executive Profile Preview</span>
+          </div>
+          <button class="pill" onclick="closeModal()">✕</button>
+        </div>
+        <div class="ceo-hero-card" style="box-shadow:none;padding:20px">
+          <div class="ceo-hero-top">
+            <div class="ceo-identity-left">
+              ${renderCeoAvatarHtml(p, 84)}
+              <div>
+                <div class="ceo-hero-name" style="font-size:21px">${esc(p.fullName || "Vignesh V L")}</div>
+                <div class="ceo-hero-sub">${esc(p.designation || "Founder & CEO")} · ${esc(p.organization || "Hyna Studio")}</div>
+                <div class="ceo-meta-row">
+                  ${p.email ? `<span class="ceo-meta-chip">✉ ${esc(p.email)}</span>` : ""}
+                  ${p.phone ? `<span class="ceo-meta-chip">📞 ${esc(p.phone)}</span>` : ""}
+                  ${p.location ? `<span class="ceo-meta-chip">📍 ${esc(p.location)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Professional Biography</div>
+            <div style="font-size:13.5px;line-height:1.6;color:#334155">${esc(p.bio || "No biography added yet.")}</div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Current Position &amp; Experience</div>
+            <div style="font-weight:700;color:var(--tx);font-size:13.5px">${esc(p.currentPosition || `${p.designation} · ${p.organization}`)}</div>
+            ${(p.previousExperience || []).map(ex => `
+              <div style="margin-top:6px;font-size:12.5px;color:#475569">
+                <b>${esc(ex.role)}</b>${ex.organization ? ` at ${esc(ex.organization)}` : ""}${ex.duration ? ` (${esc(ex.duration)})` : ""}
+                ${ex.description ? `<div>${esc(ex.description)}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Education &amp; Qualifications</div>
+            ${(p.educations || []).length ? p.educations.map(ed => `
+              <div style="padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #e2eaf6;margin-bottom:6px">
+                <div style="font-weight:700;color:var(--tx);font-size:13px">${esc(ed.degree)}${ed.department ? ` in ${esc(ed.department)}` : ""}</div>
+                <div style="font-size:12px;color:#475569">${esc(ed.institution)} · ${esc(ed.startYear || "—")}–${esc(ed.endYear || "—")} · <b>${esc(ed.status || "")}</b>${ed.grade ? ` · ${esc(ed.grade)}` : ""}</div>
+              </div>
+            `).join("") : `<div class="sub">No educational qualifications recorded.</div>`}
+          </div>
+          <div style="margin-top:14px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Skills &amp; Expertise</div>
+            <div class="ceo-chip-list">
+              ${allSkills.length ? allSkills.map(s => `<span class="ceo-chip tech">${esc(s)}</span>`).join("") : `<span class="sub">No skills listed.</span>`}
+            </div>
+          </div>
+          ${(p.certifications || []).length ? `
+            <div style="margin-top:14px">
+              <div class="ceo-preview-label" style="margin-bottom:6px">Certifications</div>
+              ${p.certifications.map(c => `<div style="font-size:12.5px;color:#334155;margin-bottom:4px">🏅 <b>${esc(c.title)}</b>${c.issuer ? ` · ${esc(c.issuer)}` : ""}${c.year ? ` (${esc(c.year)})` : ""}</div>`).join("")}
+            </div>
+          ` : ""}
+          ${(p.achievements || []).length ? `
+            <div style="margin-top:14px">
+              <div class="ceo-preview-label" style="margin-bottom:6px">Projects &amp; Achievements</div>
+              ${p.achievements.map(a => `<div style="font-size:12.5px;color:#334155;margin-bottom:4px">✦ <b>${esc(a.title)}</b> [${esc(a.category || "Achievement")}]${a.year ? ` (${esc(a.year)})` : ""}${a.description ? ` — ${esc(a.description)}` : ""}</div>`).join("")}
+            </div>
+          ` : ""}
+          <div style="margin-top:16px">
+            <div class="ceo-preview-label" style="margin-bottom:6px">Social &amp; Professional Links</div>
+            <div class="ceo-btn-row">${renderCeoSocialChipsHtml(p.links)}</div>
+          </div>
+        </div>
+        <div class="top" style="margin-top:16px;justify-content:flex-end">
+          <button class="pill" onclick="closeModal()">Close Preview</button>
+        </div>
+      `;
+      $("#modal-layer").classList.remove("hide");
+    }
+
+    function jumpToSettingsSection(secId) {
+      const el = document.getElementById(secId);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderSettingsWorkspace(root, pageTitle) {
+      const actor = HynaDB.resolveCurrentUser();
+      const canEdit = HynaDB.isAdmin(actor);
+      const isEditing = canEdit && Boolean(window._ceoProfileEditMode);
+      const savedProfile = HynaDB.getCeoProfile();
+      if (isEditing && !window._ceoProfileDraft) {
+        window._ceoProfileDraft = JSON.parse(JSON.stringify(savedProfile));
+      }
+      const p = isEditing ? window._ceoProfileDraft : savedProfile;
+      const cs = HynaDB.getCompanySettings();
+      const errs = Array.isArray(window._ceoProfileValidationErrs) ? window._ceoProfileValidationErrs : [];
+
+      const renderEduPreview = (p.educations || []).length
+        ? p.educations.map(ed => `
+            <div style="padding:10px 12px;border-radius:12px;background:#f8fbff;border:1px solid #e2eaf7">
+              <div style="font-weight:700;font-size:13px;color:var(--tx)">${esc(ed.degree || "Degree")}${ed.department ? ` — ${esc(ed.department)}` : ""}</div>
+              <div style="font-size:12px;color:#475569;margin-top:2px">${esc(ed.institution || "Institution")} · ${esc(ed.startYear || "—")}–${esc(ed.endYear || "—")} · <span style="color:#2f5bff;font-weight:700">${esc(ed.status || "Active")}</span>${ed.grade ? ` · ${esc(ed.grade)}` : ""}</div>
+            </div>`).join("")
+        : `<div class="sub" style="font-size:12.5px">No educational qualifications added yet.</div>`;
+
+      const renderSkillsPreview = (p.technicalSkills || []).length || (p.leadershipSkills || []).length
+        ? `<div class="ceo-chip-list">
+            ${(p.technicalSkills || []).map(s => `<span class="ceo-chip tech">${esc(s)}</span>`).join("")}
+            ${(p.leadershipSkills || []).map(s => `<span class="ceo-chip lead">${esc(s)}</span>`).join("")}
+          </div>`
+        : `<div class="sub" style="font-size:12.5px">No skills added yet.</div>`;
+
+      const renderCertPreview = (p.certifications || []).length
+        ? (p.certifications || []).map(c => `
+            <div style="font-size:12.5px;color:#334155">🏅 <b>${esc(c.title)}</b>${c.issuer ? ` · ${esc(c.issuer)}` : ""}${c.year ? ` (${esc(c.year)})` : ""}</div>
+          `).join("")
+        : `<div class="sub" style="font-size:12.5px">No certifications recorded yet.</div>`;
+
+      const availableTechSuggestions = CEO_SUGGESTED_TECH_SKILLS.filter(
+        sk => !(p.technicalSkills || []).some(cur => cur.toLowerCase() === sk.toLowerCase())
+      );
+      const availableLeadSuggestions = CEO_SUGGESTED_LEAD_SKILLS.filter(
+        sk => !(p.leadershipSkills || []).some(cur => cur.toLowerCase() === sk.toLowerCase())
+      );
+
+      const renderFieldBlock = (label, id, value, opts = {}) => {
+        const typeAttr = opts.type || "text";
+        const placeholder = opts.placeholder || "";
+        const fullClass = opts.full ? " full" : "";
+        if (!isEditing) {
+          const disp = String(value || "").trim();
+          return `
+            <div class="ceo-field-box${fullClass}">
+              <div class="ceo-field-label">${esc(label)}</div>
+              <div class="ceo-read-val${disp ? "" : " muted"}">${disp ? esc(disp) : esc(opts.emptyText || "Not specified")}</div>
+            </div>`;
+        }
+        if (opts.multiline) {
+          return `
+            <div class="ceo-field-box${fullClass}">
+              <label class="ceo-field-label" for="${esc(id)}">${esc(label)}${opts.required ? ' <span style="color:var(--er)">*</span>' : ""}</label>
+              <textarea id="${esc(id)}" class="ceo-textarea" placeholder="${esc(placeholder)}">${esc(value || "")}</textarea>
+            </div>`;
+        }
+        return `
+          <div class="ceo-field-box${fullClass}">
+            <label class="ceo-field-label" for="${esc(id)}">${esc(label)}${opts.required ? ' <span style="color:var(--er)">*</span>' : ""}</label>
+            <input id="${esc(id)}" type="${esc(typeAttr)}" class="ceo-inp" value="${esc(value || "")}" placeholder="${esc(placeholder)}">
+          </div>`;
+      };
+
+      root.innerHTML = `
+        <div class="ceo-settings-wrap">
+          <div class="hd" style="margin-bottom:4px">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Manage the Founder &amp; CEO executive profile and company configuration.</div>
+            </div>
+            <div class="ceo-btn-row">
+              <button type="button" class="pill" onclick="openCeoPreviewModal()">Preview Profile</button>
+              ${canEdit ? (isEditing
+          ? `<button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+                   <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>`
+          : `<button type="button" class="pill ceo-btn-primary" onclick="enterCeoEditMode()">Edit Profile</button>`)
+          : `<span class="tag wr">Read-Only (CEO/Admin Only)</span>`}
+            </div>
+          </div>
+
+          <!-- Section Quick Navigation -->
+          <div class="ceo-nav-pills" role="navigation" aria-label="Settings Sections">
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-ceo-profile')">1. CEO Profile</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-personal-info')">2. Personal Info</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-education')">3. Education</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-experience')">4. Experience</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-skills')">5. Skills</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-certifications')">6. Certifications &amp; Achievements</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-social-links')">7. Social Links</button>
+            <button type="button" class="ceo-nav-pill" onclick="jumpToSettingsSection('sec-company-settings')">8. Company Settings</button>
+          </div>
+
+          ${isEditing ? `
+            <div class="ceo-sticky-bar">
+              <div>
+                <div style="font-weight:800;font-size:14px;color:var(--tx)">Editing CEO Profile</div>
+                <div class="sub" style="font-size:12px">Update fields across sections 1–7 and click Save Changes to persist in database.</div>
+              </div>
+              <div class="ceo-btn-row">
+                <button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+                <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>
+              </div>
+            </div>
+          ` : ""}
+
+          ${errs.length ? `
+            <div class="ceo-alert" id="ceo-validation-alert" role="alert">
+              <b>Please fix the following before saving:</b>
+              <ul>${errs.map(e => `<li>${esc(e)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+
+          <!-- 1. CEO PROFILE & EXECUTIVE PREVIEW -->
+          <section class="ceo-sec-card" id="sec-ceo-profile">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">01</span>
+                <div>
+                  <h2>CEO Profile</h2>
+                  <div class="sub">Executive identity showcase, photograph management, and live profile preview.</div>
+                </div>
+              </div>
+              ${canEdit ? `
+                <div class="ceo-btn-row">
+                  <input type="file" id="ceo-photo-file-input" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="handleCeoPhotoSelected(this)">
+                  <button type="button" class="pill p" onclick="triggerCeoPhotoUpload()">${p.photoDataUrl ? "Change Photo" : "Upload Profile Photo"}</button>
+                  ${p.photoDataUrl ? `<button type="button" class="pill er" onclick="removeCeoProfilePhoto()">Remove Profile Photo</button>` : ""}
+                </div>
+              ` : ""}
+            </div>
+
+            <div class="ceo-hero-card">
+              <div class="ceo-hero-top">
+                <div class="ceo-identity-left">
+                  ${renderCeoAvatarHtml(p, 96)}
+                  <div style="min-width:0">
+                    <div class="ceo-role-pill">✦ Executive Profile</div>
+                    <div class="ceo-hero-name">${esc(p.fullName || "Vignesh V L")}</div>
+                    <div class="ceo-hero-sub">${esc(p.designation || "Founder & CEO")} · <b>${esc(p.organization || "Hyna Studio")}</b></div>
+                    <div class="ceo-meta-row">
+                      ${p.email ? `<span class="ceo-meta-chip">✉ ${esc(p.email)}</span>` : ""}
+                      ${p.phone ? `<span class="ceo-meta-chip">📞 ${esc(p.phone)}</span>` : ""}
+                      ${p.location ? `<span class="ceo-meta-chip">📍 ${esc(p.location)}</span>` : ""}
+                    </div>
+                  </div>
+                </div>
+                <div class="ceo-actions-col">
+                  <div class="ceo-btn-row">
+                    ${renderCeoSocialChipsHtml(p.links)}
+                  </div>
+                  ${p.updatedAt ? `<div class="sub" style="font-size:11.5px">Last saved: ${esc(new Date(p.updatedAt).toLocaleString())}</div>` : ""}
+                </div>
+              </div>
+
+              <div class="ceo-preview-grid">
+                <div class="ceo-preview-panel">
+                  <div>
+                    <div class="ceo-preview-label">Professional Biography</div>
+                    <div style="font-size:13.5px;line-height:1.65;color:#334155;margin-top:6px">${esc(p.bio || "Add a professional executive biography in Section 4.")}</div>
+                  </div>
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:6px">Experience Highlight</div>
+                    <div style="font-weight:700;font-size:13.5px;color:var(--tx)">${esc(p.currentPosition || `${p.designation || "Founder & CEO"} · ${p.organization || "Hyna Studio"}`)}</div>
+                    ${(p.previousExperience || []).length ? `<div class="sub" style="font-size:12px;margin-top:4px">${p.previousExperience.length} prior experience record(s) listed</div>` : ""}
+                  </div>
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:6px">Education &amp; Academic Background</div>
+                    <div style="display:flex;flex-direction:column;gap:8px">${renderEduPreview}</div>
+                  </div>
+                </div>
+
+                <div class="ceo-preview-panel">
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:8px">Skills &amp; Expertise</div>
+                    ${renderSkillsPreview}
+                  </div>
+                  <div>
+                    <div class="ceo-preview-label" style="margin-bottom:6px">Certifications</div>
+                    <div style="display:flex;flex-direction:column;gap:6px">${renderCertPreview}</div>
+                  </div>
+                  ${(p.achievements || []).length ? `
+                    <div>
+                      <div class="ceo-preview-label" style="margin-bottom:6px">Projects &amp; Achievements</div>
+                      ${(p.achievements || []).slice(0, 3).map(a => `<div style="font-size:12.5px;color:#334155;margin-bottom:4px">✦ <b>${esc(a.title)}</b>${a.year ? ` (${esc(a.year)})` : ""}</div>`).join("")}
+                    </div>
+                  ` : ""}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. PERSONAL INFORMATION -->
+          <section class="ceo-sec-card" id="sec-personal-info">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">02</span>
+                <div>
+                  <h2>Personal Information</h2>
+                  <div class="sub">Core identity, leadership role, organization, and executive contact details.</div>
+                </div>
+              </div>
+              ${canEdit && !isEditing ? `<button type="button" class="pill p" onclick="enterCeoEditMode('sec-personal-info')">Edit Personal Info</button>` : ""}
+            </div>
+            <div class="ceo-form-grid cols-3">
+              ${renderFieldBlock("Full Name", "ceo-inp-fullName", p.fullName, { required: true, placeholder: "e.g. Vignesh V L" })}
+              ${renderFieldBlock("Designation", "ceo-inp-designation", p.designation, { required: true, placeholder: "e.g. Founder & CEO" })}
+              ${renderFieldBlock("Organization", "ceo-inp-organization", p.organization, { required: true, placeholder: "e.g. Hyna Studio" })}
+              ${renderFieldBlock("Official Email Address", "ceo-inp-email", p.email, { required: true, type: "email", placeholder: "e.g. ceo@hynastudio.com" })}
+              ${renderFieldBlock("Phone Number", "ceo-inp-phone", p.phone, { type: "tel", placeholder: "e.g. +91 98765 43210" })}
+              ${renderFieldBlock("Location", "ceo-inp-location", p.location, { placeholder: "e.g. Tamil Nadu, India" })}
+            </div>
+          </section>
+
+          <!-- 3. EDUCATION & QUALIFICATIONS -->
+          <section class="ceo-sec-card" id="sec-education">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">03</span>
+                <div>
+                  <h2>Education &amp; Qualifications</h2>
+                  <div class="sub">Academic degrees, institutions, graduation timelines, and academic performance.</div>
+                </div>
+              </div>
+              ${canEdit ? `<button type="button" class="pill p" onclick="addCeoEducation()">+ Add Education</button>` : ""}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              ${(p.educations || []).length ? p.educations.map((ed, idx) => `
+                <div class="ceo-subcard" data-edu-idx="${idx}">
+                  <div class="ceo-subcard-top">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      <span class="tag">QUALIFICATION #${idx + 1}</span>
+                      <span style="font-weight:800;font-size:14px;color:var(--tx)">${esc(ed.degree || "New Qualification")}</span>
+                    </div>
+                    ${isEditing ? `<button type="button" class="pill er" style="padding:4px 10px;font-size:12px" onclick="removeCeoEducation(${idx})">Remove</button>` : ""}
+                  </div>
+                  ${isEditing ? `
+                    <div class="ceo-form-grid">
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Institution / College Name <span style="color:var(--er)">*</span></label>
+                        <input class="ceo-inp" data-f="institution" value="${esc(ed.institution || "")}" placeholder="e.g. Stella Mary's College of Engineering">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Degree <span style="color:var(--er)">*</span></label>
+                        <input class="ceo-inp" data-f="degree" value="${esc(ed.degree || "")}" placeholder="e.g. Bachelor of Engineering (B.E.)">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Department / Specialization</label>
+                        <input class="ceo-inp" data-f="department" value="${esc(ed.department || "")}" placeholder="e.g. Computer Science and Engineering">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Current Academic Status</label>
+                        <select class="ceo-select" data-f="status">
+                          ${["Currently Pursuing", "Completed", "Graduated", "On Leave"].map(st => `<option value="${esc(st)}" ${ed.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="ceo-form-grid cols-3">
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Start Year</label>
+                        <input class="ceo-inp" data-f="startYear" value="${esc(ed.startYear || "")}" placeholder="e.g. 2025">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">Expected Graduation Year</label>
+                        <input class="ceo-inp" data-f="endYear" value="${esc(ed.endYear || "")}" placeholder="e.g. 2029">
+                      </div>
+                      <div class="ceo-field-box">
+                        <label class="ceo-field-label">CGPA / Percentage</label>
+                        <input class="ceo-inp" data-f="grade" value="${esc(ed.grade || "")}" placeholder="e.g. 8.9 CGPA or 88%">
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="ceo-form-grid cols-3">
+                      <div class="ceo-field-box"><div class="ceo-field-label">Institution / College Name</div><div class="ceo-read-val">${esc(ed.institution || "—")}</div></div>
+                      <div class="ceo-field-box"><div class="ceo-field-label">Department / Specialization</div><div class="ceo-read-val">${esc(ed.department || "—")}</div></div>
+                      <div class="ceo-field-box"><div class="ceo-field-label">Duration &amp; Status</div><div class="ceo-read-val">${esc(ed.startYear || "—")}–${esc(ed.endYear || "—")} · ${esc(ed.status || "Currently Pursuing")}</div></div>
+                      <div class="ceo-field-box"><div class="ceo-field-label">CGPA / Percentage</div><div class="ceo-read-val${ed.grade ? "" : " muted"}">${esc(ed.grade || "Not entered")}</div></div>
+                    </div>
+                  `}
+                </div>
+              `).join("") : `<div class="empty"><b>No education entries yet</b>Click "+ Add Education" to add a qualification.</div>`}
+            </div>
+          </section>
+
+          <!-- 4. PROFESSIONAL EXPERIENCE -->
+          <section class="ceo-sec-card" id="sec-experience">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">04</span>
+                <div>
+                  <h2>Professional Experience</h2>
+                  <div class="sub">Executive biography, current leadership role, and prior professional experience.</div>
+                </div>
+              </div>
+              ${canEdit ? `<button type="button" class="pill p" onclick="addCeoExperience()">+ Add Experience</button>` : ""}
+            </div>
+            <div class="ceo-form-grid">
+              ${renderFieldBlock("Current Position", "ceo-inp-currentPosition", p.currentPosition, { placeholder: "e.g. Founder & CEO at Hyna Studio", full: true })}
+              ${renderFieldBlock("Professional Biography / About Me", "ceo-inp-bio", p.bio, { multiline: true, full: true, placeholder: "Write an executive summary highlighting leadership, product vision, and engineering expertise..." })}
+            </div>
+            <div style="margin-top:16px">
+              <div class="ceo-field-label" style="margin-bottom:10px">PREVIOUS EXPERIENCE</div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                ${(p.previousExperience || []).length ? p.previousExperience.map((ex, idx) => `
+                  <div class="ceo-subcard" data-exp-idx="${idx}">
+                    <div class="ceo-subcard-top">
+                      <span class="tag">EXPERIENCE #${idx + 1}</span>
+                      ${isEditing ? `<button type="button" class="pill er" style="padding:4px 10px;font-size:12px" onclick="removeCeoExperience(${idx})">Remove</button>` : ""}
+                    </div>
+                    ${isEditing ? `
+                      <div class="ceo-form-grid cols-3">
+                        <div class="ceo-field-box"><label class="ceo-field-label">Role / Title <span style="color:var(--er)">*</span></label><input class="ceo-inp" data-f="role" value="${esc(ex.role || "")}" placeholder="e.g. Cloud Engineering Lead"></div>
+                        <div class="ceo-field-box"><label class="ceo-field-label">Organization</label><input class="ceo-inp" data-f="organization" value="${esc(ex.organization || "")}" placeholder="Organization name"></div>
+                        <div class="ceo-field-box"><label class="ceo-field-label">Duration</label><input class="ceo-inp" data-f="duration" value="${esc(ex.duration || "")}" placeholder="e.g. 2023 – 2025"></div>
+                      </div>
+                      <div class="ceo-field-box"><label class="ceo-field-label">Highlights / Summary</label><textarea class="ceo-textarea" data-f="description" style="min-height:68px" placeholder="Key deliverables or leadership impact...">${esc(ex.description || "")}</textarea></div>
+                    ` : `
+                      <div style="font-weight:700;font-size:14px;color:var(--tx)">${esc(ex.role)}${ex.organization ? ` · ${esc(ex.organization)}` : ""}</div>
+                      ${ex.duration ? `<div class="sub" style="font-size:12px">${esc(ex.duration)}</div>` : ""}
+                      ${ex.description ? `<div style="font-size:13px;color:#334155">${esc(ex.description)}</div>` : ""}
+                    `}
+                  </div>
+                `).join("") : `<div class="sub" style="padding:12px 14px;border-radius:12px;background:#fff;border:1px dashed #d5e0f2">No previous roles recorded yet. ${canEdit ? 'Click "+ Add Experience" to add prior experience.' : ""}</div>`}
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. SKILLS & EXPERTISE -->
+          <section class="ceo-sec-card" id="sec-skills">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">05</span>
+                <div>
+                  <h2>Skills &amp; Expertise</h2>
+                  <div class="sub">Technical capabilities, DevOps &amp; AI specialties, and executive leadership strengths.</div>
+                </div>
+              </div>
+              ${canEdit && !isEditing ? `<button type="button" class="pill p" onclick="enterCeoEditMode('sec-skills')">Manage Skills</button>` : ""}
+            </div>
+            <div class="ceo-form-grid">
+              <div class="ceo-subcard">
+                <div class="ceo-preview-label">Technical Skills</div>
+                <div class="ceo-chip-list">
+                  ${(p.technicalSkills || []).length ? p.technicalSkills.map((sk, idx) => `
+                    <span class="ceo-chip tech">
+                      ${esc(sk)}
+                      ${isEditing ? `<button type="button" class="ceo-chip-rm" onclick="removeCeoSkill('tech', ${idx})" title="Remove skill">×</button>` : ""}
+                    </span>
+                  `).join("") : `<span class="sub">No technical skills added.</span>`}
+                </div>
+                ${isEditing ? `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                    <input id="ceo-add-tech-skill-inp" class="ceo-inp" style="flex:1;min-width:160px" placeholder="Add technical skill..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCeoSkill('tech');}">
+                    <button type="button" class="pill p" onclick="addCeoSkill('tech')">+ Add Skill</button>
+                  </div>
+                  ${availableTechSuggestions.length ? `
+                    <div>
+                      <div class="sub" style="font-size:11px;margin-bottom:6px">Quick add suggested skills:</div>
+                      <div class="ceo-chip-list">
+                        ${availableTechSuggestions.map(sk => `<button type="button" class="ceo-chip-suggest" onclick="addCeoSkill('tech', '${esc(sk)}')">+ ${esc(sk)}</button>`).join("")}
+                      </div>
+                    </div>
+                  ` : ""}
+                ` : ""}
+              </div>
+
+              <div class="ceo-subcard">
+                <div class="ceo-preview-label">Leadership Skills</div>
+                <div class="ceo-chip-list">
+                  ${(p.leadershipSkills || []).length ? p.leadershipSkills.map((sk, idx) => `
+                    <span class="ceo-chip lead">
+                      ${esc(sk)}
+                      ${isEditing ? `<button type="button" class="ceo-chip-rm" onclick="removeCeoSkill('lead', ${idx})" title="Remove skill">×</button>` : ""}
+                    </span>
+                  `).join("") : `<span class="sub">No leadership skills added.</span>`}
+                </div>
+                ${isEditing ? `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                    <input id="ceo-add-lead-skill-inp" class="ceo-inp" style="flex:1;min-width:160px" placeholder="Add leadership skill..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCeoSkill('lead');}">
+                    <button type="button" class="pill p" onclick="addCeoSkill('lead')">+ Add Skill</button>
+                  </div>
+                  ${availableLeadSuggestions.length ? `
+                    <div>
+                      <div class="sub" style="font-size:11px;margin-bottom:6px">Quick add suggested leadership skills:</div>
+                      <div class="ceo-chip-list">
+                        ${availableLeadSuggestions.map(sk => `<button type="button" class="ceo-chip-suggest" onclick="addCeoSkill('lead', '${esc(sk)}')">+ ${esc(sk)}</button>`).join("")}
+                      </div>
+                    </div>
+                  ` : ""}
+                ` : ""}
+              </div>
+            </div>
+          </section>
+
+          <!-- 6. CERTIFICATIONS & ACHIEVEMENTS -->
+          <section class="ceo-sec-card" id="sec-certifications">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">06</span>
+                <div>
+                  <h2>Certifications &amp; Achievements</h2>
+                  <div class="sub">Industry credentials, featured projects, and notable milestones.</div>
+                </div>
+              </div>
+              ${canEdit ? `
+                <div class="ceo-btn-row">
+                  <button type="button" class="pill p" onclick="addCeoCertification()">+ Add Certification</button>
+                  <button type="button" class="pill p" onclick="addCeoAchievement()">+ Add Achievement</button>
+                </div>
+              ` : ""}
+            </div>
+            <div class="ceo-form-grid">
+              <div class="ceo-subcard">
+                <div class="ceo-subcard-top">
+                  <div class="ceo-preview-label">Certifications</div>
+                </div>
+                ${(p.certifications || []).length ? p.certifications.map((c, idx) => `
+                  <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2eaf7;display:flex;flex-direction:column;gap:8px" data-cert-idx="${idx}">
+                    <div class="ceo-subcard-top">
+                      <span class="tag">CERT #${idx + 1}</span>
+                      ${isEditing ? `<button type="button" class="pill er" style="padding:3px 9px;font-size:11px" onclick="removeCeoCertification(${idx})">Remove</button>` : ""}
+                    </div>
+                    ${isEditing ? `
+                      <input class="ceo-inp" data-f="title" value="${esc(c.title || "")}" placeholder="Certification Title *">
+                      <div class="ceo-form-grid">
+                        <input class="ceo-inp" data-f="issuer" value="${esc(c.issuer || "")}" placeholder="Issuing Organization">
+                        <input class="ceo-inp" data-f="year" value="${esc(c.year || "")}" placeholder="Year (e.g. 2026)">
+                      </div>
+                      <input class="ceo-inp" data-f="credentialUrl" type="url" value="${esc(c.credentialUrl || "")}" placeholder="Credential URL (https://...)">
+                    ` : `
+                      <div style="font-weight:700;color:var(--tx)">${esc(c.title)}</div>
+                      <div class="sub" style="font-size:12px">${esc(c.issuer || "Verified Credential")}${c.year ? ` · ${esc(c.year)}` : ""}</div>
+                      ${safeExternalHref(c.credentialUrl) ? `<a class="ceo-social-link" style="width:max-content" href="${esc(safeExternalHref(c.credentialUrl))}" target="_blank" rel="noopener noreferrer">View Credential ↗</a>` : ""}
+                    `}
+                  </div>
+                `).join("") : `<div class="sub" style="font-size:12.5px">No certifications added yet.</div>`}
+              </div>
+
+              <div class="ceo-subcard">
+                <div class="ceo-subcard-top">
+                  <div class="ceo-preview-label">Projects &amp; Achievements</div>
+                </div>
+                ${(p.achievements || []).length ? p.achievements.map((a, idx) => `
+                  <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2eaf7;display:flex;flex-direction:column;gap:8px" data-ach-idx="${idx}">
+                    <div class="ceo-subcard-top">
+                      <span class="tag ok">${esc((a.category || "ACHIEVEMENT").toUpperCase())}</span>
+                      ${isEditing ? `<button type="button" class="pill er" style="padding:3px 9px;font-size:11px" onclick="removeCeoAchievement(${idx})">Remove</button>` : ""}
+                    </div>
+                    ${isEditing ? `
+                      <input class="ceo-inp" data-f="title" value="${esc(a.title || "")}" placeholder="Project or Achievement Title *">
+                      <div class="ceo-form-grid">
+                        <select class="ceo-select" data-f="category">
+                          ${["Project", "Achievement", "Award", "Publication"].map(cat => `<option value="${esc(cat)}" ${a.category === cat ? "selected" : ""}>${esc(cat)}</option>`).join("")}
+                        </select>
+                        <input class="ceo-inp" data-f="year" value="${esc(a.year || "")}" placeholder="Year (e.g. 2026)">
+                      </div>
+                      <textarea class="ceo-textarea" data-f="description" style="min-height:64px" placeholder="Impact, outcomes, or technologies used...">${esc(a.description || "")}</textarea>
+                    ` : `
+                      <div style="font-weight:700;color:var(--tx)">${esc(a.title)}${a.year ? ` <span class="sub">(${esc(a.year)})</span>` : ""}</div>
+                      ${a.description ? `<div style="font-size:12.5px;color:#334155">${esc(a.description)}</div>` : ""}
+                    `}
+                  </div>
+                `).join("") : `<div class="sub" style="font-size:12.5px">No projects or achievements added yet.</div>`}
+              </div>
+            </div>
+          </section>
+
+          <!-- 7. SOCIAL & PROFESSIONAL LINKS -->
+          <section class="ceo-sec-card" id="sec-social-links">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">07</span>
+                <div>
+                  <h2>Social &amp; Professional Links</h2>
+                  <div class="sub">Public executive profiles across LinkedIn, GitHub, and personal portfolio.</div>
+                </div>
+              </div>
+              ${canEdit && !isEditing ? `<button type="button" class="pill p" onclick="enterCeoEditMode('sec-social-links')">Edit Links</button>` : ""}
+            </div>
+            <div class="ceo-form-grid cols-3">
+              ${renderFieldBlock("LinkedIn Profile URL", "ceo-inp-linkedin", p.links && p.links.linkedin, { type: "url", placeholder: "https://linkedin.com/in/...", emptyText: "Not linked" })}
+              ${renderFieldBlock("GitHub Profile URL", "ceo-inp-github", p.links && p.links.github, { type: "url", placeholder: "https://github.com/...", emptyText: "Not linked" })}
+              ${renderFieldBlock("Personal Portfolio URL", "ceo-inp-portfolio", p.links && p.links.portfolio, { type: "url", placeholder: "https://...", emptyText: "Not linked" })}
+            </div>
+            ${!isEditing ? `<div class="ceo-btn-row" style="margin-top:12px">${renderCeoSocialChipsHtml(p.links)}</div>` : ""}
+          </section>
+
+          <!-- 8. COMPANY SETTINGS -->
+          <section class="ceo-sec-card" id="sec-company-settings">
+            <div class="ceo-sec-head">
+              <div class="ceo-sec-title-wrap">
+                <span class="ceo-badge-num">08</span>
+                <div>
+                  <h2>Company Settings</h2>
+                  <div class="sub">Configure Hyna Studio corporate metadata, contact defaults, and work schedule.</div>
+                </div>
+              </div>
+              ${canEdit ? `<button type="button" class="pill ceo-btn-primary" onclick="saveCompanySettingsSection()">Save Company Settings</button>` : ""}
+            </div>
+            <div class="ceo-form-grid cols-3">
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-name">Organization Name <span style="color:var(--er)">*</span></label>
+                <input id="cs-inp-name" class="ceo-inp" value="${esc(cs.companyName || "Hyna Studio")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-email">Primary Official Contact Email</label>
+                <input id="cs-inp-email" type="email" class="ceo-inp" value="${esc(cs.contactEmail || "ceo@hynastudio.com")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-website">Corporate Website</label>
+                <input id="cs-inp-website" type="url" class="ceo-inp" value="${esc(cs.website || "")}" placeholder="https://www.hynastudio.com" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-tagline">Studio Tagline / Focus</label>
+                <input id="cs-inp-tagline" class="ceo-inp" value="${esc(cs.tagline || "")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-schedule">Working Days</label>
+                <input id="cs-inp-schedule" class="ceo-inp" value="${esc(cs.workSchedule || "Monday – Friday")}" ${canEdit ? "" : "disabled"}>
+              </div>
+              <div class="ceo-field-box">
+                <label class="ceo-field-label" for="cs-inp-timezone">Primary Timezone</label>
+                <input id="cs-inp-timezone" class="ceo-inp" value="${esc(cs.timezone || "Asia/Kolkata (IST, UTC+05:30)")}" ${canEdit ? "" : "disabled"}>
+              </div>
+            </div>
+          </section>
+
+          ${isEditing ? `
+            <div class="ceo-sticky-bar" style="position:static">
+              <div class="sub" style="font-size:12.5px">All changes are stored persistently in the Hyna Studio database.</div>
+              <div class="ceo-btn-row">
+                <button type="button" class="pill" onclick="cancelCeoProfileEdit()">Cancel Changes</button>
+                <button type="button" class="pill ceo-btn-primary" onclick="saveCeoProfileChanges()">Save Changes</button>
+              </div>
+            </div>
+          ` : ""}
         </div>`;
     }
 
@@ -6480,16 +9012,24 @@
     go("dashboard", "Dashboard");
 
     /* Toast helper */
-    function toast(msg) {
+    function toast(msg, kind = "") {
       const t = document.createElement("div");
-      t.className = "toast";
-      t.textContent = msg;
+      t.className = "toast" + (kind ? " " + kind : "");
+      if (kind === "ok") {
+        t.innerHTML = `<span>✓</span><span>${esc(msg)}</span>`;
+      } else if (kind === "er") {
+        t.innerHTML = `<span>✕</span><span>${esc(msg)}</span>`;
+      } else if (kind === "wr") {
+        t.innerHTML = `<span>!</span><span>${esc(msg)}</span>`;
+      } else {
+        t.textContent = msg;
+      }
       document.body.appendChild(t);
       setTimeout(() => {
         t.style.opacity = '0';
         t.style.transform = 'translateY(8px)';
         setTimeout(() => t.remove(), 250);
-      }, 2200);
+      }, 2600);
     }
 
     /* Modal Helpers */
@@ -7207,10 +9747,6 @@ Chief Executive Officer | HynaStudio`;
     <div class="field"><input id="ne-role" placeholder="Job Title / Designation"></div>
     <div class="field"><input id="ne-dept" placeholder="Department" value="Engineering"></div>
     <div class="field"><input id="ne-email" placeholder="Corporate Email"></div>
-    <div class="field">
-      <input id="ne-ctc" placeholder="Annual CTC (e.g. ₹12,00,000)" value="₹12,00,000">
-      <input id="ne-mo" placeholder="Monthly Package (e.g. ₹1,00,000)" value="₹1,00,000">
-    </div>
     <div class="top" style="margin-top:18px;justify-content:flex-end">
       <button class="pill" onclick="closeModal()">Cancel</button>
       <button class="pill p" onclick="addEmployee()">Add to Directory</button>
@@ -7229,8 +9765,10 @@ Chief Executive Officer | HynaStudio`;
       const role = $("#ne-role").value.trim();
       const dept = $("#ne-dept").value.trim() || "Operations";
       const email = $("#ne-email").value.trim();
-      const ctc = $("#ne-ctc").value.trim() || "—";
-      const mo = $("#ne-mo").value.trim() || "—";
+      const ctcEl = $("#ne-ctc");
+      const moEl = $("#ne-mo");
+      const ctc = ctcEl ? (ctcEl.value.trim() || "—") : "—";
+      const mo = moEl ? (moEl.value.trim() || "—") : "—";
 
       if (!name) { toast("Name is required"); return; }
 
@@ -7424,7 +9962,6 @@ Chief Executive Officer | HynaStudio`;
         if (kpiLbl1) kpiLbl1.textContent = "MY STATUS TODAY";
         if (kpiSub1) kpiSub1.textContent = hasClockedIn ? "shift verified" : "pending check-in";
         const pEl = $("#att-present-count"); if (pEl) { pEl.textContent = hasClockedIn ? "PRESENT" : "ABSENT"; pEl.className = hasClockedIn ? "ok" : "er"; }
-
         if (kpiLbl2) kpiLbl2.textContent = "MY CHECK-IN TIME";
         if (kpiSub2) kpiSub2.textContent = hasClockedIn ? "official timestamp" : "awaiting login";
         const aEl = $("#att-absent-count"); if (aEl) { aEl.textContent = hasClockedIn ? myLog.time : "—"; aEl.className = hasClockedIn ? "" : "sub"; }
@@ -7587,19 +10124,19 @@ Chief Executive Officer | HynaStudio`;
       </div>
     </div>
   `,
-      Backlog: `
+      Module: `
     <div class="card">
-      <div class="sub"><b>ISSUE REGISTRATION</b></div>
+      <div class="sub"><b>MODULE REGISTRATION</b></div>
       <div class="field">
         <input id="issue-text" placeholder="Describe feature, task, or defect…" style="flex:3">
         <select><option>Task</option><option>Story</option><option>Bug</option></select>
         <select><option>Medium</option><option>High</option><option>Low</option></select>
-        <button class="pill p" onclick="createIssue()">+ Create Issue</button>
+        <button class="pill p" onclick="createIssue()">+ Create Module</button>
       </div>
     </div>
     <div class="card" style="margin-top:20px">
       <div id="issue-list">
-        <div class="empty"><b>Backlog is clean</b>Use the issue creator above to log technical work items.</div>
+        <div class="empty"><b>Module is clean</b>Use the module creator above to log technical work items.</div>
       </div>
     </div>
   `,
@@ -7612,7 +10149,7 @@ Chief Executive Officer | HynaStudio`;
       <div class="hd">
         <div>
           <h2>Current Sprint <span class="tag wr">Planning</span></h2>
-          <div class="sub">Committed backlog deliverables for current sprint cycle.</div>
+          <div class="sub">Committed module deliverables for current sprint cycle.</div>
         </div>
         <div class="top">
           <button class="pill ok" onclick="toast('Sprint initiated')">▶ Start Sprint</button>
@@ -7620,7 +10157,7 @@ Chief Executive Officer | HynaStudio`;
       </div>
       <div class="empty">
         <b>Sprint is empty</b>
-        Pull user stories or tasks from the backlog to commit work.
+        Pull user stories or tasks from the module to commit work.
       </div>
     </div>
   `,
@@ -7735,9 +10272,10 @@ Chief Executive Officer | HynaStudio`;
     let projectTypeFilter = "all";
     let projectStatusFilter = "all";
     let projectHealthFilter = "all";
-    let backlogSearchQuery = "";
-    let backlogTypeFilter = "all";
-    let backlogPriorityFilter = "all";
+    let moduleSearchQuery = "";
+    let moduleTypeFilter = "all";
+    let modulePriorityFilter = "all";
+    let selectedModuleIds = new Set();
 
     function filterProjectsByKeyword(val) {
       const inpBefore = document.getElementById("pt-search-input");
@@ -7798,7 +10336,7 @@ Chief Executive Officer | HynaStudio`;
               Are you sure you want to permanently delete <b>"${esc(projectName)}"</b>?
             </p>
             <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
-              This will remove all associated backlog issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
+              This will remove all associated module issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
             </p>
           </div>
           <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
@@ -7876,7 +10414,7 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
-    function quickCreateBacklogIssue(projectId) {
+    function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const titleInput = $("#ws-new-task-title");
       const typeInput = $("#ws-new-task-type");
@@ -7885,7 +10423,7 @@ Chief Executive Officer | HynaStudio`;
 
       const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
       if (!summary) {
-        toast("Issue title is required");
+        toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -7902,11 +10440,161 @@ Chief Executive Officer | HynaStudio`;
           assignee: assigneeName,
           assigneeRole: assigneeName.includes("Intern") ? "Intern" : "Engineer"
         }, actor);
-        toast("Created issue " + newTask.id);
+        toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
         refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error: " + err.message);
+      }
+    }
+
+    function triggerUploadModulePicker() {
+      const inp = document.getElementById("ws-upload-module-input");
+      if (inp) inp.click();
+    }
+
+    function handleUploadModuleFiles(projectId, fileList) {
+      const files = fileList ? Array.from(fileList) : [];
+      if (!files.length) return;
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-new-task-title");
+      const typeInput = $("#ws-new-task-type");
+      const priorityInput = $("#ws-new-task-priority");
+      const assigneeInput = $("#ws-new-task-assignee");
+
+      const customTitle = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      const type = typeInput ? typeInput.value : "Task";
+      const priority = priorityInput ? priorityInput.value : "Medium";
+      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
+
+      Promise.all(files.map(file => new Promise(resolve => {
+        const sizeLabel = file.size >= 1048576
+          ? `${(file.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (file.size <= 524288 && typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            file,
+            sizeLabel,
+            fileUrl: typeof reader.result === "string" ? reader.result : ""
+          });
+          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.readAsDataURL(file);
+        } else {
+          resolve({ file, sizeLabel, fileUrl: "" });
+        }
+      }))).then(items => {
+        const created = [];
+        try {
+          items.forEach((item, idx) => {
+            const summary = (items.length === 1 && customTitle) ? customTitle : item.file.name;
+            let newTask;
+            try {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: item.fileUrl,
+                uploadedModule: true
+              }, actor);
+            } catch (quotaErr) {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: "",
+                uploadedModule: true
+              }, actor);
+            }
+            created.push(newTask);
+          });
+          if (titleInput && items.length === 1 && customTitle) titleInput.value = "";
+          toast(created.length === 1
+            ? `Uploaded module ${created[0].id} (${items[0].file.name})`
+            : `Uploaded ${created.length} modules`);
+          refreshActiveWorkspace(projectId);
+        } catch (err) {
+          toast("Error uploading module: " + err.message);
+        }
+      });
+    }
+
+    function downloadUploadedModule(projectId, taskId) {
+      const db = HynaDB.load();
+      const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      if (!task) { toast("Module not found"); return; }
+      if (!task.fileUrl) {
+        toast(`File "${task.fileName || task.summary}" saved as metadata only (over 512 KB inline limit)`);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = task.fileUrl;
+      a.download = task.fileName || (task.id + "-module");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function toggleSelectModuleRow(projectId, taskId, checked) {
+      if (checked) selectedModuleIds.add(taskId);
+      else selectedModuleIds.delete(taskId);
+      refreshActiveWorkspace(projectId);
+    }
+
+    function toggleSelectAllModules(projectId, checked) {
+      document.querySelectorAll(".ws-mod-row-cb").forEach(cb => {
+        const tid = cb.getAttribute("data-module-id");
+        if (!tid) return;
+        if (checked) selectedModuleIds.add(tid);
+        else selectedModuleIds.delete(tid);
+      });
+      refreshActiveWorkspace(projectId);
+    }
+
+    function deleteSingleModule(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      const label = task ? `${task.id} (${task.summary})` : taskId;
+      if (!confirm(`Delete module ${label}?`)) return;
+      try {
+        HynaDB.deleteProjectTasks(projectId, [taskId], actor);
+        selectedModuleIds.delete(taskId);
+        toast("Deleted module " + taskId);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error deleting module: " + err.message);
+      }
+    }
+
+    function deleteSelectedModules(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const ids = Array.from(document.querySelectorAll(".ws-mod-row-cb:checked"))
+        .map(cb => cb.getAttribute("data-module-id"))
+        .filter(Boolean);
+      if (!ids.length) {
+        toast("Select at least one module to delete");
+        return;
+      }
+      if (!confirm(`Delete ${ids.length} selected module${ids.length === 1 ? "" : "s"}?`)) return;
+      try {
+        const removed = HynaDB.deleteProjectTasks(projectId, ids, actor);
+        ids.forEach(id => selectedModuleIds.delete(id));
+        toast(`Deleted ${removed.length} module${removed.length === 1 ? "" : "s"}`);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error deleting modules: " + err.message);
       }
     }
 
@@ -8077,19 +10765,19 @@ Chief Executive Officer | HynaStudio`;
                 </thead>
                 <tbody>
                   ${projects.map(p => {
-                    const tasks = p.tasks || [];
-                    const completedCount = tasks.filter(t => t.status === "Completed").length;
-                    const totalCount = tasks.length || 0;
-                    const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
-                    const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
-                    const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
-                    const pStatus = p.status || "Planning";
-                    const stStyle = statusColors[pStatus] || statusColors.Planning;
-                    const pType = p.project_type || "Application";
-                    const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
-                    const allocated = Number(p.allocated_count) || 0;
+        const tasks = p.tasks || [];
+        const completedCount = tasks.filter(t => t.status === "Completed").length;
+        const totalCount = tasks.length || 0;
+        const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+        const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+        const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+        const pStatus = p.status || "Planning";
+        const stStyle = statusColors[pStatus] || statusColors.Planning;
+        const pType = p.project_type || "Application";
+        const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+        const allocated = Number(p.allocated_count) || 0;
 
-                    return `
+        return `
                       <tr style="cursor:pointer" onclick="openProjectWorkspace('${p.id}')">
                         <td>
                           <div class="nm">${esc(p.name)}<small>${esc(p.description || 'No description')}</small></div>
@@ -8120,7 +10808,7 @@ Chief Executive Officer | HynaStudio`;
                         </td>
                       </tr>
                     `;
-                  }).join("")}
+      }).join("")}
                 </tbody>
               </table>
             </div>
@@ -8317,27 +11005,31 @@ Chief Executive Officer | HynaStudio`;
             </div>
           </div>
         `;
-      } else if (currentWorkspaceTab === "backlog") {
+      } else if (currentWorkspaceTab === "module") {
         let displayTasks = tasks;
-        if (backlogSearchQuery) {
+        if (moduleSearchQuery) {
           displayTasks = displayTasks.filter(t =>
-            t.summary.toLowerCase().includes(backlogSearchQuery) ||
-            t.id.toLowerCase().includes(backlogSearchQuery) ||
-            (t.assignee && t.assignee.toLowerCase().includes(backlogSearchQuery))
+            t.summary.toLowerCase().includes(moduleSearchQuery) ||
+            t.id.toLowerCase().includes(moduleSearchQuery) ||
+            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery)) ||
+            (t.fileName && t.fileName.toLowerCase().includes(moduleSearchQuery))
           );
         }
-        if (backlogTypeFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === backlogTypeFilter.toLowerCase());
+        if (moduleTypeFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === moduleTypeFilter.toLowerCase());
         }
-        if (backlogPriorityFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === backlogPriorityFilter.toLowerCase());
+        if (modulePriorityFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === modulePriorityFilter.toLowerCase());
         }
         displayTasks = [...displayTasks].sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+        const visibleModuleIds = displayTasks.map(t => t.id);
+        const selectedVisibleCount = visibleModuleIds.filter(id => selectedModuleIds.has(id)).length;
+        const allVisibleSelected = visibleModuleIds.length > 0 && selectedVisibleCount === visibleModuleIds.length;
 
         tabContentHtml = `
-          <!-- Quick Issue Creator Card -->
+          <!-- Quick Module Creator Card -->
           <div class="card" style="padding:18px 22px;border-radius:16px;margin-bottom:18px">
-            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK ISSUE CREATOR</div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
                 <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
@@ -8365,7 +11057,14 @@ Chief Executive Officer | HynaStudio`;
                   ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
-              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateBacklogIssue('${p.id}')">+ Create Issue</button>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="file" id="ws-upload-module-input" multiple style="display:none" onchange="handleUploadModuleFiles('${p.id}', this.files); this.value='';">
+                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload Module
+                </button>
+                <button type="button" class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
+              </div>
             </div>
           </div>
 
@@ -8373,53 +11072,69 @@ Chief Executive Officer | HynaStudio`;
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px;position:relative;display:flex;align-items:center">
               <span style="position:absolute;left:12px;color:var(--mu)">🔍</span>
-              <input type="text" placeholder="Search backlog issues by ID, title or tags..." value="${esc(backlogSearchQuery)}" oninput="backlogSearchQuery = this.value.toLowerCase(); refreshActiveWorkspace('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
+              <input type="text" placeholder="Search module issues by ID, title or tags..." value="${esc(moduleSearchQuery)}" oninput="moduleSearchQuery = this.value.toLowerCase(); refreshActiveWorkspace('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
             </div>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogTypeFilter = this.value; refreshActiveWorkspace('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="moduleTypeFilter = this.value; refreshActiveWorkspace('${p.id}');">
               <option value="all">All Issue Types</option>
               <option value="Task">Task</option>
               <option value="Bug">Bug</option>
               <option value="Feature">Feature</option>
             </select>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogPriorityFilter = this.value; refreshActiveWorkspace('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="modulePriorityFilter = this.value; refreshActiveWorkspace('${p.id}');">
               <option value="all">All Priorities</option>
               <option value="High">High</option>
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
             </select>
             <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600">
-              <option>All Sprints &amp; Backlog</option>
+              <option>All Sprints &amp; Module</option>
             </select>
+            ${selectedVisibleCount ? `
+              <button type="button" class="pill er" style="padding:8px 14px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="deleteSelectedModules('${p.id}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                Delete Selected (${selectedVisibleCount})
+              </button>
+            ` : ''}
           </div>
 
-          <!-- Backlog Table -->
+          <!-- Module Table -->
           <div class="card" style="padding:0;overflow:hidden;border-radius:16px">
             <table style="width:100%;border-collapse:collapse;margin:0">
               <thead>
                 <tr style="background:#f9fafb;border-bottom:1px solid var(--border)">
-                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox"></th>
+                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox" ${allVisibleSelected ? 'checked' : ''} onchange="toggleSelectAllModules('${p.id}', this.checked)" title="Select all modules"></th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ID</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">SUMMARY</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">TYPE</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">PRIORITY</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ASSIGNEE</th>
+                  <th style="padding:12px 16px;text-align:right;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ACTION</th>
                 </tr>
               </thead>
               <tbody>
-                ${displayTasks.map(t => {
+                ${displayTasks.length ? displayTasks.map(t => {
           const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
           const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
           return `
                     <tr style="border-bottom:1px solid var(--border);transition:background .12s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
-                      <td style="padding:12px 16px;text-align:center"><input type="checkbox"></td>
+                      <td style="padding:12px 16px;text-align:center"><input type="checkbox" class="ws-mod-row-cb" data-module-id="${esc(t.id)}" ${selectedModuleIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectModuleRow('${p.id}', '${t.id}', this.checked)"></td>
                       <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
-                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">${esc(t.summary)}</td>
+                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
+                        <div>${esc(t.summary)}</div>
+                        ${t.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:11px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button></div>` : ''}
+                      </td>
                       <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
                       <td style="padding:12px 16px"><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${priBg};color:${priColor}">${esc(t.priority || "Medium")}</span></td>
                       <td style="padding:12px 16px;font-size:12px;font-weight:600;color:var(--tx)">${esc(t.assignee || "Unassigned")}</td>
+                      <td style="padding:12px 16px;text-align:right">
+                        <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          Delete
+                        </button>
+                      </td>
                     </tr>
                   `;
-        }).join("")}
+        }).join("") : `<tr><td colspan="7" style="padding:26px 16px;text-align:center;color:var(--mu);font-size:13px">No modules found in this workspace yet.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -8446,6 +11161,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               <div class="ws-issue-title">${esc(t.summary)}</div>
+
+              ${t.fileName ? `
+                <div>
+                  <button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:10.5px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
+                </div>
+              ` : ""}
 
               <div class="sub" style="font-size:11px">
                 Assignee: <b>${esc(t.assignee || "Unassigned")}</b>
@@ -8595,12 +11316,12 @@ Chief Executive Officer | HynaStudio`;
 
             <div class="ws-alloc-grid" id="ws-alloc-grid">
               ${filteredPool.length ? filteredPool.map(emp => {
-                const isInt = isInternEmp(emp);
-                const isAllocated = Boolean(memberRecordById[emp.id]);
-                const isSelected = selSet.has(emp.id);
-                const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
-                const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
-                return `
+          const isInt = isInternEmp(emp);
+          const isAllocated = Boolean(memberRecordById[emp.id]);
+          const isSelected = selSet.has(emp.id);
+          const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+          const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+          return `
                   <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
                     data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
                     <div style="display:flex;align-items:center;gap:12px;min-width:0">
@@ -8627,7 +11348,7 @@ Chief Executive Officer | HynaStudio`;
                     </div>
                   </div>
                 `;
-              }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+        }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
             </div>
 
             <div class="ws-alloc-foot">
@@ -8660,10 +11381,10 @@ Chief Executive Officer | HynaStudio`;
 
           <div class="alloc-card-grid">
             ${allocatedEmps.length ? allocatedEmps.map(emp => {
-              const memRec = memberRecordById[emp.id];
-              const dispRole = (memRec && memRec.role) || emp.designation || 'Member';
-              const dispCap = memRec && memRec.weekly_capacity ? `${memRec.weekly_capacity} hrs/wk` : (emp.capacity || "40 hrs/wk");
-              return `
+          const memRec = memberRecordById[emp.id];
+          const dispRole = (memRec && memRec.role) || emp.designation || 'Member';
+          const dispCap = memRec && memRec.weekly_capacity ? `${memRec.weekly_capacity} hrs/wk` : (emp.capacity || "40 hrs/wk");
+          return `
                 <div class="card" style="padding:16px;border-radius:14px;background:#fff;border:1px solid var(--border)">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
                     <div style="display:flex;align-items:center;gap:10px">
@@ -8689,7 +11410,7 @@ Chief Executive Officer | HynaStudio`;
                   </div>
                 </div>
               `;
-            }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>No members allocated yet</b>Select associates above and click Allocate Selected Associates to assign them to this workspace.</div>`}
+        }).join("") : `<div class="card empty" style="grid-column:1/-1"><b>No members allocated yet</b>Select associates above and click Allocate Selected Associates to assign them to this workspace.</div>`}
           </div>
         `;
       } else if (currentWorkspaceTab === "docs") {
@@ -8766,12 +11487,12 @@ Chief Executive Officer | HynaStudio`;
 
               <div id="ws-docs-list">
                 ${filteredDocs.length ? filteredDocs.map(doc => {
-                  const isSel = selDoc && selDoc.id === doc.id;
-                  const isPdf = doc.kind === "pdf";
-                  const badgeBg = isPdf ? "#fee2e2" : (doc.kind === "link" ? "#eef4ff" : "#f3e8ff");
-                  const badgeFg = isPdf ? "#dc2626" : (doc.kind === "link" ? "#2f5bff" : "#7c3aed");
-                  const typeTag = isPdf ? "PDF" : (doc.kind === "link" ? "LINK" : "NOTE");
-                  return `
+          const isSel = selDoc && selDoc.id === doc.id;
+          const isPdf = doc.kind === "pdf";
+          const badgeBg = isPdf ? "#fee2e2" : (doc.kind === "link" ? "#eef4ff" : "#f3e8ff");
+          const badgeFg = isPdf ? "#dc2626" : (doc.kind === "link" ? "#2f5bff" : "#7c3aed");
+          const typeTag = isPdf ? "PDF" : (doc.kind === "link" ? "LINK" : "NOTE");
+          return `
                     <div class="ws-docs-item ${isSel ? 'active' : ''}" data-doc-select="${esc(doc.id)}">
                       <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
                         <div style="width:32px;height:32px;border-radius:8px;background:${badgeBg};color:${badgeFg};display:grid;place-items:center;flex-shrink:0">
@@ -8791,7 +11512,7 @@ Chief Executive Officer | HynaStudio`;
                       </div>
                     </div>
                   `;
-                }).join("") : `<div class="empty" style="padding:20px 10px"><b>No documents yet</b>Use Upload PDF or Add Link above to attach project docs.</div>`}
+        }).join("") : `<div class="empty" style="padding:20px 10px"><b>No documents yet</b>Use Upload PDF or Add Link above to attach project docs.</div>`}
               </div>
             </div>
 
@@ -8876,7 +11597,7 @@ Chief Executive Officer | HynaStudio`;
                   </select>
                 ` : ''}
               </div>
-              <div class="sub" style="font-size:12px">${esc(p.description || "Manage milestones, backlog tasks, sprint boards, and risks.")}</div>
+              <div class="sub" style="font-size:12px">${esc(p.description || "Manage milestones, module tasks, sprint boards, and risks.")}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -8892,7 +11613,7 @@ Chief Executive Officer | HynaStudio`;
         <!-- 5 Workspace Navigation Tabs -->
         <div class="ws-tabs-bar">
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'overview' ? 'active' : ''}" onclick="switchWorkspaceTab('overview')">${icTabOver} Overview</button>
-          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'backlog' ? 'active' : ''}" onclick="switchWorkspaceTab('backlog')">${icTabBack} Backlog</button>
+          <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'module' ? 'active' : ''}" onclick="switchWorkspaceTab('module')">${icTabBack} Module</button>
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'board' ? 'active' : ''}" onclick="switchWorkspaceTab('board')">${icTabBoard} Board Views</button>
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'team' ? 'active' : ''}" onclick="switchWorkspaceTab('team')">${icTabTeam} Team Allocations</button>
           <button type="button" class="ws-tab-btn ${currentWorkspaceTab === 'docs' ? 'active' : ''}" onclick="switchWorkspaceTab('docs')">${icTabDocs} Docs</button>
@@ -9401,7 +12122,10 @@ Chief Executive Officer | HynaStudio`;
         } else {
           HynaDB.createProject(payload, actor);
           activeProjectId = null;
-          toast(`Project "${name}" created`);
+          window._hynaSelectedUploadFolder = name;
+          window._hynaSelectedUploadProject = name;
+          window._hynaFilesActiveFolder = "";
+          toast(`Project "${name}" created & folder added to Files`);
         }
 
         closeModal();
@@ -9525,7 +12249,7 @@ Chief Executive Officer | HynaStudio`;
       row.innerHTML = `<span class="tag">TASK</span><div class="gr"><b>HS-${num}</b> ${val}</div><span class="tag ok">NORMAL</span><span class="sub">Open</span>`;
       list.prepend(row);
       $("#issue-text").value = "";
-      toast(`Created Issue HS-${num}`);
+      toast(`Created Module HS-${num}`);
     }
 
     /* Global Search */
@@ -9534,6 +12258,23 @@ Chief Executive Officer | HynaStudio`;
         toast(`Searching across HynaStudio records for "${e.target.value}"`);
       }
     };
+    const searchKbdBtn = document.getElementById("search-kbd-btn");
+    if (searchKbdBtn) {
+      searchKbdBtn.onclick = () => {
+        const gs = $("#global-search");
+        if (gs) { gs.focus(); gs.select(); }
+      };
+    }
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        const gs = $("#global-search");
+        if (gs && document.activeElement !== gs) {
+          e.preventDefault();
+          gs.focus();
+          gs.select();
+        }
+      }
+    });
 
     /* ============================================================
        Neumorphic Bottom Sheet Swipe Popup System
@@ -9741,6 +12482,15 @@ Chief Executive Officer | HynaStudio`;
     initSwipeInteraction();
 
     /* Initialize Application */
+    if (typeof syncCeoShellIdentity === "function") {
+      syncCeoShellIdentity();
+    } else if (typeof HynaDB !== "undefined") {
+      const topUser = HynaDB.resolveCurrentUser();
+      const tbN = document.getElementById('tb-user-name');
+      const tbE = document.getElementById('tb-user-email');
+      if (tbN && topUser.name) tbN.textContent = topUser.name;
+      if (tbE && topUser.email) tbE.textContent = topUser.email;
+    }
     renderEmployees();
 
     /* Smooth GPU Turning-Page Reveal + All-Element Staggered Entrance */
@@ -9778,7 +12528,6 @@ Chief Executive Officer | HynaStudio`;
         startContentReveal(30);
         return;
       }
-
       const entryCore = splashEl ? splashEl.querySelector('.hyna-entry-core') : null;
       const sideBrandFrame = document.querySelector('.side .brand .brand-frame');
       if (entryCore && sideBrandFrame && window.innerWidth > 900) {
@@ -9788,7 +12537,6 @@ Chief Executive Officer | HynaStudio`;
           entryCore.style.top = br.top + 'px';
         }
       }
-
       setTimeout(() => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -9796,7 +12544,6 @@ Chief Executive Officer | HynaStudio`;
           });
         });
       }, 40);
-
       startContentReveal(160);
 
       setTimeout(() => {

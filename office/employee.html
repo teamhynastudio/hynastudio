@@ -346,11 +346,191 @@
     /* Top bar: Fixed height */
     .top-bar {
       flex-shrink: 0;
-      height: 50px;
+      min-height: 62px;
+      background: #f6f7f9;
+      border: 1px solid #eef0f4;
+      border-radius: 18px;
+      padding: 10px 16px;
       display: flex;
       gap: 14px;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 18px;
+    }
+
+    .tb-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tb-search-wrap {
+      flex: 1;
+      max-width: 370px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, 0.75);
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px 0 15px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .tb-search-wrap:focus-within {
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.12);
+    }
+
+    .tb-search-ico {
+      color: #1f2937;
+      flex-shrink: 0;
+      opacity: .85;
+    }
+
+    .tb-search-wrap .search {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      color: var(--tx);
+      padding: 0;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: 0;
+    }
+
+    .tb-search-wrap .search:focus {
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .tb-search-wrap .search::placeholder {
+      color: #9ca3af;
+      font-weight: 400;
+    }
+
+    .tb-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #efefef;
+      color: #374151;
+      border: 1px solid #e5e7eb;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .02em;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tb-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(226, 232, 240, 0.75);
+      background: #ffffff;
+      color: #1f2937;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .tb-icon-btn:hover {
+      transform: translateY(-1px);
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+      color: var(--ac);
+    }
+
+    .tb-icon-btn:active {
+      transform: translateY(0);
+    }
+
+    .tb-notif-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--ac);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #f6f7f9;
+    }
+
+    .tb-notif-badge.hide {
+      display: none;
+    }
+
+    .tb-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 4px;
+      cursor: pointer;
+      border-radius: 999px;
+      transition: opacity .15s ease;
+    }
+
+    .tb-profile:hover {
+      opacity: .88;
+    }
+
+    .tb-user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .tb-user-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .tb-user-email {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #6b7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
     }
 
     .search {
@@ -1217,23 +1397,24 @@
 
       .top-bar {
         height: auto;
-        display: grid;
-        grid-template-columns: auto auto 1fr auto;
-        grid-template-areas:
-          "menu badge spacer av"
-          "search search search search";
-        gap: 8px 10px;
-        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
         margin-bottom: 6px;
+        border-radius: 16px;
+      }
+
+      .tb-left {
+        display: contents;
       }
 
       .mobile-menu-btn {
         display: inline-flex !important;
-        grid-area: menu;
-        width: 36px;
-        height: 36px;
+        order: 1;
+        width: 38px;
+        height: 38px;
         border-radius: 50%;
-        box-shadow: var(--os);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         border: 1px solid rgba(226, 232, 240, 0.9);
         background: #ffffff;
         color: var(--tx);
@@ -1241,31 +1422,40 @@
         cursor: pointer;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
       }
 
-      .top-bar .badge {
-        grid-area: badge;
-        font-size: 9px;
-        padding: 5px 8px;
+      .tb-right {
+        order: 2;
+        margin-left: auto;
+        gap: 8px;
       }
 
-      .top-bar #notif-btn {
-        display: none;
+      .tb-icon-btn {
+        width: 36px;
+        height: 36px;
       }
 
       .top-bar .av {
-        grid-area: av;
-        width: 34px;
-        height: 34px;
+        width: 36px;
+        height: 36px;
         padding: 0;
       }
 
-      .top-bar .search {
-        grid-area: search;
+      .tb-search-wrap {
+        order: 3;
+        flex: 1 0 100%;
         max-width: 100%;
         width: 100%;
-        padding: 9px 14px;
-        font-size: 13px;
+        height: 40px;
+      }
+
+      .tb-kbd {
+        display: none;
+      }
+
+      .tb-user-meta {
+        display: none;
       }
 
       .content-area {
@@ -2140,6 +2330,66 @@
     html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
       transition-delay: .38s;
     }
+
+    /* Files Page: Stylized Project & Workspace Folder Cards */
+    .hyna-folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hyna-folder-card {
+      background: #e7e8ec;
+      border-radius: 22px;
+      padding: 5px;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(.16, 1, .3, 1), box-shadow 0.22s ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 2px solid transparent;
+    }
+
+    .hyna-folder-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(30, 40, 90, 0.12);
+    }
+
+    .hyna-folder-card.active {
+      border-color: #2f5bff;
+      box-shadow: 0 10px 26px rgba(47, 91, 255, 0.2);
+    }
+
+    .hyna-folder-inner {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .hyna-folder-flap-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 80%;
+      pointer-events: none;
+    }
+
+    .hyna-folder-content {
+      position: relative;
+      z-index: 2;
+      padding: 40px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      min-height: 156px;
+    }
   </style>
 </head>
 
@@ -2183,13 +2433,38 @@
     <main class="main">
       <!-- Top Fixed Bar -->
       <header class="top-bar">
-        <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
-        <span class="badge">‹ EMPLOYEE</span>
-        <input class="search" id="global-search" placeholder="Search resources, records, directives…">
-        <button class="pill" id="notif-btn" title="Notifications"
-          style="background:rgba(255,255,255,0.96);border-color:rgba(226,232,240,0.95);box-shadow:0 2px 10px rgba(15,23,42,0.04);padding:8px 14px">🔔
-          <span id="notif-count" style="font-size:11px;font-weight:700;color:var(--tx)">0</span></button>
-        <div class="av" title="HynaStudio Employee"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee">
+        <div class="tb-left">
+          <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="Open Menu">☰</button>
+          <div class="tb-search-wrap">
+            <svg class="tb-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input class="search" id="global-search" placeholder="Search task" aria-label="Search task">
+            <kbd class="tb-kbd" id="search-kbd-btn" title="Shortcut: ⌘F">⌘ F</kbd>
+          </div>
+        </div>
+        <div class="tb-right">
+          <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')" aria-label="Messages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+              <polyline points="3 7 12 13 21 7"></polyline>
+            </svg>
+          </button>
+          <button class="tb-icon-btn" id="notif-btn" title="Notifications" onclick="go('announcements','Announcement')" aria-label="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span id="notif-count" class="tb-notif-badge hide">0</span>
+          </button>
+          <div class="tb-profile" onclick="go('settings','Setting')" title="Account Settings">
+            <div class="av"><img src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee"></div>
+            <div class="tb-user-meta">
+              <div class="tb-user-name" id="tb-user-name">Staff Member</div>
+              <div class="tb-user-email" id="tb-user-email">employee@hynastudio.com</div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -2734,6 +3009,10 @@
       const actorName = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
       sideNmEl.innerHTML = `${esc(actorName)} <small id="side-role-label" style="font-size:10px;color:var(--mu);font-weight:600">Staff Portal - ${roleBadgeMap[userRole] || 'EMPLOYEE'}</small>`;
     }
+    const tbUserNameEl = document.getElementById('tb-user-name');
+    const tbUserEmailEl = document.getElementById('tb-user-email');
+    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
+    if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || 'employee@hynastudio.com';
 
     /* ============================================================
            Hyna Management – Persistent DB, Project Assignment,
@@ -2814,13 +3093,13 @@
       milestones: [],
       risks: [],
       audit_trail: [
-        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on backlog: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
-        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
-        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on backlog: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
-        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on backlog: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
-        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on backlog: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
-        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on backlog: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
-        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on backlog: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
+        { id: "at_1", user: "Vignesh V.L", action: "Created new issue on module: Real-World Applications & Future Trends", timestamp: "29/11/2026 19:48" },
+        { id: "at_2", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Security & Testing", timestamp: "29/11/2026 19:48" },
+        { id: "at_3", user: "Vignesh V.L", action: "Created new issue on module: AI Tools & Function Calling", timestamp: "29/11/2026 19:48" },
+        { id: "at_4", user: "Vignesh V.L", action: "Created new issue on module: Multi-Agent Systems", timestamp: "29/11/2026 19:48" },
+        { id: "at_5", user: "Vignesh V.L", action: "Created new issue on module: AI Agent Frameworks", timestamp: "29/11/2026 19:48" },
+        { id: "at_6", user: "Vignesh V.L", action: "Created new issue on module: Large Language Models (LLMs)", timestamp: "29/11/2026 19:48" },
+        { id: "at_7", user: "Vignesh V.L", action: "Created new issue on module: Fundamentals of AI Agents", timestamp: "29/11/2026 19:48" },
         { id: "at_8", user: "Vignesh V.L", action: "Completed issue: Intelligent Workflow Automation", timestamp: "29/11/2026 19:45" },
         { id: "at_9", user: "Vignesh V.L", action: "Completed issue: Project Team Member Allocation & Onboarding", timestamp: "29/11/2026 19:42" }
       ],
@@ -2990,12 +3269,20 @@
           assigneeRole: taskInput.assigneeRole || "Engineer",
           status: "To Do"
         };
+        if (taskInput.fileName) {
+          newTask.fileName = taskInput.fileName;
+          newTask.fileSize = taskInput.fileSize || "";
+          newTask.fileUrl = taskInput.fileUrl || "";
+          newTask.uploadedModule = true;
+        }
         project.tasks.push(newTask);
         project.audit_trail = project.audit_trail || [];
         project.audit_trail.unshift({
           id: uid("at"),
           user: actor.name || "Lead",
-          action: "Created new issue on backlog: " + taskInput.summary,
+          action: taskInput.fileName
+            ? "Uploaded module (" + taskInput.fileName + "): " + taskInput.summary
+            : "Created new issue on module: " + taskInput.summary,
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         const completedCount = project.tasks.filter(t => t.status === "Completed").length;
@@ -3004,6 +3291,32 @@
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
         this.save(db);
         return newTask;
+      },
+
+      deleteProjectTasks(projectId, taskIds, actor) {
+        const db = this.load();
+        const project = (db.projects || []).find(p => p.id === projectId);
+        if (!project) throw new Error("Project not found");
+        const idSet = new Set(Array.isArray(taskIds) ? taskIds : [taskIds]);
+        project.tasks = project.tasks || [];
+        const removed = project.tasks.filter(t => idSet.has(t.id));
+        if (!removed.length) return [];
+        project.tasks = project.tasks.filter(t => !idSet.has(t.id));
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: removed.length === 1
+            ? "Deleted module (" + removed[0].id + "): " + removed[0].summary
+            : "Deleted " + removed.length + " modules: " + removed.map(t => t.id).join(", "),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        const completedCount = project.tasks.filter(t => t.status === "Completed").length;
+        project.completed_tasks = completedCount;
+        project.total_tasks = project.tasks.length;
+        project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
+        this.save(db);
+        return removed;
       },
 
       addProjectMilestone(projectId, milestoneInput, actor) {
@@ -4236,46 +4549,201 @@
 
       if (k === "files") {
         let empFiles = [];
+        let adminFiles = [];
         try { empFiles = JSON.parse(localStorage.getItem('hyna_employee_files') || '[]'); } catch (e) { }
-        const docsProjects = (db.projects || []).filter(p => p.docs && p.docs.trim());
+        try { adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]'); } catch (e) { }
+        const visibleProjects = typeof HynaDB !== "undefined" ? HynaDB.getVisibleProjects(actor) : (db.projects || []);
+        const visibleProjectIds = new Set(visibleProjects.map(p => p.id));
+        const visibleProjectNames = new Set(visibleProjects.map(p => (p.name || "").toLowerCase()));
+
+        const sharedAdminEntries = adminFiles.filter(f =>
+          !f.projectName ||
+          f.projectName === "General Workspace" ||
+          (f.projectId && visibleProjectIds.has(f.projectId)) ||
+          visibleProjectNames.has((f.projectName || "").toLowerCase()) ||
+          visibleProjectNames.has((f.category || "").toLowerCase())
+        ).map(f => ({ ...f, source: 'admin' }));
+
+        const normalizedEmpEntries = empFiles.map((f, idx) => ({
+          id: `emp_${idx}`,
+          empIdx: idx,
+          name: f.name,
+          category: f.category || f.projectName || "Documents",
+          projectName: f.projectName || "General Workspace",
+          url: (f.ref && /^https?:\/\//i.test(f.ref)) ? f.ref : "",
+          sizeLabel: f.ref || "Workspace Reference",
+          addedAt: f.at || "",
+          source: 'emp'
+        }));
+
+        const allEntries = [...sharedAdminEntries, ...normalizedEmpEntries];
+        const folderGradients = [
+          "linear-gradient(120deg,#fef08a 0%,#f5d0fe 44%,#c084fc 72%,#f472b6 100%)",
+          "linear-gradient(120deg,#bfdbfe 0%,#a5b4fc 48%,#c4b5fd 82%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#bbf7d0 0%,#99f6e4 46%,#93c5fd 86%,#ddd6fe 100%)",
+          "linear-gradient(120deg,#fde68a 0%,#fdba74 44%,#fca5a5 78%,#f9a8d4 100%)",
+          "linear-gradient(120deg,#c7d2fe 0%,#93c5fd 52%,#67e8f9 88%,#fbcfe8 100%)"
+        ];
+
+        const projectFolders = visibleProjects.map((p, idx) => {
+          const pName = (p.name || "Untitled Project").trim();
+          const pSub = [p.project_type || "Project", p.client_name || p.key].filter(Boolean).join(" • ");
+          return {
+            name: pName,
+            subtitle: pSub || "Project Workspace",
+            gradient: folderGradients[idx % folderGradients.length],
+            isProject: true,
+            projectId: p.id,
+            projectStatus: p.status || "Active"
+          };
+        });
+
+        const presetFolders = [
+          { name: "Designs", subtitle: "Web & App Designs", gradient: folderGradients[0] },
+          { name: "Specifications", subtitle: "Architecture & PRDs", gradient: folderGradients[1] },
+          { name: "Contracts", subtitle: "Client Agreements & Legal", gradient: folderGradients[2] },
+          { name: "Reports", subtitle: "Sprint Audits & Analytics", gradient: folderGradients[3] },
+          { name: "Documents", subtitle: "Studio Docs & Assets", gradient: folderGradients[4] }
+        ];
+
+        const seenNames = new Set();
+        const combinedFolders = [];
+        [...projectFolders, ...presetFolders].forEach(f => {
+          const key = (f.name || "").toLowerCase();
+          if (!key || seenNames.has(key)) return;
+          seenNames.add(key);
+          combinedFolders.push(f);
+        });
+
+        const matchesEmpFolder = (entry, fld) => {
+          const catMatch = (entry.category || "").toLowerCase() === fld.name.toLowerCase();
+          if (fld.isProject) {
+            return catMatch ||
+              (fld.projectId && entry.projectId === fld.projectId) ||
+              (entry.projectName || "").toLowerCase() === fld.name.toLowerCase();
+          }
+          return catMatch;
+        };
+
+        const allFolders = combinedFolders.map(fObj => {
+          const matching = allEntries.filter(x => matchesEmpFolder(x, fObj));
+          return {
+            ...fObj,
+            count: matching.length,
+            meta: matching.length ? (fObj.isProject ? (fObj.projectStatus || "Active") : `${matching.length} Item${matching.length === 1 ? '' : 's'}`) : "Empty Folder"
+          };
+        });
+
+        const activeFolderFilter = window._hynaEmpActiveFolder || "";
+        const activeFolderObj = activeFolderFilter
+          ? allFolders.find(f => f.name.toLowerCase() === activeFolderFilter.toLowerCase())
+          : null;
+        const displayedEntries = activeFolderObj
+          ? allEntries.filter(x => matchesEmpFolder(x, activeFolderObj))
+          : allEntries;
+
         root.innerHTML = `
           <div class="hd">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Project specs, sprint documents, and shared team resources.</div>
+              <div class="sub">Assigned project folders appear automatically — select a folder to view or add files.</div>
             </div>
             <button class="pill p" id="emp-add-file-btn">+ Add Note / File Link</button>
           </div>
+
+          <div class="card" style="margin-bottom:18px">
+            <div class="hd" style="align-items:center;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <h2 style="margin:0">${activeFolderObj ? `Folder: ${esc(activeFolderObj.name)}` : 'Project & Workspace Folders'}</h2>
+                <span class="tag">${projectFolders.length} Project${projectFolders.length === 1 ? '' : 's'} • ${allFolders.length} Folders</span>
+              </div>
+              ${activeFolderObj ? `<button class="pill" id="emp-clear-folder-btn" type="button">← Show All Folders</button>` : ''}
+            </div>
+            <div class="hyna-folder-grid" id="emp-folder-grid" style="margin-bottom:0">
+              ${allFolders.map(fld => {
+                const isActive = activeFolderObj && activeFolderObj.name.toLowerCase() === fld.name.toLowerCase();
+                return `
+                  <div class="hyna-folder-card ${isActive ? 'active' : ''}" data-folder-name="${esc(fld.name)}" style="margin:0" title="${esc(fld.name)} — Click to open folder">
+                    <div class="hyna-folder-inner" style="background:${fld.gradient}">
+                      <svg class="hyna-folder-flap-svg" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M 0,24 Q 0,0 24,0 L 94,0 Q 116,0 128,18 L 136,30 Q 146,44 166,44 L 276,44 Q 300,44 300,68 L 300,200 L 0,200 Z" fill="#f7f7f5" stroke="rgba(255,255,255,0.9)" stroke-width="2"/>
+                      </svg>
+                      <div class="hyna-folder-content">
+                        <div style="margin-top:20px">
+                          <div style="font-size:17px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.name)}</div>
+                          <div style="font-size:12px;color:#64748b;margin-top:3px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(fld.subtitle)}</div>
+                        </div>
+                        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:26px">
+                          <div style="display:flex;align-items:baseline;gap:5px">
+                            <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1">${String(fld.count).padStart(2, '0')}</span>
+                            <span style="font-size:12.5px;font-weight:600;color:#1e293b">Files</span>
+                          </div>
+                          <span style="font-size:12px;font-weight:600;color:#334155">${esc(fld.meta)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
           <div class="card">
-            ${empFiles.map((f, idx) => `
+            ${activeFolderObj ? `
+              <div class="hd" style="align-items:center;margin-bottom:12px">
+                <div>
+                  <h2 style="margin:0">${esc(activeFolderObj.name)} — Files</h2>
+                  <div class="sub">${String(displayedEntries.length).padStart(2, '0')} Files inside this folder</div>
+                </div>
+                <button class="pill" id="emp-show-all-files-btn" type="button">Show All Files</button>
+              </div>
+            ` : ''}
+            ${displayedEntries.map(f => `
               <div class="row" style="margin-top:0;margin-bottom:10px">
                 <div class="gr">
                   <div>${esc(f.name)}</div>
-                  <div class="sub">${esc(f.ref)} • Added ${esc(f.at)}</div>
+                  <div class="sub">${esc(f.category || 'Documents')} • ${esc(f.projectName || 'General Workspace')}${f.sizeLabel ? ` • ${esc(f.sizeLabel)}` : ''}${f.addedAt ? ` • ${esc(f.addedAt)}` : ''}</div>
                 </div>
-                <button class="pill er" onclick="removeEmployeeFile(${idx})">Remove</button>
+                <div style="display:flex;align-items:center;gap:8px">
+                  ${f.url ? `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Open</a>` : ''}
+                  ${f.source === 'emp' ? `<button class="pill er" onclick="removeEmployeeFile(${f.empIdx})">Remove</button>` : `<span class="tag">Shared</span>`}
+                </div>
               </div>
             `).join('')}
-            ${docsProjects.map(p => `
-              <div class="row" style="margin-top:0;margin-bottom:10px;cursor:pointer" onclick="go('projects','Projects')">
-                <div class="gr">
-                  <div>${esc(p.name)} — Project Docs</div>
-                  <div class="sub">${esc(p.key || 'DOC')} • Workspace Specification</div>
-                </div>
-                <span class="tag">Spec</span>
-              </div>
-            `).join('')}
-            ${(!empFiles.length && !docsProjects.length) ? `<div class="empty"><b>No files shared yet</b>Use "+ Add Note / File Link" to save quick workspace links or references.</div>` : ''}
+            ${!displayedEntries.length ? `<div class="empty"><b>Empty Folder</b>No files uploaded inside ${activeFolderObj ? esc(activeFolderObj.name) : 'workspace'} yet.</div>` : ''}
           </div>`;
+
+        document.querySelectorAll("#emp-folder-grid .hyna-folder-card[data-folder-name]").forEach(cardEl => {
+          cardEl.addEventListener("click", () => {
+            const fname = cardEl.getAttribute("data-folder-name") || "";
+            if (!fname) return;
+            const isSame = (window._hynaEmpActiveFolder || "").toLowerCase() === fname.toLowerCase();
+            window._hynaEmpActiveFolder = isSame ? "" : fname;
+            renderEmployeeModule("files", "Files");
+          });
+        });
+
+        const clearBtn = document.getElementById("emp-clear-folder-btn");
+        if (clearBtn) clearBtn.onclick = () => {
+          window._hynaEmpActiveFolder = "";
+          renderEmployeeModule("files", "Files");
+        };
+        const showAllBtn = document.getElementById("emp-show-all-files-btn");
+        if (showAllBtn) showAllBtn.onclick = () => {
+          window._hynaEmpActiveFolder = "";
+          renderEmployeeModule("files", "Files");
+        };
+
         const addBtn = document.getElementById('emp-add-file-btn');
         if (addBtn) addBtn.onclick = () => {
           const name = prompt('File or document title:');
           if (!name || !name.trim()) return;
           const ref = prompt('URL or location note:') || 'Workspace Reference';
-          empFiles.unshift({ name: name.trim(), ref: ref.trim(), at: new Date().toLocaleDateString() });
+          const targetCat = activeFolderObj ? activeFolderObj.name : "Documents";
+          const targetProj = (activeFolderObj && activeFolderObj.isProject) ? activeFolderObj.name : "General Workspace";
+          empFiles.unshift({ name: name.trim(), ref: ref.trim(), category: targetCat, projectName: targetProj, at: new Date().toLocaleDateString() });
           localStorage.setItem('hyna_employee_files', JSON.stringify(empFiles));
           renderEmployeeModule('files', 'Files');
-          toast('File saved');
+          toast(`File saved to ${targetCat}`);
         };
         return;
       }
@@ -5224,10 +5692,6 @@ Chief Executive Officer | HynaStudio`;
     <div class="field"><input id="ne-role" placeholder="Job Title / Designation"></div>
     <div class="field"><input id="ne-dept" placeholder="Department" value="Engineering"></div>
     <div class="field"><input id="ne-email" placeholder="Corporate Email"></div>
-    <div class="field">
-      <input id="ne-ctc" placeholder="Annual CTC (e.g. ₹12,00,000)" value="₹12,00,000">
-      <input id="ne-mo" placeholder="Monthly Package (e.g. ₹1,00,000)" value="₹1,00,000">
-    </div>
     <div class="top" style="margin-top:18px;justify-content:flex-end">
       <button class="pill" onclick="closeModal()">Cancel</button>
       <button class="pill p" onclick="addEmployee()">Add to Directory</button>
@@ -5246,8 +5710,10 @@ Chief Executive Officer | HynaStudio`;
       const role = $("#ne-role").value.trim();
       const dept = $("#ne-dept").value.trim() || "Operations";
       const email = $("#ne-email").value.trim();
-      const ctc = $("#ne-ctc").value.trim() || "—";
-      const mo = $("#ne-mo").value.trim() || "—";
+      const ctcEl = $("#ne-ctc");
+      const moEl = $("#ne-mo");
+      const ctc = ctcEl ? (ctcEl.value.trim() || "—") : "—";
+      const mo = moEl ? (moEl.value.trim() || "—") : "—";
 
       if (!name) { toast("Name is required"); return; }
 
@@ -5604,19 +6070,19 @@ Chief Executive Officer | HynaStudio`;
       </div>
     </div>
   `,
-      Backlog: `
+      Module: `
     <div class="card">
-      <div class="sub"><b>ISSUE REGISTRATION</b></div>
+      <div class="sub"><b>MODULE REGISTRATION</b></div>
       <div class="field">
         <input id="issue-text" placeholder="Describe feature, task, or defect…" style="flex:3">
         <select><option>Task</option><option>Story</option><option>Bug</option></select>
         <select><option>Medium</option><option>High</option><option>Low</option></select>
-        <button class="pill p" onclick="createIssue()">+ Create Issue</button>
+        <button class="pill p" onclick="createIssue()">+ Create Module</button>
       </div>
     </div>
     <div class="card" style="margin-top:20px">
       <div id="issue-list">
-        <div class="empty"><b>Backlog is clean</b>Use the issue creator above to log technical work items.</div>
+        <div class="empty"><b>Module is clean</b>Use the module creator above to log technical work items.</div>
       </div>
     </div>
   `,
@@ -5629,7 +6095,7 @@ Chief Executive Officer | HynaStudio`;
       <div class="hd">
         <div>
           <h2>Current Sprint <span class="tag wr">Planning</span></h2>
-          <div class="sub">Committed backlog deliverables for current sprint cycle.</div>
+          <div class="sub">Committed module deliverables for current sprint cycle.</div>
         </div>
         <div class="top">
           <button class="pill ok" onclick="toast('Sprint initiated')">▶ Start Sprint</button>
@@ -5637,7 +6103,7 @@ Chief Executive Officer | HynaStudio`;
       </div>
       <div class="empty">
         <b>Sprint is empty</b>
-        Pull user stories or tasks from the backlog to commit work.
+        Pull user stories or tasks from the module to commit work.
       </div>
     </div>
   `,
@@ -5749,9 +6215,10 @@ Chief Executive Officer | HynaStudio`;
     let projectSearchQuery = "";
     let projectStatusFilter = "all";
     let projectHealthFilter = "all";
-    let backlogSearchQuery = "";
-    let backlogTypeFilter = "all";
-    let backlogPriorityFilter = "all";
+    let moduleSearchQuery = "";
+    let moduleTypeFilter = "all";
+    let modulePriorityFilter = "all";
+    let selectedModuleIds = new Set();
 
     function filterProjectsByKeyword(val) {
       projectSearchQuery = (val || "").trim().toLowerCase();
@@ -5799,7 +6266,7 @@ Chief Executive Officer | HynaStudio`;
               Are you sure you want to permanently delete <b>"${esc(projectName)}"</b>?
             </p>
             <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
-              This will remove all associated backlog issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
+              This will remove all associated module issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
             </p>
           </div>
           <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
@@ -5855,7 +6322,7 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
-    function quickCreateBacklogIssue(projectId) {
+    function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const titleInput = $("#ws-new-task-title");
       const typeInput = $("#ws-new-task-type");
@@ -5864,7 +6331,7 @@ Chief Executive Officer | HynaStudio`;
 
       const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
       if (!summary) {
-        toast("Issue title is required");
+        toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -5881,11 +6348,161 @@ Chief Executive Officer | HynaStudio`;
           assignee: assigneeName,
           assigneeRole: assigneeName.includes("Intern") ? "Intern" : "Engineer"
         }, actor);
-        toast("Created issue " + newTask.id);
+        toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
         renderProjectDetail(projectId);
       } catch (err) {
         toast("Error: " + err.message);
+      }
+    }
+
+    function triggerUploadModulePicker() {
+      const inp = document.getElementById("ws-upload-module-input");
+      if (inp) inp.click();
+    }
+
+    function handleUploadModuleFiles(projectId, fileList) {
+      const files = fileList ? Array.from(fileList) : [];
+      if (!files.length) return;
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-new-task-title");
+      const typeInput = $("#ws-new-task-type");
+      const priorityInput = $("#ws-new-task-priority");
+      const assigneeInput = $("#ws-new-task-assignee");
+
+      const customTitle = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      const type = typeInput ? typeInput.value : "Task";
+      const priority = priorityInput ? priorityInput.value : "Medium";
+      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
+
+      Promise.all(files.map(file => new Promise(resolve => {
+        const sizeLabel = file.size >= 1048576
+          ? `${(file.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (file.size <= 524288 && typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            file,
+            sizeLabel,
+            fileUrl: typeof reader.result === "string" ? reader.result : ""
+          });
+          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.readAsDataURL(file);
+        } else {
+          resolve({ file, sizeLabel, fileUrl: "" });
+        }
+      }))).then(items => {
+        const created = [];
+        try {
+          items.forEach(item => {
+            const summary = (items.length === 1 && customTitle) ? customTitle : item.file.name;
+            let newTask;
+            try {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: item.fileUrl,
+                uploadedModule: true
+              }, actor);
+            } catch (quotaErr) {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: "",
+                uploadedModule: true
+              }, actor);
+            }
+            created.push(newTask);
+          });
+          if (titleInput && items.length === 1 && customTitle) titleInput.value = "";
+          toast(created.length === 1
+            ? `Uploaded module ${created[0].id} (${items[0].file.name})`
+            : `Uploaded ${created.length} modules`);
+          renderProjectDetail(projectId);
+        } catch (err) {
+          toast("Error uploading module: " + err.message);
+        }
+      });
+    }
+
+    function downloadUploadedModule(projectId, taskId) {
+      const db = HynaDB.load();
+      const project = (db.projects || []).find(proj => proj.id === projectId) || null;
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      if (!task) { toast("Module not found"); return; }
+      if (!task.fileUrl) {
+        toast(`File "${task.fileName || task.summary}" saved as metadata only (over 512 KB inline limit)`);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = task.fileUrl;
+      a.download = task.fileName || (task.id + "-module");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function toggleSelectModuleRow(projectId, taskId, checked) {
+      if (checked) selectedModuleIds.add(taskId);
+      else selectedModuleIds.delete(taskId);
+      renderProjectDetail(projectId);
+    }
+
+    function toggleSelectAllModules(projectId, checked) {
+      document.querySelectorAll(".ws-mod-row-cb").forEach(cb => {
+        const tid = cb.getAttribute("data-module-id");
+        if (!tid) return;
+        if (checked) selectedModuleIds.add(tid);
+        else selectedModuleIds.delete(tid);
+      });
+      renderProjectDetail(projectId);
+    }
+
+    function deleteSingleModule(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const project = (db.projects || []).find(proj => proj.id === projectId) || null;
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      const label = task ? `${task.id} (${task.summary})` : taskId;
+      if (!confirm(`Delete module ${label}?`)) return;
+      try {
+        HynaDB.deleteProjectTasks(projectId, [taskId], actor);
+        selectedModuleIds.delete(taskId);
+        toast("Deleted module " + taskId);
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error deleting module: " + err.message);
+      }
+    }
+
+    function deleteSelectedModules(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const ids = Array.from(document.querySelectorAll(".ws-mod-row-cb:checked"))
+        .map(cb => cb.getAttribute("data-module-id"))
+        .filter(Boolean);
+      if (!ids.length) {
+        toast("Select at least one module to delete");
+        return;
+      }
+      if (!confirm(`Delete ${ids.length} selected module${ids.length === 1 ? "" : "s"}?`)) return;
+      try {
+        const removed = HynaDB.deleteProjectTasks(projectId, ids, actor);
+        ids.forEach(id => selectedModuleIds.delete(id));
+        toast(`Deleted ${removed.length} module${removed.length === 1 ? "" : "s"}`);
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error deleting modules: " + err.message);
       }
     }
 
@@ -6011,7 +6628,7 @@ Chief Executive Officer | HynaStudio`;
         <div class="proj-hub-banner">
           <div>
             <h2 class="proj-hub-banner-title">Operational Projects</h2>
-            <p class="proj-hub-banner-sub">Explore modular sprints, roadmap milestones, issue backlogs, and developer task boards.</p>
+            <p class="proj-hub-banner-sub">Explore modular sprints, roadmap milestones, project modules, and developer task boards.</p>
           </div>
           <div>
             ${isCeo ? `
@@ -6172,7 +6789,7 @@ Chief Executive Officer | HynaStudio`;
               <span class="ic wr" style="border-radius:50%">🔥</span>
               <small>ACTIVE SPRINT</small>
               <b style="font-size:18px">No Active Sprint</b>
-              <span class="sub">Backlog execution mode</span>
+              <span class="sub">Module execution mode</span>
             </div>
           </div>
 
@@ -6264,27 +6881,31 @@ Chief Executive Officer | HynaStudio`;
             </div>
           </div>
         `;
-      } else if (currentWorkspaceTab === "backlog") {
+      } else if (currentWorkspaceTab === "module") {
         let displayTasks = tasks;
-        if (backlogSearchQuery) {
+        if (moduleSearchQuery) {
           displayTasks = displayTasks.filter(t =>
-            t.summary.toLowerCase().includes(backlogSearchQuery) ||
-            t.id.toLowerCase().includes(backlogSearchQuery) ||
-            (t.assignee && t.assignee.toLowerCase().includes(backlogSearchQuery))
+            t.summary.toLowerCase().includes(moduleSearchQuery) ||
+            t.id.toLowerCase().includes(moduleSearchQuery) ||
+            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery)) ||
+            (t.fileName && t.fileName.toLowerCase().includes(moduleSearchQuery))
           );
         }
-        if (backlogTypeFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === backlogTypeFilter.toLowerCase());
+        if (moduleTypeFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === moduleTypeFilter.toLowerCase());
         }
-        if (backlogPriorityFilter !== "all") {
-          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === backlogPriorityFilter.toLowerCase());
+        if (modulePriorityFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === modulePriorityFilter.toLowerCase());
         }
         displayTasks = [...displayTasks].sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+        const visibleModuleIds = displayTasks.map(t => t.id);
+        const selectedVisibleCount = visibleModuleIds.filter(id => selectedModuleIds.has(id)).length;
+        const allVisibleSelected = visibleModuleIds.length > 0 && selectedVisibleCount === visibleModuleIds.length;
 
         tabContentHtml = `
-          <!-- Quick Issue Creator Card -->
+          <!-- Quick Module Creator Card -->
           <div class="card" style="padding:18px 22px;border-radius:16px;margin-bottom:18px">
-            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK ISSUE CREATOR</div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
                 <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
@@ -6312,7 +6933,14 @@ Chief Executive Officer | HynaStudio`;
                   ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
-              <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateBacklogIssue('${p.id}')">+ Create Issue</button>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="file" id="ws-upload-module-input" multiple style="display:none" onchange="handleUploadModuleFiles('${p.id}', this.files); this.value='';">
+                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload Module
+                </button>
+                <button type="button" class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
+              </div>
             </div>
           </div>
 
@@ -6320,53 +6948,69 @@ Chief Executive Officer | HynaStudio`;
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px;position:relative;display:flex;align-items:center">
               <span style="position:absolute;left:12px;color:var(--mu)">🔍</span>
-              <input type="text" placeholder="Search backlog issues by ID, title or tags..." value="${esc(backlogSearchQuery)}" oninput="backlogSearchQuery = this.value.toLowerCase(); renderProjectDetail('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
+              <input type="text" placeholder="Search module issues by ID, title or tags..." value="${esc(moduleSearchQuery)}" oninput="moduleSearchQuery = this.value.toLowerCase(); renderProjectDetail('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
             </div>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogTypeFilter = this.value; renderProjectDetail('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="moduleTypeFilter = this.value; renderProjectDetail('${p.id}');">
               <option value="all">All Issue Types</option>
               <option value="Task">Task</option>
               <option value="Bug">Bug</option>
               <option value="Feature">Feature</option>
             </select>
-            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="backlogPriorityFilter = this.value; renderProjectDetail('${p.id}');">
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="modulePriorityFilter = this.value; renderProjectDetail('${p.id}');">
               <option value="all">All Priorities</option>
               <option value="High">High</option>
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
             </select>
             <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600">
-              <option>All Sprints &amp; Backlog</option>
+              <option>All Sprints &amp; Module</option>
             </select>
+            ${selectedVisibleCount ? `
+              <button type="button" class="pill er" style="padding:8px 14px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="deleteSelectedModules('${p.id}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                Delete Selected (${selectedVisibleCount})
+              </button>
+            ` : ''}
           </div>
 
-          <!-- Backlog Table -->
+          <!-- Module Table -->
           <div class="card" style="padding:0;overflow:hidden;border-radius:16px">
             <table style="width:100%;border-collapse:collapse;margin:0">
               <thead>
                 <tr style="background:#f9fafb;border-bottom:1px solid var(--border)">
-                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox"></th>
+                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox" ${allVisibleSelected ? 'checked' : ''} onchange="toggleSelectAllModules('${p.id}', this.checked)" title="Select all modules"></th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ID</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">SUMMARY</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">TYPE</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">PRIORITY</th>
                   <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ASSIGNEE</th>
+                  <th style="padding:12px 16px;text-align:right;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ACTION</th>
                 </tr>
               </thead>
               <tbody>
-                ${displayTasks.map(t => {
+                ${displayTasks.length ? displayTasks.map(t => {
           const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
           const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
           return `
                     <tr style="border-bottom:1px solid var(--border);transition:background .12s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
-                      <td style="padding:12px 16px;text-align:center"><input type="checkbox"></td>
+                      <td style="padding:12px 16px;text-align:center"><input type="checkbox" class="ws-mod-row-cb" data-module-id="${esc(t.id)}" ${selectedModuleIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectModuleRow('${p.id}', '${t.id}', this.checked)"></td>
                       <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
-                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">${esc(t.summary)}</td>
+                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
+                        <div>${esc(t.summary)}</div>
+                        ${t.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:11px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button></div>` : ''}
+                      </td>
                       <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
                       <td style="padding:12px 16px"><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${priBg};color:${priColor}">${esc(t.priority || "Medium")}</span></td>
                       <td style="padding:12px 16px;font-size:12px;font-weight:600;color:var(--tx)">${esc(t.assignee || "Unassigned")}</td>
+                      <td style="padding:12px 16px;text-align:right">
+                        <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          Delete
+                        </button>
+                      </td>
                     </tr>
                   `;
-        }).join("")}
+        }).join("") : `<tr><td colspan="7" style="padding:26px 16px;text-align:center;color:var(--mu);font-size:13px">No modules found in this workspace yet.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -6393,6 +7037,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               <div class="ws-issue-title">${esc(t.summary)}</div>
+
+              ${t.fileName ? `
+                <div>
+                  <button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:10.5px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
+                </div>
+              ` : ""}
 
               <div class="sub" style="font-size:11px">
                 Assignee: <b>${esc(t.assignee || "Unassigned")}</b>
@@ -6596,7 +7246,7 @@ Chief Executive Officer | HynaStudio`;
         <!-- 5 Workspace Navigation Tabs -->
         <div class="ws-tabs-bar">
           <button class="ws-tab-btn ${currentWorkspaceTab === 'overview' ? 'active' : ''}" onclick="switchWorkspaceTab('overview')">▦ Overview</button>
-          <button class="ws-tab-btn ${currentWorkspaceTab === 'backlog' ? 'active' : ''}" onclick="switchWorkspaceTab('backlog')">📋 Backlog</button>
+          <button class="ws-tab-btn ${currentWorkspaceTab === 'module' ? 'active' : ''}" onclick="switchWorkspaceTab('module')">📋 Module</button>
           <button class="ws-tab-btn ${currentWorkspaceTab === 'board' ? 'active' : ''}" onclick="switchWorkspaceTab('board')">🗂 Board Views</button>
           <button class="ws-tab-btn ${currentWorkspaceTab === 'team' ? 'active' : ''}" onclick="switchWorkspaceTab('team')">👥 Team Allocations</button>
           <button class="ws-tab-btn ${currentWorkspaceTab === 'docs' ? 'active' : ''}" onclick="switchWorkspaceTab('docs')">📖 Docs</button>
@@ -6945,7 +7595,7 @@ Chief Executive Officer | HynaStudio`;
       row.innerHTML = `<span class="tag">TASK</span><div class="gr"><b>HS-${num}</b> ${val}</div><span class="tag ok">NORMAL</span><span class="sub">Open</span>`;
       list.prepend(row);
       $("#issue-text").value = "";
-      toast(`Created Issue HS-${num}`);
+      toast(`Created Module HS-${num}`);
     }
 
     /* Global Search */
@@ -6954,6 +7604,23 @@ Chief Executive Officer | HynaStudio`;
         toast(`Searching across HynaStudio records for "${e.target.value}"`);
       }
     };
+    const searchKbdBtn = document.getElementById("search-kbd-btn");
+    if (searchKbdBtn) {
+      searchKbdBtn.onclick = () => {
+        const gs = $("#global-search");
+        if (gs) { gs.focus(); gs.select(); }
+      };
+    }
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+        const gs = $("#global-search");
+        if (gs && document.activeElement !== gs) {
+          e.preventDefault();
+          gs.focus();
+          gs.select();
+        }
+      }
+    });
 
     /* ============================================================
        Neumorphic Bottom Sheet Swipe Popup System
@@ -7161,6 +7828,13 @@ Chief Executive Officer | HynaStudio`;
     initSwipeInteraction();
 
     /* Initialize Application */
+    if (typeof HynaDB !== "undefined") {
+      const topUser = HynaDB.resolveCurrentUser();
+      const tbN = document.getElementById('tb-user-name');
+      const tbE = document.getElementById('tb-user-email');
+      if (tbN && topUser.name) tbN.textContent = topUser.name;
+      if (tbE && topUser.email) tbE.textContent = topUser.email;
+    }
     renderEmployees();
 
     /* Smooth GPU Turning-Page Reveal + All-Element Staggered Entrance */
