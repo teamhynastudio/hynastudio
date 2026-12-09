@@ -3489,6 +3489,414 @@
       justify-content: center;
       overflow: auto;
     }
+
+    /* Meetings Page & White Schedule Meeting Modal */
+    .mtg-hd-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mtg-seg-tabs {
+      display: inline-flex;
+      align-items: center;
+      background: #f4f6fb;
+      border: 1px solid #e6eaf4;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mtg-seg-tab {
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .mtg-seg-tab.active {
+      background: #ffffff;
+      color: #0f1230;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .mtg-empty-box {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      padding: 64px 24px;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(30, 40, 90, 0.04);
+    }
+
+    .mtg-empty-ico {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #eef2ff;
+      color: #4f46e5;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+    }
+
+    .mtg-list-wrap {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 4px 18px rgba(30, 40, 90, 0.04);
+    }
+
+    .mtg-list-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) minmax(170px, 1.2fr) minmax(110px, 0.8fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 15px 20px;
+      border-bottom: 1px solid #f0f3f9;
+      background: #ffffff;
+      transition: background 0.16s ease;
+    }
+
+    .mtg-list-row:last-child {
+      border-bottom: none;
+    }
+
+    .mtg-list-row:hover {
+      background: #f8faff;
+    }
+
+    .mtg-list-head {
+      background: #f8fafd;
+      padding: 11px 20px;
+      border-bottom: 1px solid #e6eaf4;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 960px) {
+      .mtg-list-head {
+        display: none;
+      }
+
+      .mtg-list-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .hyna-mtg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .hyna-mtg-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: all;
+    }
+
+    .hyna-mtg-modal {
+      width: min(640px, 100%);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+      color: #0f1230;
+    }
+
+    .hyna-mtg-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .hyna-mtg-inp {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid #dbe2ef;
+      background: #ffffff;
+      color: #0f1230;
+      font: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .hyna-mtg-inp:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .hyna-ch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .hyna-ch-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hyna-ch-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 13px;
+      border-radius: 13px;
+      border: 1.5px solid #e5eaf3;
+      background: #ffffff;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .hyna-ch-card.active {
+      border-color: #4f46e5;
+      background: #f5f3ff;
+    }
+
+    .hyna-ch-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #eef2ff;
+      color: #4f46e5;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .hyna-ch-card.active .hyna-ch-ico {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+
+    .hyna-part-box {
+      border: 1px solid #e5eaf3;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .hyna-part-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #dbe2ef;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .hyna-part-chip.selected {
+      background: #eef2ff;
+      border-color: #4f46e5;
+      color: #4f46e5;
+    }
+
+    /* Professional Soft-Neumorphism Channel Messages Shell */
+    .msg-shell {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      background: linear-gradient(145deg, #f4f7fe 0%, #ebf1fb 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 22px;
+      overflow: hidden;
+      min-height: 560px;
+      box-shadow: 12px 12px 28px rgba(174, 187, 214, 0.42), -10px -10px 24px rgba(255, 255, 255, 0.95);
+    }
+
+    @media (max-width: 820px) {
+      .msg-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .msg-side {
+      border-right: 1px solid rgba(215, 224, 240, 0.7);
+      background: linear-gradient(180deg, #f0f4fc 0%, #e8effa 100%);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg-ch-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .msg-ch-btn:hover {
+      background: rgba(255, 255, 255, 0.6);
+      color: #0f1230;
+    }
+
+    .msg-ch-btn.active {
+      background: #f4f7fe;
+      color: #0f1230;
+      font-weight: 700;
+      border-color: rgba(255, 255, 255, 0.9);
+      box-shadow: 5px 5px 12px rgba(174, 187, 214, 0.42), -4px -4px 10px rgba(255, 255, 255, 0.95);
+    }
+
+    .msg-ch-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: #eef3fb;
+      color: #4f46e5;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: inset 2px 2px 5px rgba(174, 187, 214, 0.35), inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+    }
+
+    .msg-ch-btn.active .msg-ch-ico {
+      background: linear-gradient(135deg, #4f46e5, #2f5bff);
+      color: #ffffff;
+      box-shadow: 3px 3px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    .msg-main {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(160deg, #f6f9ff 0%, #edf2fc 100%);
+      min-height: 560px;
+    }
+
+    .msg-top {
+      padding: 15px 22px;
+      border-bottom: 1px solid rgba(215, 224, 240, 0.7);
+      background: rgba(248, 250, 255, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .msg-stream {
+      flex: 1;
+      padding: 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg-bubble {
+      background: #f5f8ff;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 16px;
+      padding: 12px 16px;
+      max-width: 78%;
+      box-shadow: 6px 6px 14px rgba(174, 187, 214, 0.35), -5px -5px 12px rgba(255, 255, 255, 0.95);
+    }
+
+    .msg-empty-neu {
+      margin: auto;
+      padding: 28px 34px;
+      border-radius: 18px;
+      background: #eef3fb;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset 4px 4px 10px rgba(174, 187, 214, 0.32), inset -4px -4px 10px rgba(255, 255, 255, 0.95);
+      text-align: center;
+      color: #64748b;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .msg-compose {
+      padding: 14px 20px 16px;
+      border-top: 1px solid rgba(215, 224, 240, 0.7);
+      background: rgba(242, 246, 253, 0.85);
+    }
+
+    .msg-input-shell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #edf2fa;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 16px;
+      padding: 6px 8px 6px 14px;
+      box-shadow: inset 4px 4px 10px rgba(174, 187, 214, 0.4), inset -4px -4px 10px rgba(255, 255, 255, 0.95);
+    }
+
+    .msg-send-neu {
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #2f5bff);
+      color: #ffffff;
+      padding: 9px 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 4px 4px 10px rgba(79, 70, 229, 0.32), -2px -2px 6px rgba(255, 255, 255, 0.8);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .msg-send-neu:hover {
+      transform: translateY(-1px);
+      box-shadow: 5px 6px 14px rgba(79, 70, 229, 0.38);
+    }
   </style>
 </head>
 
@@ -3916,6 +4324,90 @@
         <div class="swipe-track-fill" id="swipe-track-fill"></div>
         <div class="swipe-track-label" id="swipe-track-label">Pay in full</div>
         <div class="swipe-knob" id="swipe-knob">→</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schedule New Meeting Modal (White Theme with Channel Selector) -->
+  <div id="hyna-meeting-modal" class="hyna-mtg-overlay" onclick="if(event.target===this) closeScheduleMeetingModal()">
+    <div class="hyna-mtg-modal" role="dialog" aria-modal="true" aria-labelledby="hyna-mtg-modal-title">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+        <h2 id="hyna-mtg-modal-title" style="font-size:19px;font-weight:800;color:#0f1230;margin:0">Schedule New Meeting</h2>
+        <button type="button" onclick="closeScheduleMeetingModal()" title="Close" style="background:#f4f6fb;border:1px solid #e2e8f0;color:#475569;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:700;cursor:pointer">✕</button>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <label class="hyna-mtg-lbl" for="mtg-inp-title">Meeting Title</label>
+        <input id="mtg-inp-title" class="hyna-mtg-inp" placeholder="e.g., Sprint Architecture Review">
+      </div>
+
+      <div style="margin-bottom:14px">
+        <label class="hyna-mtg-lbl" for="mtg-inp-desc">Description</label>
+        <textarea id="mtg-inp-desc" rows="3" class="hyna-mtg-inp" placeholder="Enter meeting description, goals, or discussion topics..."></textarea>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="hyna-mtg-lbl" for="mtg-inp-date">Date</label>
+          <input id="mtg-inp-date" type="date" class="hyna-mtg-inp">
+        </div>
+        <div>
+          <label class="hyna-mtg-lbl" for="mtg-inp-category">Meeting Category</label>
+          <select id="mtg-inp-category" class="hyna-mtg-inp">
+            <option value="Team Meeting">Team Meeting</option>
+            <option value="Sprint Review">Sprint Review</option>
+            <option value="Client Sync">Client Sync</option>
+            <option value="Design Critique">Design Critique</option>
+            <option value="All-Hands">All-Hands</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div>
+          <label class="hyna-mtg-lbl" for="mtg-inp-start">Start Time</label>
+          <select id="mtg-inp-start" class="hyna-mtg-inp">
+            <option value="09:00 AM">09:00 AM</option>
+            <option value="09:30 AM">09:30 AM</option>
+            <option value="10:00 AM" selected>10:00 AM</option>
+            <option value="10:30 AM">10:30 AM</option>
+            <option value="11:00 AM">11:00 AM</option>
+            <option value="12:00 PM">12:00 PM</option>
+            <option value="02:00 PM">02:00 PM</option>
+            <option value="03:00 PM">03:00 PM</option>
+            <option value="04:00 PM">04:00 PM</option>
+            <option value="05:00 PM">05:00 PM</option>
+          </select>
+        </div>
+        <div>
+          <label class="hyna-mtg-lbl" for="mtg-inp-end">End Time</label>
+          <select id="mtg-inp-end" class="hyna-mtg-inp">
+            <option value="09:30 AM">09:30 AM</option>
+            <option value="10:00 AM">10:00 AM</option>
+            <option value="10:30 AM">10:30 AM</option>
+            <option value="11:00 AM" selected>11:00 AM</option>
+            <option value="11:30 AM">11:30 AM</option>
+            <option value="12:00 PM">12:00 PM</option>
+            <option value="01:00 PM">01:00 PM</option>
+            <option value="03:00 PM">03:00 PM</option>
+            <option value="04:00 PM">04:00 PM</option>
+            <option value="05:00 PM">05:00 PM</option>
+            <option value="06:00 PM">06:00 PM</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <label class="hyna-mtg-lbl" style="margin:0">Select Participants (<span id="mtg-part-count">0</span> selected)</label>
+          <button type="button" id="mtg-part-all-btn" class="pill" style="font-size:11px;padding:3px 10px" onclick="toggleAllMeetingParticipants()">Select All</button>
+        </div>
+        <div class="hyna-part-box" id="mtg-participants-box"></div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-top:12px;border-top:1px solid #edf1f8">
+        <button type="button" class="pill" onclick="closeScheduleMeetingModal()" style="padding:9px 18px;font-weight:700">Cancel</button>
+        <button type="button" id="mtg-create-submit-btn" class="pill p" onclick="submitScheduleMeetingModal()" style="background:#0f1230;border:none;color:#ffffff;padding:9px 20px;font-weight:700">Create &amp; Invite</button>
       </div>
     </div>
   </div>
@@ -6180,71 +6672,228 @@
       if (k === "meeting") {
         let meetings = [];
         try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+        const tabFilter = window._hynaMeetingTabFilter || "all";
+        const classified = meetings.map((mt, idx) => ({
+          ...mt,
+          _idx: idx,
+          _phase: getMeetingPhase(mt)
+        }));
+        const upcomingList = classified.filter(m => m._phase === "upcoming");
+        const liveList = classified.filter(m => m._phase === "live");
+        const pastList = classified.filter(m => m._phase === "past");
+        const activeList = tabFilter === "all" ? classified : (tabFilter === "live" ? liveList : (tabFilter === "past" ? pastList : upcomingList));
+
+        const camSvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`;
+        const trashSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+        const calSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+
+        const emptyTitle = tabFilter === "all" ? "No meetings scheduled" : (tabFilter === "live" ? "No live meetings right now" : (tabFilter === "past" ? "No past meetings" : "No upcoming meetings"));
+        const emptySub = tabFilter === "all"
+          ? "Click + New Meeting or + Create Meeting to schedule one with a channel."
+          : `No ${tabFilter} meetings scheduled. You have ${meetings.length} total meeting(s) in your history.`;
+
         root.innerHTML = `
-          <div class="hd">
+          <div class="hd" style="align-items:center;margin-bottom:18px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Coordinate leadership syncs, sprint reviews, and all-hands meetings.</div>
+              <div class="sub">${meetings.length} total meeting${meetings.length === 1 ? '' : 's'} • ${upcomingList.length} upcoming</div>
             </div>
-            <button class="pill p" id="add-meeting-btn">+ Schedule Meeting</button>
-          </div>
-          <div class="card" id="meeting-list-card">
-            ${meetings.length ? meetings.map((mt, idx) => `
-              <div class="row" style="margin-top:0;margin-bottom:10px">
-                <div class="gr">
-                  <div>${esc(mt.title)}</div>
-                  <div class="sub">${esc(mt.when)} • ${esc(mt.host || 'Admin')}</div>
-                </div>
-                <button class="pill er" onclick="removeAdminMeeting(${idx})">Cancel</button>
+            <div class="mtg-hd-controls">
+              <div class="mtg-seg-tabs" id="mtg-filter-tabs">
+                <button type="button" class="mtg-seg-tab ${tabFilter === 'all' ? 'active' : ''}" data-mtg-tab="all">All (${meetings.length})</button>
+                <button type="button" class="mtg-seg-tab ${tabFilter === 'upcoming' ? 'active' : ''}" data-mtg-tab="upcoming">Upcoming (${upcomingList.length})</button>
+                <button type="button" class="mtg-seg-tab ${tabFilter === 'live' ? 'active' : ''}" data-mtg-tab="live">Live Now (${liveList.length})</button>
+                <button type="button" class="mtg-seg-tab ${tabFilter === 'past' ? 'active' : ''}" data-mtg-tab="past">Past (${pastList.length})</button>
               </div>
-            `).join('') : `<div class="empty"><b>No upcoming meetings</b>Use Schedule Meeting to post a session for your team.</div>`}
+              <button type="button" class="pill er" id="mtg-delete-all-btn" style="display:inline-flex;align-items:center;gap:6px">${trashSvg} Delete All</button>
+              <button type="button" class="pill p" id="add-meeting-btn" style="background:#0f1230;border-color:#0f1230;color:#ffffff;font-weight:700">+ New Meeting</button>
+            </div>
+          </div>
+
+          <div id="meeting-list-card">
+            ${activeList.length ? `
+              <div class="mtg-list-wrap">
+                <div class="mtg-list-row mtg-list-head">
+                  <div>Meeting &amp; Description</div>
+                  <div>Channel</div>
+                  <div>Date &amp; Time</div>
+                  <div>Status</div>
+                  <div style="text-align:right">Actions</div>
+                </div>
+                ${activeList.map(mt => {
+                  const phaseBadge = mt._phase === "live"
+                    ? `<span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:#dcfce7;color:#059669">● Live Now</span>`
+                    : (mt._phase === "past"
+                      ? `<span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:#f1f5f9;color:#64748b">Completed</span>`
+                      : `<span style="padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:#eef2ff;color:#4f46e5">Upcoming</span>`);
+                  const channelLabel = mt.channel || "# Globe Chat";
+                  const isUrlChannel = /^https?:\/\//i.test(mt.channelUrl || "");
+                  return `
+                    <div class="mtg-list-row">
+                      <div style="min-width:0">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+                          <span style="font-size:14.5px;font-weight:800;color:#0f1230">${esc(mt.title)}</span>
+                          <span class="tag">${esc(mt.category || "Team Meeting")}</span>
+                        </div>
+                        <div class="sub" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(mt.description || mt.agenda || `Host: ${mt.host || 'Admin'} • ${Number(mt.participants) || 0} participants`)}</div>
+                      </div>
+                      <div>
+                        <span style="display:inline-flex;padding:4px 10px;border-radius:8px;background:#f5f3ff;color:#6d28d9;font-size:12px;font-weight:700">${esc(channelLabel)}</span>
+                      </div>
+                      <div style="font-size:12.5px;color:#475569;font-weight:600">
+                        <div style="display:inline-flex;align-items:center;gap:6px">${calSvg} ${esc(mt.when || mt.date || "Scheduled")}</div>
+                        <div class="sub" style="font-size:11px;margin-top:2px">${Number(mt.participants) || 0} participant${Number(mt.participants) === 1 ? '' : 's'}</div>
+                      </div>
+                      <div>${phaseBadge}</div>
+                      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap">
+                        ${isUrlChannel ? `<button type="button" class="pill p" style="font-size:12px;padding:6px 12px" onclick="window.open('${esc(mt.channelUrl)}','_blank','noopener,noreferrer')">Join Link ↗</button>` : `<button type="button" class="pill" style="font-size:12px;padding:6px 12px" onclick="openChannelFromMeeting('${esc(channelLabel)}')">Open Channel</button>`}
+                        <button type="button" class="pill er" style="padding:6px 9px" title="Delete Meeting" onclick="removeAdminMeeting(${mt._idx})">${trashSvg}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `
+              <div class="mtg-empty-box">
+                <div class="mtg-empty-ico">${camSvg}</div>
+                <div style="font-size:16.5px;font-weight:800;color:#0f1230;margin-bottom:6px">${esc(emptyTitle)}</div>
+                <div class="sub" style="max-width:400px;margin:0 auto 20px">${esc(emptySub)}</div>
+                <div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center">
+                  ${meetings.length && tabFilter !== "all" ? `<button type="button" id="mtg-view-all-btn" class="pill" style="padding:9px 18px;font-weight:700">View All (${meetings.length}) Meetings</button>` : ''}
+                  <button type="button" id="mtg-empty-create-btn" class="pill p" style="background:#0f1230;border-color:#0f1230;color:#ffffff;padding:9px 18px;font-weight:700">+ Create Meeting</button>
+                </div>
+              </div>
+            `}
           </div>`;
-        const btn = document.getElementById('add-meeting-btn');
-        if (btn) btn.onclick = () => {
-          const title = prompt('Meeting title (e.g. Weekly Sprint Sync):');
-          if (!title || !title.trim()) return;
-          const when = prompt('Date & Time (e.g. Tomorrow, 10:30 AM):') || 'Scheduled';
-          meetings.unshift({ title: title.trim(), when: when.trim(), host: 'Admin' });
-          localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+
+        root.querySelectorAll("#mtg-filter-tabs [data-mtg-tab]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaMeetingTabFilter = btn.getAttribute("data-mtg-tab") || "all";
+            renderAdminModule("meeting", "Meeting");
+          };
+        });
+        const delAllBtn = document.getElementById("mtg-delete-all-btn");
+        if (delAllBtn) delAllBtn.onclick = () => {
+          localStorage.setItem('hyna_admin_meetings', '[]');
           renderAdminModule('meeting', 'Meeting');
-          toast('Meeting scheduled');
+          toast('All meetings cleared');
         };
+        const viewAllBtn = document.getElementById("mtg-view-all-btn");
+        if (viewAllBtn) viewAllBtn.onclick = () => {
+          window._hynaMeetingTabFilter = "all";
+          renderAdminModule("meeting", "Meeting");
+        };
+        const addBtn = document.getElementById("add-meeting-btn");
+        if (addBtn) addBtn.onclick = () => openScheduleMeetingModal();
+        const emptyCreateBtn = document.getElementById("mtg-empty-create-btn");
+        if (emptyCreateBtn) emptyCreateBtn.onclick = () => openScheduleMeetingModal();
         return;
       }
 
       if (k === "message") {
-        let msgs = [];
-        try { msgs = JSON.parse(localStorage.getItem('hyna_admin_messages') || '[]'); } catch (e) { }
+        let msgsByChannel = {};
+        try { msgsByChannel = JSON.parse(localStorage.getItem('hyna_admin_messages_v2') || '{}'); } catch (e) { }
+        const publicChannels = [
+          { id: "# Globe Chat", title: "Globe Chat", desc: "All workspace members" }
+        ];
+        const emps = db.employees || [];
+        let activeChId = window._hynaActiveMsgChannel || "# Globe Chat";
+        if (!publicChannels.some(c => c.id === activeChId) && !emps.some(e => ("dm_" + e.id) === activeChId)) {
+          activeChId = "# Globe Chat";
+          window._hynaActiveMsgChannel = activeChId;
+        }
+        const activePub = publicChannels.find(c => c.id === activeChId);
+        const activeEmp = !activePub ? emps.find(e => ("dm_" + e.id) === activeChId) : null;
+        const activeTitle = activePub ? activePub.title : (activeEmp ? activeEmp.name : "Globe Chat");
+        const activeSub = activePub ? activePub.desc : (activeEmp ? (activeEmp.designation || "Direct Message") : "All workspace members");
+        const thread = Array.isArray(msgsByChannel[activeChId]) ? msgsByChannel[activeChId] : [];
+        const globeIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+        const sendIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+
         root.innerHTML = `
-          <div class="hd">
-            <div>
-              <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Direct executive notes and staff communications.</div>
-            </div>
-          </div>
-          <div class="card">
-            <div style="display:flex;gap:10px;margin-bottom:16px">
-              <input id="admin-msg-input" class="search" style="max-width:100%" placeholder="Write an internal team update or note…">
-              <button class="pill p" id="admin-msg-send">Send</button>
-            </div>
-            ${msgs.length ? msgs.map(m => `
-              <div class="row" style="margin-top:0;margin-bottom:10px">
-                <div class="gr">
-                  <div>${esc(m.text)}</div>
-                  <div class="sub">${esc(m.at)}</div>
+          <div class="msg-shell">
+            <aside class="msg-side">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 12px">
+                <span style="font-size:16px;font-weight:800;color:#0f1230">Messages</span>
+                <span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:#eef3fb;color:#4f46e5;box-shadow:inset 2px 2px 4px rgba(174,187,214,0.35),inset -2px -2px 4px rgba(255,255,255,0.9)">LIVE</span>
+              </div>
+              <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#8a94a6;padding:4px 8px">PUBLIC</div>
+              ${publicChannels.map(ch => `
+                <button type="button" class="msg-ch-btn ${activeChId === ch.id ? 'active' : ''}" data-msg-ch="${esc(ch.id)}">
+                  <span class="msg-ch-ico">${globeIcon}</span>
+                  <span>${esc(ch.title)}</span>
+                </button>
+              `).join("")}
+              <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#8a94a6;padding:14px 8px 6px">DIRECT MESSAGES</div>
+              <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:4px">
+                ${emps.length ? emps.map(e => `
+                  <button type="button" class="msg-ch-btn ${activeChId === ('dm_' + e.id) ? 'active' : ''}" data-msg-ch="dm_${esc(e.id)}">
+                    <span class="msg-ch-ico" style="font-size:11px;font-weight:800;border-radius:50%">${esc((e.name || 'U')[0])}</span>
+                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>
+                  </button>
+                `).join("") : `<div class="sub" style="font-size:11.5px;padding:6px 10px">No team members yet</div>`}
+              </div>
+            </aside>
+            <div class="msg-main">
+              <div class="msg-top">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <span class="msg-ch-ico" style="width:36px;height:36px;border-radius:12px;background:#f4f7fe;color:#4f46e5;box-shadow:4px 4px 10px rgba(174,187,214,0.38),-3px -3px 8px rgba(255,255,255,0.95)">${globeIcon}</span>
+                  <div>
+                    <div style="font-size:15px;font-weight:800;color:#0f1230">${esc(activeTitle)}</div>
+                    <div class="sub" style="font-size:11.5px">${esc(activeSub)}</div>
+                  </div>
+                </div>
+                <span style="padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;color:#059669;background:#eef3fb;box-shadow:inset 2px 2px 5px rgba(174,187,214,0.35),inset -2px -2px 5px rgba(255,255,255,0.95)">● Active</span>
+              </div>
+              <div class="msg-stream" id="msg-stream-box">
+                ${thread.length ? thread.map(m => `
+                  <div class="msg-bubble">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                      <strong style="font-size:12.5px;color:#0f1230">${esc(m.sender || 'Admin')}</strong>
+                      <span class="sub" style="font-size:11px">${esc(m.at || '')}</span>
+                    </div>
+                    <div style="font-size:13.5px;color:#1e293b;white-space:pre-wrap;line-height:1.45">${esc(m.text)}</div>
+                  </div>
+                `).join("") : `
+                  <div class="msg-empty-neu">No messages yet. Say hello! 👋</div>
+                `}
+              </div>
+              <div class="msg-compose">
+                <div class="msg-input-shell">
+                  <input id="admin-msg-input" class="search" style="flex:1;border:none;box-shadow:none;margin:0;padding:8px 6px;background:transparent;color:#0f1230" placeholder="Message ${esc(activeTitle)}...">
+                  <button class="msg-send-neu" id="admin-msg-send" type="button" title="Send message">${sendIcon}</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:11px;color:#8a94a6">
+                  <span>Press Enter to send, Shift + Enter for newline</span>
+                  <span style="color:#10b981;font-weight:700">● Live synchronized</span>
                 </div>
               </div>
-            `).join('') : `<div class="empty"><b>No messages yet</b>Send a team update above to start the thread.</div>`}
+            </div>
           </div>`;
+
+        root.querySelectorAll("[data-msg-ch]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaActiveMsgChannel = btn.getAttribute("data-msg-ch") || "# Globe Chat";
+            renderAdminModule("message", "Message");
+          };
+        });
         const sendBtn = document.getElementById('admin-msg-send');
         const inp = document.getElementById('admin-msg-input');
-        if (sendBtn && inp) sendBtn.onclick = () => {
-          const text = (inp.value || '').trim();
+        const postMsg = () => {
+          const text = (inp && inp.value ? inp.value : '').trim();
           if (!text) return;
-          msgs.unshift({ text, at: new Date().toLocaleString() });
-          localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          const curThread = Array.isArray(msgsByChannel[activeChId]) ? msgsByChannel[activeChId] : [];
+          curThread.push({ sender: sessionStorage.getItem('hyna_user_name') || 'Admin', text, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+          msgsByChannel[activeChId] = curThread;
+          localStorage.setItem('hyna_admin_messages_v2', JSON.stringify(msgsByChannel));
           renderAdminModule('message', 'Message');
-          toast('Message posted');
+        };
+        if (sendBtn) sendBtn.onclick = postMsg;
+        if (inp) inp.onkeydown = (ev) => {
+          if (ev.key === "Enter" && !ev.shiftKey) {
+            ev.preventDefault();
+            postMsg();
+          }
         };
         return;
       }
@@ -6394,13 +7043,137 @@
         </div>`;
     }
 
+    function getMeetingPhase(mt) {
+      if (!mt || !mt.date) return "upcoming";
+      try {
+        const parseTimeToMins = (tStr) => {
+          const m = String(tStr || "10:00 AM").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+          if (!m) return 600;
+          let hr = Number(m[1]), min = Number(m[2]);
+          const ap = (m[3] || "").toUpperCase();
+          if (ap === "PM" && hr < 12) hr += 12;
+          if (ap === "AM" && hr === 12) hr = 0;
+          return hr * 60 + min;
+        };
+        const now = new Date();
+        const todayIso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+        if (mt.date < todayIso) return "past";
+        if (mt.date > todayIso) return "upcoming";
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const sMins = parseTimeToMins(mt.startTime || "10:00 AM");
+        const eMins = parseTimeToMins(mt.endTime || "11:00 AM");
+        if (nowMins >= sMins && nowMins <= eMins) return "live";
+        return nowMins > eMins ? "past" : "upcoming";
+      } catch (e) {
+        return "upcoming";
+      }
+    }
+
+    function openChannelFromMeeting(chName) {
+      window._hynaActiveMsgChannel = chName || "# Globe Chat";
+      go("message", "Message");
+    }
+
+    function openScheduleMeetingModal() {
+      const overlay = document.getElementById("hyna-meeting-modal");
+      if (!overlay) return;
+      window._hynaMtgParticipants = new Set();
+
+      const tInp = document.getElementById("mtg-inp-title");
+      const descInp = document.getElementById("mtg-inp-desc");
+      const dInp = document.getElementById("mtg-inp-date");
+      if (tInp) tInp.value = "";
+      if (descInp) descInp.value = "";
+      if (dInp && !dInp.value) dInp.value = new Date().toISOString().slice(0, 10);
+
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
+      const emps = db.employees || [];
+      const pBox = document.getElementById("mtg-participants-box");
+      if (pBox) {
+        pBox.innerHTML = emps.length ? emps.map(e => `
+          <button type="button" class="hyna-part-chip" data-mtg-emp="${esc(e.id)}" onclick="toggleMeetingParticipant('${esc(e.id)}', this)">
+            <span>${esc(e.name)}</span>
+          </button>
+        `).join("") : `<span class="sub" style="font-size:12px">No employees added yet.</span>`;
+      }
+      const cntEl = document.getElementById("mtg-part-count");
+      if (cntEl) cntEl.textContent = "0";
+      overlay.classList.add("open");
+    }
+
+    function closeScheduleMeetingModal() {
+      const overlay = document.getElementById("hyna-meeting-modal");
+      if (overlay) overlay.classList.remove("open");
+    }
+
+    function toggleMeetingParticipant(empId, chipEl) {
+      if (!window._hynaMtgParticipants) window._hynaMtgParticipants = new Set();
+      if (window._hynaMtgParticipants.has(empId)) {
+        window._hynaMtgParticipants.delete(empId);
+        if (chipEl) chipEl.classList.remove("selected");
+      } else {
+        window._hynaMtgParticipants.add(empId);
+        if (chipEl) chipEl.classList.add("selected");
+      }
+      const cntEl = document.getElementById("mtg-part-count");
+      if (cntEl) cntEl.textContent = String(window._hynaMtgParticipants.size);
+    }
+
+    function toggleAllMeetingParticipants() {
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
+      const emps = db.employees || [];
+      if (!window._hynaMtgParticipants) window._hynaMtgParticipants = new Set();
+      const allSelected = emps.length > 0 && window._hynaMtgParticipants.size === emps.length;
+      window._hynaMtgParticipants = allSelected ? new Set() : new Set(emps.map(e => e.id));
+      document.querySelectorAll("#mtg-participants-box [data-mtg-emp]").forEach(ch => {
+        ch.classList.toggle("selected", !allSelected);
+      });
+      const cntEl = document.getElementById("mtg-part-count");
+      if (cntEl) cntEl.textContent = String(window._hynaMtgParticipants.size);
+    }
+
+    function submitScheduleMeetingModal() {
+      const title = (document.getElementById("mtg-inp-title")?.value || "").trim();
+      if (!title) { toast("Meeting title is required"); return; }
+      const description = (document.getElementById("mtg-inp-desc")?.value || "").trim();
+      const dateVal = document.getElementById("mtg-inp-date")?.value || new Date().toISOString().slice(0, 10);
+      const category = document.getElementById("mtg-inp-category")?.value || "Team Meeting";
+      const startTime = document.getElementById("mtg-inp-start")?.value || "10:00 AM";
+      const endTime = document.getElementById("mtg-inp-end")?.value || "11:00 AM";
+      const partIds = Array.from(window._hynaMtgParticipants || []);
+
+      let meetings = [];
+      try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
+      meetings.unshift({
+        id: uid("mtg"),
+        title,
+        description,
+        agenda: description,
+        channel: "# Globe Chat",
+        date: dateVal,
+        startTime,
+        endTime,
+        when: `${toDisplayDate(dateVal)}, ${startTime} - ${endTime}`,
+        category,
+        badge: startTime,
+        participants: partIds.length,
+        participantIds: partIds,
+        host: sessionStorage.getItem('hyna_user_name') || 'Admin'
+      });
+      localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+      window._hynaMeetingTabFilter = "all";
+      closeScheduleMeetingModal();
+      renderAdminModule('meeting', 'Meeting');
+      toast('Meeting scheduled & invitations sent');
+    }
+
     function removeAdminMeeting(idx) {
       let meetings = [];
       try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
       meetings.splice(idx, 1);
       localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
       renderAdminModule('meeting', 'Meeting');
-      toast('Meeting cancelled');
+      toast('Meeting removed');
     }
 
     function openAdminFile(fileId) {
