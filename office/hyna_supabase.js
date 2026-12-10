@@ -1,0 +1,684 @@
+(function (global) {
+  "use strict";
+
+  const SUPABASE_URL = "https://dswfycotgaqcxmzhvfkg.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_uZXU9WKEoRkxk4VJRQ9Ibg_LiSsdiM3";
+  const DB_KEY = "hyna_office_db_v1";
+  const FILES_KEY = "hyna_admin_files";
+  const MEETINGS_KEY = "hyna_admin_meetings";
+  const MESSAGES_KEY = "hyna_admin_messages";
+
+  const trackedIds = {};
+  let pushTimer = null;
+  let errorNotified = false;
+  let errorHandler = null;
+  let hydrateHandler = null;
+  let syncingNow = false;
+
+  function headers(extra) {
+    return Object.assign({
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + SUPABASE_KEY,
+      "Content-Type": "application/json"
+    }, extra || {});
+  }
+
+  function safeParse(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+  }
+
+  function notifyError(errMsg) {
+    HynaSupabase.lastError = errMsg;
+    if (typeof console !== "undefined" && console.warn) {
+      console.warn("[HynaSupabase]", errMsg);
+    }
+    if (!errorNotified && typeof errorHandler === "function") {
+      errorNotified = true;
+      errorHandler(errMsg);
+    }
+  }
+
+  async function supaReq(path, opts) {
+    if (typeof fetch !== "function") return { ok: false, status: 0, data: null, error: "fetch unavailable" };
+    try {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, opts || { headers: headers() });
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = text ? JSON.parse(text) : null; } catch (e) { parsed = text; }
+      if (!res.ok) {
+        const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
+        notifyError(msg + (parsed && parsed.code ? " (" + parsed.code + ")" : ""));
+        return { ok: false, status: res.status, data: parsed, error: msg };
+      }
+      return { ok: true, status: res.status, data: parsed, error: null };
+    } catch (err) {
+      notifyError(err && err.message ? err.message : "Network error");
+      return { ok: false, status: 0, data: null, error: String(err) };
+    }
+  }
+
+  async function upsertRows(table, rows) {
+    if (!rows || !rows.length) return { ok: true };
+    return await supaReq(table + "?on_conflict=id", {
+      method: "POST",
+      headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify(rows)
+    });
+  }
+
+  async function syncTable(table, rows) {
+    const cleanRows = (rows || []).filter(r => r && r.id);
+    const nextIds = new Set(cleanRows.map(r => String(r.id)));
+    const prevIds = trackedIds[table] || new Set();
+    const removed = Array.from(prevIds).filter(id => !nextIds.has(id));
+
+    if (cleanRows.length) {
+      const res = await upsertRows(table, cleanRows);
+      if (!res.ok) return res;
+    }
+    if (removed.length) {
+      const inClause = removed.map(id => '"' + String(id).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(",");
+      const delRes = await supaReq(table + "?id=in.(" + encodeURIComponent(inClause) + ")", {
+        method: "DELETE",
+        headers: headers({ "Prefer": "return=minimal" })
+      });
+      if (!delRes.ok) return delRes;
+    }
+    trackedIds[table] = nextIds;
+    return { ok: true };
+  }
+
+  function toIsoDate(val) {
+    if (!val) return new Date().toISOString().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+    const m = String(val).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function buildPayloadsFromDB(db) {
+    const emps = Array.isArray(db.employees) ? db.employees : [];
+    const empIds = new Set(emps.map(e => e.id));
+    const projs = Array.isArray(db.projects) ? db.projects : [];
+    const projIds = new Set(projs.map(p => p.id));
+
+    const employeeRows = emps.map(e => ({
+      id: e.id,
+      initials: e.initials || "HS",
+      name: e.name || "Staff Member",
+      email: (e.email || (e.id + "@hynastudio.com")).toLowerCase(),
+      designation: e.designation || "Staff",
+      department: e.department || "Engineering",
+      role: e.role || (/intern/i.test(e.designation || "") ? "intern" : "employee"),
+      role_badge: e.roleBadge || e.role_badge || "Staff",
+      capacity: e.capacity || "40 hrs/wk",
+      availability: e.availability || "100%",
+      joined: e.joined || "",
+      badge: e.badge || "NEW",
+      ctc: Number(e.ctc) || 0,
+      monthly_salary: e.monthly || e.monthly_salary || "₹0",
+      is_paid: Boolean(e.isPaid),
+      avatar_bg: e.avatarBg || "#e0e7ff",
+      avatar_color: e.avatarColor || "#4f46e5"
+    }));
+
+    const projectRows = projs.map(p => ({
+      id: p.id,
+      key: p.key || "PROJ",
+      name: p.name || "Untitled Project",
+      description: p.description || "",
+      icon: p.icon || "🚀",
+      start_date: p.start || "",
+      deadline: p.deadline || "",
+      amount: p.amount || "₹0",
+      status: p.status || "Planning",
+      project_type: p.project_type || "Application",
+      assignment_type: p.assignment_type || "Teams",
+      client_name: p.client_name || "",
+      health: p.health || "ON TRACK",
+      priority: p.priority || "Medium",
+      lead_id: p.lead_id && empIds.has(p.lead_id) ? p.lead_id : null,
+      lead_name: p.lead_name || "Unassigned",
+      allocated_count: Number(p.allocated_count) || 0,
+      progress: Number(p.progress) || 0,
+      total_modules: Number(p.total_modules) || 0,
+      completed_modules: Number(p.completed_modules) || 0,
+      docs: typeof p.docs === "string" ? p.docs : "",
+      completed_at: p.completed_at || null,
+      created_by: p.created_by || "ceo@hynastudio.com"
+    }));
+
+    const memberRows = (Array.isArray(db.project_members) ? db.project_members : [])
+      .filter(pm => projIds.has(pm.project_id) && empIds.has(pm.employee_id))
+      .map(pm => ({
+        id: pm.id || ("pm_" + pm.project_id + "_" + pm.employee_id),
+        project_id: pm.project_id,
+        employee_id: pm.employee_id,
+        role: pm.role || "member",
+        weekly_capacity: Number(pm.weekly_capacity) || 40,
+        assigned_by: pm.assigned_by || "admin",
+        assigned_at: pm.assigned_at || new Date().toISOString()
+      }));
+
+    const moduleRows = (Array.isArray(db.project_modules) ? db.project_modules : [])
+      .filter(m => projIds.has(m.project_id))
+      .map(m => ({
+        id: m.id,
+        project_id: m.project_id,
+        title: m.title || "Module",
+        description: m.description || "",
+        xp_reward: Number(m.xp_reward) || 0,
+        deadline: m.deadline || "",
+        sort_order: Number(m.sort_order) || 1
+      }));
+    const modIds = new Set(moduleRows.map(m => m.id));
+
+    const assignmentRows = (Array.isArray(db.module_assignments) ? db.module_assignments : [])
+      .filter(a => projIds.has(a.project_id) && modIds.has(a.module_id) && empIds.has(a.employee_id))
+      .map(a => ({
+        id: a.id || ("ma_" + a.module_id + "_" + a.employee_id),
+        project_id: a.project_id,
+        module_id: a.module_id,
+        employee_id: a.employee_id,
+        is_completed: Boolean(a.is_completed),
+        completed_at: a.completed_at || null,
+        completed_by: a.completed_by || null,
+        assigned_at: a.assigned_at || new Date().toISOString()
+      }));
+
+    const taskRows = [];
+    const milestoneRows = [];
+    const riskRows = [];
+    const auditRows = [];
+    const docFileRows = [];
+
+    projs.forEach(p => {
+      (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
+        const tid = String(t.id || (p.key + "-" + (101 + idx)));
+        taskRows.push({
+          id: tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid),
+          project_id: p.id,
+          summary: t.summary || t.title || "Task",
+          type: t.type || "Task",
+          priority: t.priority || "Medium",
+          assignee: t.assignee || "Unassigned",
+          status: t.status || "To Do"
+        });
+      });
+
+      (Array.isArray(p.milestones) ? p.milestones : []).forEach((ms, idx) => {
+        milestoneRows.push({
+          id: ms.id || ("ms_" + p.id + "_" + idx),
+          project_id: p.id,
+          title: ms.title || "Milestone",
+          due_date: ms.dueDate || ms.due_date || "",
+          status: ms.status || "Active",
+          created_by: ms.created_by || "Admin"
+        });
+      });
+
+      (Array.isArray(p.risks) ? p.risks : []).forEach((rk, idx) => {
+        riskRows.push({
+          id: rk.id || ("rsk_" + p.id + "_" + idx),
+          project_id: p.id,
+          title: rk.title || "Risk",
+          impact: rk.impact || "Medium",
+          likelihood: rk.likelihood || "Medium",
+          status: rk.status || "Logged",
+          created_by: rk.created_by || "Admin"
+        });
+      });
+
+      (Array.isArray(p.audit_trail) ? p.audit_trail : []).slice(0, 60).forEach((at, idx) => {
+        auditRows.push({
+          id: at.id || ("at_" + p.id + "_" + idx),
+          project_id: p.id,
+          actor_name: at.user || at.actor_name || "Admin",
+          action: at.action || "Updated workspace"
+        });
+      });
+
+      (Array.isArray(p.doc_files) ? p.doc_files : []).forEach((df, idx) => {
+        const cleanUrl = df.url && df.url.length <= 450000 ? df.url : "";
+        docFileRows.push({
+          id: df.id || ("pdoc_" + p.id + "_" + idx),
+          project_id: p.id,
+          name: df.name || "Document",
+          kind: df.kind || "pdf",
+          url: cleanUrl,
+          added_by: df.addedBy || df.added_by || "Admin",
+          size_label: df.sizeLabel || df.size_label || ""
+        });
+      });
+    });
+
+    const attRows = (Array.isArray(db.attendance) ? db.attendance : [])
+      .filter(a => empIds.has(a.employee_id))
+      .map(a => ({
+        id: a.id || ("att_" + a.employee_id + "_" + a.date),
+        employee_id: a.employee_id,
+        employee_name: a.employee_name || "Employee",
+        employee_email: a.employee_email || "",
+        att_date: toIsoDate(a.date),
+        check_in_time: a.time || "09:00 AM",
+        status: a.status || "On-Time",
+        is_late: Boolean(a.is_late),
+        shift_expected: a.shift_expected || db.shift_policy || "09:00 AM"
+      }));
+
+    const leaveRows = (Array.isArray(db.leave_requests) ? db.leave_requests : []).map(l => ({
+      id: l.id,
+      employee_id: l.employee_id && empIds.has(l.employee_id) ? l.employee_id : null,
+      employee_name: l.employee_name || "Employee",
+      employee_email: l.employee_email || "",
+      leave_type: l.leave_type || "Casual Leave (CL)",
+      start_date: toIsoDate(l.start_date),
+      end_date: toIsoDate(l.end_date || l.start_date),
+      days: Number(l.days) || 1,
+      reason: l.reason || "Personal Matter",
+      status: l.status || "Pending",
+      decided_at: l.decided_at || null,
+      decided_by: l.decided_by || null
+    }));
+
+    const xpRows = (Array.isArray(db.xp_transactions) ? db.xp_transactions : [])
+      .filter(x => empIds.has(x.employee_id))
+      .map(x => ({
+        id: x.id,
+        employee_id: x.employee_id,
+        project_id: x.project_id && projIds.has(x.project_id) ? x.project_id : null,
+        module_id: x.module_id && modIds.has(x.module_id) ? x.module_id : null,
+        amount: Number(x.amount) || 0,
+        reason: x.reason || ""
+      }));
+
+    const broadcastRows = (Array.isArray(db.broadcasts) ? db.broadcasts : []).map((b, idx) => ({
+      id: b.id || ("bc_" + idx),
+      title: b.title || "Announcement",
+      message: b.message || b.body || b.text || "",
+      author: b.author || "CEO"
+    }));
+
+    const cs = db.company_settings || {};
+    const settingsRow = [{
+      id: "default",
+      company_name: cs.companyName || "Hyna Studio",
+      tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
+      shift_policy: db.shift_policy || "09:00 AM",
+      extra: cs
+    }];
+
+    const ceoRow = [{
+      id: "default",
+      profile: db.ceo_profile || {}
+    }];
+
+    return {
+      employees: employeeRows,
+      projects: projectRows,
+      project_members: memberRows,
+      project_modules: moduleRows,
+      module_assignments: assignmentRows,
+      project_tasks: taskRows,
+      project_milestones: milestoneRows,
+      project_risks: riskRows,
+      project_audit_trail: auditRows,
+      project_doc_files: docFileRows,
+      attendance: attRows,
+      leave_requests: leaveRows,
+      xp_transactions: xpRows,
+      broadcasts: broadcastRows,
+      company_settings: settingsRow,
+      ceo_profile: ceoRow
+    };
+  }
+
+  async function pushFullDBImmediate(db) {
+    if (!db || syncingNow) return;
+    syncingNow = true;
+    try {
+      const p = buildPayloadsFromDB(db);
+      // Child deletions / upserts follow FK dependency order safely
+      await syncTable("module_assignments", p.module_assignments);
+      await syncTable("project_modules", p.project_modules);
+      await syncTable("project_members", p.project_members);
+      await syncTable("project_tasks", p.project_tasks);
+      await syncTable("project_milestones", p.project_milestones);
+      await syncTable("project_risks", p.project_risks);
+      await syncTable("project_audit_trail", p.project_audit_trail);
+      await syncTable("project_doc_files", p.project_doc_files);
+      await syncTable("xp_transactions", p.xp_transactions);
+      await syncTable("attendance", p.attendance);
+      await syncTable("leave_requests", p.leave_requests);
+      await syncTable("broadcasts", p.broadcasts);
+      await syncTable("projects", p.projects);
+      await syncTable("employees", p.employees);
+      await upsertRows("company_settings", p.company_settings);
+      await upsertRows("ceo_profile", p.ceo_profile);
+    } finally {
+      syncingNow = false;
+    }
+  }
+
+  const HynaSupabase = {
+    url: SUPABASE_URL,
+    key: SUPABASE_KEY,
+    lastError: null,
+
+    pushFullDB(db, immediate) {
+      if (pushTimer) clearTimeout(pushTimer);
+      if (immediate) return pushFullDBImmediate(db);
+      pushTimer = setTimeout(() => { pushFullDBImmediate(db); }, 220);
+    },
+
+    async syncFiles(filesArray) {
+      const list = Array.isArray(filesArray) ? filesArray : [];
+      const rows = list.map((f, idx) => ({
+        id: f.id || ("file_" + idx),
+        name: f.name || "Document",
+        folder: f.category || f.folder || "Designs",
+        project_name: f.projectName || f.project_name || "General Workspace",
+        url: f.url && f.url.length <= 450000 ? f.url : "",
+        size_label: f.sizeLabel || f.size_label || "Uploaded File",
+        uploaded_by: f.uploaded_by || "Admin"
+      }));
+      return await syncTable("workspace_files", rows);
+    },
+
+    async syncMeetings(meetingsArray) {
+      const list = Array.isArray(meetingsArray) ? meetingsArray : [];
+      const rows = list.map((mt, idx) => ({
+        id: mt.id || ("mt_" + idx + "_" + String(mt.title || "m").replace(/\W+/g, "")),
+        title: mt.title || "Meeting",
+        mode: mt.mode || "video",
+        meeting_date: toIsoDate(mt.date),
+        category: mt.category || mt.badge || "Team Meeting",
+        start_time: mt.startTime || "10:00 AM",
+        end_time: mt.endTime || "11:00 AM",
+        when_label: mt.when || "",
+        participant_ids: Array.isArray(mt.participantIds) ? mt.participantIds : [],
+        participants_count: Number(mt.participants) || 1,
+        host: mt.host || "Admin",
+        status: mt.status || "Upcoming"
+      }));
+      return await syncTable("meetings", rows);
+    },
+
+    async syncMessages(msgsArray) {
+      const list = Array.isArray(msgsArray) ? msgsArray : [];
+      const rows = list.map((m, idx) => ({
+        id: m.id || ("msg_" + idx + "_" + String(m.text || "").slice(0, 10).replace(/\W+/g, "")),
+        channel: m.channel || "globe",
+        sender_name: m.sender || "Admin",
+        body: m.text || "",
+        attachment_name: m.attachment || ""
+      }));
+      return await syncTable("messages", rows);
+    },
+
+    async pullFromCloud() {
+      const tables = [
+        "employees?select=*",
+        "projects?select=*&order=created_at.desc",
+        "project_members?select=*",
+        "project_modules?select=*&order=sort_order.asc",
+        "module_assignments?select=*",
+        "project_tasks?select=*",
+        "project_milestones?select=*",
+        "project_risks?select=*",
+        "project_audit_trail?select=*&order=logged_at.desc",
+        "project_doc_files?select=*&order=created_at.desc",
+        "workspace_files?select=*&order=created_at.desc",
+        "meetings?select=*&order=created_at.desc",
+        "messages?select=*&order=created_at.asc",
+        "attendance?select=*&order=att_date.desc",
+        "leave_requests?select=*&order=submitted_at.desc",
+        "xp_transactions?select=*",
+        "broadcasts?select=*&order=created_at.desc",
+        "company_settings?select=*",
+        "ceo_profile?select=*"
+      ];
+
+      const results = await Promise.all(tables.map(t => supaReq(t)));
+      if (!results[0].ok || !results[1].ok) return { ok: false, error: results[0].error || results[1].error };
+
+      const [
+        empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
+        wfileR, meetR, msgR, attR, lvR, xpR, bcR, csR, ceoR
+      ] = results.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+
+      // Record tracked IDs from Supabase
+      const rawSets = [
+        ["employees", empR], ["projects", projR], ["project_members", memR],
+        ["project_modules", modR], ["module_assignments", maR], ["project_tasks", taskR],
+        ["project_milestones", msR], ["project_risks", rkR], ["project_audit_trail", atR],
+        ["project_doc_files", pdocR], ["workspace_files", wfileR], ["meetings", meetR],
+        ["messages", msgR], ["attendance", attR], ["leave_requests", lvR],
+        ["xp_transactions", xpR], ["broadcasts", bcR]
+      ];
+      rawSets.forEach(([name, arr]) => {
+        trackedIds[name] = new Set(arr.map(x => String(x.id)));
+      });
+
+      const localDb = safeParse(localStorage.getItem(DB_KEY), null);
+      const cloudHasCore = empR.length > 0 || projR.length > 0 || attR.length > 0 || lvR.length > 0;
+
+      if (!cloudHasCore && localDb && ((localDb.employees && localDb.employees.length) || (localDb.projects && localDb.projects.length))) {
+        await pushFullDBImmediate(localDb);
+        const f = safeParse(localStorage.getItem(FILES_KEY), []);
+        const m = safeParse(localStorage.getItem(MEETINGS_KEY), []);
+        const msg = safeParse(localStorage.getItem(MESSAGES_KEY), []);
+        if (f.length) await this.syncFiles(f);
+        if (m.length) await this.syncMeetings(m);
+        if (msg.length) await this.syncMessages(msg);
+        return { ok: true, direction: "pushed_initial_local" };
+      }
+
+      if (cloudHasCore || empR.length || projR.length) {
+        const mappedEmps = empR.map(e => ({
+          id: e.id,
+          initials: e.initials || "HS",
+          name: e.name,
+          email: e.email,
+          designation: e.designation || "Staff",
+          department: e.department || "Engineering",
+          role: e.role || "employee",
+          roleBadge: e.role_badge || "Staff",
+          capacity: e.capacity || "40 hrs/wk",
+          availability: e.availability || "100%",
+          joined: e.joined || "",
+          badge: e.badge || "NEW",
+          ctc: Number(e.ctc) || 0,
+          monthly: e.monthly_salary || "₹0",
+          isPaid: Boolean(e.is_paid),
+          avatarBg: e.avatar_bg || "#e0e7ff",
+          avatarColor: e.avatar_color || "#4f46e5"
+        }));
+
+        const mappedProjs = projR.map(p => ({
+          id: p.id,
+          key: p.key || "PROJ",
+          name: p.name,
+          description: p.description || "",
+          icon: p.icon || "🚀",
+          iconBg: "#eff6ff",
+          iconColor: "#2563eb",
+          start: p.start_date || "",
+          deadline: p.deadline || "",
+          amount: p.amount || "₹0",
+          status: p.status || "Planning",
+          project_type: p.project_type || "Application",
+          assignment_type: p.assignment_type || "Teams",
+          client_name: p.client_name || "",
+          health: p.health || "ON TRACK",
+          priority: p.priority || "Medium",
+          priorityColor: p.priority === "High" ? "#ef4444" : (p.priority === "Medium" ? "#f59e0b" : "#3b82f6"),
+          lead_id: p.lead_id || null,
+          lead_name: p.lead_name || "Unassigned",
+          allocated_count: Number(p.allocated_count) || 0,
+          progress: Number(p.progress) || 0,
+          total_modules: Number(p.total_modules) || 0,
+          completed_modules: Number(p.completed_modules) || 0,
+          docs: p.docs || "",
+          completed_at: p.completed_at || null,
+          created_by: p.created_by || "",
+          created_at: p.created_at || "",
+          tasks: taskR.filter(t => t.project_id === p.id).map(t => ({
+            id: String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id,
+            summary: t.summary,
+            type: t.type || "Task",
+            priority: t.priority || "Medium",
+            assignee: t.assignee || "Unassigned",
+            status: t.status || "To Do"
+          })),
+          milestones: msR.filter(m => m.project_id === p.id).map(m => ({
+            id: m.id,
+            title: m.title,
+            dueDate: m.due_date || "",
+            status: m.status || "Active"
+          })),
+          risks: rkR.filter(r => r.project_id === p.id).map(r => ({
+            id: r.id,
+            title: r.title,
+            impact: r.impact || "Medium",
+            likelihood: r.likelihood || "Medium",
+            status: r.status || "Logged"
+          })),
+          audit_trail: atR.filter(a => a.project_id === p.id).map(a => ({
+            id: a.id,
+            user: a.actor_name || "Admin",
+            action: a.action,
+            timestamp: a.logged_at ? new Date(a.logged_at).toLocaleString("en-GB") : ""
+          })),
+          doc_files: pdocR.filter(df => df.project_id === p.id).map(df => ({
+            id: df.id,
+            name: df.name,
+            kind: df.kind || "pdf",
+            url: df.url || "",
+            addedBy: df.added_by || "Admin",
+            addedAt: df.created_at ? String(df.created_at).slice(0, 10) : "",
+            sizeLabel: df.size_label || ""
+          }))
+        }));
+
+        const cs = csR[0];
+        const ceo = ceoR[0];
+        const base = localDb || {};
+        const hydratedDb = Object.assign({}, base, {
+          employees: mappedEmps,
+          projects: mappedProjs,
+          project_members: memR,
+          project_modules: modR,
+          module_assignments: maR,
+          attendance: attR.map(a => ({
+            id: a.id,
+            employee_id: a.employee_id,
+            employee_name: a.employee_name,
+            employee_email: a.employee_email || "",
+            date: a.att_date,
+            time: a.check_in_time,
+            status: a.status || "On-Time",
+            is_late: Boolean(a.is_late),
+            shift_expected: a.shift_expected || "09:00 AM",
+            timestamp: a.recorded_at || new Date().toISOString()
+          })),
+          leave_requests: lvR,
+          xp_transactions: xpR,
+          broadcasts: bcR.map(b => ({
+            id: b.id,
+            title: b.title,
+            message: b.message,
+            author: b.author || "CEO",
+            created_at: b.created_at
+          })),
+          shift_policy: (cs && cs.shift_policy) || base.shift_policy || "09:00 AM",
+          company_settings: (cs && cs.extra && Object.keys(cs.extra).length) ? cs.extra : (base.company_settings || {}),
+          ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
+          seed_purged_v5: true,
+          seed_purged_v6: true
+        });
+        localStorage.setItem(DB_KEY, JSON.stringify(hydratedDb));
+      }
+
+      if (wfileR.length) {
+        const mappedFiles = wfileR.map(f => ({
+          id: f.id,
+          name: f.name,
+          category: f.folder || "Designs",
+          projectName: f.project_name || "General Workspace",
+          url: f.url || "",
+          sizeLabel: f.size_label || "Uploaded File",
+          addedAt: f.created_at ? new Date(f.created_at).toLocaleDateString("en-GB") : ""
+        }));
+        localStorage.setItem(FILES_KEY, JSON.stringify(mappedFiles));
+      }
+
+      if (meetR.length) {
+        const mappedMeets = meetR.map(m => ({
+          id: m.id,
+          title: m.title,
+          mode: m.mode || "video",
+          date: m.meeting_date,
+          category: m.category || "Team Meeting",
+          startTime: m.start_time || "10:00 AM",
+          endTime: m.end_time || "11:00 AM",
+          when: m.when_label || (m.meeting_date + ", " + (m.start_time || "10:00 AM")),
+          badge: m.category || "Team Meeting",
+          participantIds: Array.isArray(m.participant_ids) ? m.participant_ids : [],
+          participants: Number(m.participants_count) || 1,
+          host: m.host || "Admin",
+          status: m.status || "Upcoming"
+        }));
+        localStorage.setItem(MEETINGS_KEY, JSON.stringify(mappedMeets));
+      }
+
+      if (msgR.length) {
+        const mappedMsgs = msgR.map(m => ({
+          id: m.id,
+          channel: m.channel || "globe",
+          sender: m.sender_name || "Admin",
+          text: m.body || "",
+          attachment: m.attachment_name || "",
+          at: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+        }));
+        localStorage.setItem(MESSAGES_KEY, JSON.stringify(mappedMsgs));
+      }
+
+      if (typeof hydrateHandler === "function") hydrateHandler();
+      return { ok: true, direction: "pulled_from_cloud" };
+    },
+
+    async syncLoginDirectory() {
+      const res = await supaReq("employees?select=id,initials,name,email,designation,department,role");
+      if (!res.ok || !Array.isArray(res.data) || !res.data.length) return;
+      const localDb = safeParse(localStorage.getItem(DB_KEY), { employees: [] });
+      const byEmail = {};
+      (localDb.employees || []).forEach(e => {
+        if (e && e.email) byEmail[String(e.email).toLowerCase()] = e;
+      });
+      res.data.forEach(cloudEmp => {
+        const em = String(cloudEmp.email || "").toLowerCase();
+        byEmail[em] = Object.assign({}, byEmail[em] || {}, {
+          id: cloudEmp.id,
+          initials: cloudEmp.initials || "HS",
+          name: cloudEmp.name,
+          email: em,
+          designation: cloudEmp.designation || "Staff",
+          department: cloudEmp.department || "Engineering",
+          role: cloudEmp.role || "employee"
+        });
+      });
+      localDb.employees = Object.values(byEmail);
+      localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+    },
+
+    init(opts) {
+      opts = opts || {};
+      hydrateHandler = opts.onHydrated || null;
+      errorHandler = opts.onError || null;
+      return this.pullFromCloud();
+    }
+  };
+
+  global.HynaSupabase = HynaSupabase;
+})(typeof window !== "undefined" ? window : globalThis);

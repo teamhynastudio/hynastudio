@@ -5120,6 +5120,7 @@
     </div>
   </div>
 
+  <script src="/office/hyna_supabase.js"></script>
   <script>
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
@@ -5755,6 +5756,7 @@
 
       save(db) {
         localStorage.setItem(DB_KEY, JSON.stringify(db));
+        if (typeof HynaSupabase !== "undefined") HynaSupabase.pushFullDB(db);
       },
 
       resolveCurrentUser() {
@@ -7846,6 +7848,7 @@
                 adminFiles.forEach(a => { if (a.url && a.url.startsWith("data:")) a.url = ""; });
                 localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
               }
+              if (typeof HynaSupabase !== "undefined") HynaSupabase.syncFiles(adminFiles);
               window._hynaSelectedUploadFolder = folderVal;
               window._hynaSelectedUploadProject = projVal;
               renderAdminModule("files", "Files");
@@ -7915,6 +7918,7 @@
             } catch (err) {
               localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
             }
+            if (typeof HynaSupabase !== "undefined") HynaSupabase.syncFiles(adminFiles);
             window._hynaSelectedUploadFolder = catVal;
             window._hynaSelectedUploadProject = projVal;
             renderAdminModule("files", "Files");
@@ -8130,6 +8134,7 @@
         const delAllBtn = document.getElementById("adm-meet-delete-all");
         if (delAllBtn && allCount) delAllBtn.onclick = () => {
           localStorage.setItem('hyna_admin_meetings', '[]');
+          if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMeetings([]);
           renderAdminModule("meeting", "Meeting");
           toast("All meetings deleted");
         };
@@ -8141,6 +8146,7 @@
             const cur = normalizeStatus(meetings[idx]);
             meetings[idx].status = cur === "Live" ? "Past" : "Live";
             localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+            if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMeetings(meetings);
             renderAdminModule("meeting", "Meeting");
           };
         });
@@ -8183,6 +8189,7 @@
             status: "Upcoming"
           });
           localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+          if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMeetings(meetings);
           closeMeetModal();
           window._hynaMeetFilter = "Upcoming";
           renderAdminModule("meeting", "Meeting");
@@ -8301,6 +8308,7 @@
             at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           });
           localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMessages(msgs);
           renderAdminModule('message', 'Message');
           const restoredInp = document.getElementById("admin-msg-input");
           if (restoredInp) restoredInp.focus();
@@ -9615,6 +9623,7 @@
       try { meetings = JSON.parse(localStorage.getItem('hyna_admin_meetings') || '[]'); } catch (e) { }
       meetings.splice(idx, 1);
       localStorage.setItem('hyna_admin_meetings', JSON.stringify(meetings));
+      if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMeetings(meetings);
       renderAdminModule('meeting', 'Meeting');
       toast('Meeting cancelled');
     }
@@ -9640,6 +9649,7 @@
       try { adminFiles = JSON.parse(localStorage.getItem('hyna_admin_files') || '[]'); } catch (e) { }
       adminFiles = adminFiles.filter(f => f.id !== fileId);
       localStorage.setItem('hyna_admin_files', JSON.stringify(adminFiles));
+      if (typeof HynaSupabase !== "undefined") HynaSupabase.syncFiles(adminFiles);
       renderAdminModule('files', 'Files');
       toast('File removed');
     }
@@ -12245,15 +12255,6 @@ Chief Executive Officer | HynaStudio`;
                   ` : `
                     <div style="background:#ffffff;border-radius:12px;padding:28px;max-width:540px;width:100%;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.22)">
                       <div style="width:54px;height:54px;border-radius:14px;background:${selDoc.kind === 'pdf' ? '#fee2e2' : '#eef4ff'};color:${selDoc.kind === 'pdf' ? '#dc2626' : '#2f5bff'};display:grid;place-items:center;margin:0 auto 14px">${selDoc.kind === 'link' ? linkIcon : pdfIcon}</div>
-                      <div style="font-size:17px;font-weight:800;color:#0f1230;margin-bottom:6px">${esc(selDoc.name)}</div>
-                      <div class="sub" style="margin-bottom:16px">${esc(selDoc.sizeLabel || (selDoc.url ? 'Ready to preview or open' : 'Attached workspace document'))}</div>
-                      ${selDoc.url ? `<button type="button" class="pill p" onclick="window.open('${esc(selDoc.url)}','_blank','noopener,noreferrer')" style="padding:9px 20px">Open Document in New Tab ↗</button>` : `<span class="sub">No file URL payload attached (saved record only)</span>`}
-                    </div>
-                  `))}
-                </div>
-              ` : `
-                <div class="empty" style="margin:auto">
-                  <b>No document selected</b>
                   Upload a PDF or add a document link on the left panel to preview it here.
                 </div>
               `}
@@ -13192,6 +13193,28 @@ Chief Executive Officer | HynaStudio`;
       if (tbE && topUser.email) tbE.textContent = topUser.email;
     }
     renderEmployees();
+
+    if (typeof HynaSupabase !== "undefined") {
+      HynaSupabase.init({
+        onHydrated: () => {
+          if (typeof syncEFromDB === "function") syncEFromDB();
+          if (typeof renderEmployees === "function") renderEmployees();
+          if (typeof syncCeoShellIdentity === "function") syncCeoShellIdentity();
+          const activeBtn = document.querySelector(".nav.on");
+          const curTab = (activeBtn && activeBtn.dataset && activeBtn.dataset.k) ? activeBtn.dataset.k : "dashboard";
+          if (curTab === "dashboard" && typeof initDashboardView === "function") initDashboardView();
+          else if (curTab === "projects" && typeof renderProjectsSection === "function") renderProjectsSection();
+          else if (curTab === "attendance" && typeof renderAttendance === "function") renderAttendance();
+          else if (curTab === "leaves" && typeof renderLeavesSection === "function") renderLeavesSection();
+          else if (typeof renderAdminModule === "function") renderAdminModule(curTab, curTab);
+        },
+        onError: (msg) => {
+          if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
+            toast("Supabase needs table/RLS SQL setup to sync cloud data");
+          }
+        }
+      });
+    }
 
     /* Smooth Pure-GPU Crossfade Reveal + Staggered Entrance */
     (function () {

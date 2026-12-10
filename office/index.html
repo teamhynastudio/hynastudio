@@ -1512,6 +1512,7 @@
       </div>
     </div>
   </div>
+  <script src="/office/hyna_supabase.js"></script>
   <script>
     (function () {
       var dotsHost = document.getElementById('dots');
@@ -1876,6 +1877,10 @@
           }
         }
       });
+
+      if (typeof HynaSupabase !== "undefined") {
+        HynaSupabase.syncLoginDirectory();
+      }
     })();
   </script>
 </body>
