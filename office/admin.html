@@ -5529,7 +5529,7 @@
           seed_purged_v6: true
         };
         this.seedDefaultCompanyData(emptyDb);
-        this.save(emptyDb);
+        this.save(emptyDb, { skipCloud: true });
         return emptyDb;
       },
 
@@ -5626,7 +5626,7 @@
         db.deleted_project_ids = db.deleted_project_ids || [];
 
         if (changed) {
-          this.save(db);
+          this.save(db, { skipCloud: true });
         }
         return db;
       },
@@ -5902,9 +5902,9 @@
         this.save(db);
       },
 
-      save(db) {
+      save(db, opts) {
         localStorage.setItem(DB_KEY, JSON.stringify(db));
-        if (typeof HynaSupabase !== "undefined") HynaSupabase.pushFullDB(db);
+        if (!(opts && opts.skipCloud) && typeof HynaSupabase !== "undefined") HynaSupabase.pushFullDB(db);
       },
 
       resolveCurrentUser() {

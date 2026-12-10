@@ -485,7 +485,7 @@
       const rows = list.map((m, idx) => ({
         id: m.id || ("msg_" + idx + "_" + String(m.text || "").slice(0, 10).replace(/\W+/g, "")),
         channel: m.channel || "globe",
-        sender_name: m.sender || "Admin",
+        sender_name: m.sender || m.from || "Admin",
         body: m.text || "",
         attachment_name: m.attachment || ""
       }));
@@ -729,6 +729,7 @@
           id: m.id,
           channel: m.channel || "globe",
           sender: m.sender_name || "Admin",
+          from: m.sender_name || "Admin",
           text: m.body || "",
           attachment: m.attachment_name || "",
           at: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
