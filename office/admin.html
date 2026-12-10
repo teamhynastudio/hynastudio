@@ -31,7 +31,7 @@
   <style id="hyna-critical-css">
     html,
     body {
-      background: #ebf0f9;
+      background: #ffffff;
     }
 
     #hyna-entry-splash {
@@ -108,7 +108,7 @@
     html.hyna-entering .app {
       position: relative;
       z-index: 1;
-      background: linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%);
+      background: #ffffff;
     }
   </style>
   <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
@@ -118,8 +118,8 @@
     rel="stylesheet">
   <style>
     :root {
-      --bg: #ebf0f9;
-      --card-bg: #f1f5fc;
+      --bg: #ffffff;
+      --card-bg: #ffffff;
       --tx: #0f1230;
       --mu: #5b6275;
       --ac: #2f5bff;
@@ -127,12 +127,12 @@
       --ok: #10b26c;
       --wr: #f59e0b;
       --er: #ef2b2b;
-      --border: rgba(255, 255, 255, 0.85);
-      --sh1: rgba(174, 190, 218, 0.45);
-      --sh2: rgba(255, 255, 255, 0.94);
-      --o: -7px -7px 16px rgba(255, 255, 255, 0.94), 8px 8px 18px rgba(174, 190, 218, 0.45);
-      --os: -4px -4px 10px rgba(255, 255, 255, 0.92), 5px 5px 12px rgba(174, 190, 218, 0.38);
-      --i: inset 4px 4px 9px rgba(174, 190, 218, 0.44), inset -4px -4px 9px rgba(255, 255, 255, 0.92);
+      --border: #eaedf5;
+      --sh1: rgba(30, 40, 90, 0.08);
+      --sh2: rgba(255, 255, 255, 0.96);
+      --o: 0 4px 18px rgba(30, 40, 90, 0.08);
+      --os: 0 2px 10px rgba(30, 40, 90, 0.06);
+      --i: inset 2px 2px 6px rgba(30, 40, 90, 0.05), inset -2px -2px 6px rgba(255, 255, 255, 0.9);
       --side-w: 232px;
     }
 
@@ -169,9 +169,9 @@
       flex-shrink: 0;
       height: calc(100vh - 36px);
       border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
       box-shadow: var(--o);
-      background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
+      background: var(--card-bg);
       display: flex;
       flex-direction: column;
       padding: 20px 14px 16px;
@@ -719,10 +719,10 @@
 
     .card {
       border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
       box-shadow: var(--o);
       padding: 20px;
-      background: linear-gradient(145deg, #f8fbff 0%, #eff5ff 100%);
+      background: var(--card-bg);
     }
 
     .grid {
@@ -4466,196 +4466,6 @@
       padding: 8px 12px;
     }
 
-    /* ============================================================
-       Cohesive Soft Ice-Blue Neumorphism Theme Layer
-       ============================================================ */
-    html,
-    body,
-    .app {
-      background: radial-gradient(circle at 14% 12%, #f7faff 0%, rgba(247, 250, 255, 0) 48%),
-        radial-gradient(circle at 88% 86%, #e4ebf7 0%, rgba(228, 235, 247, 0) 52%),
-        linear-gradient(145deg, #f2f6fe 0%, #e8eef8 100%) !important;
-    }
-
-    .side {
-      background: linear-gradient(155deg, #f5f9ff 0%, #eaeff9 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.9) !important;
-      border-radius: 26px !important;
-      box-shadow: -8px -8px 20px rgba(255, 255, 255, 0.94), 10px 10px 24px rgba(174, 190, 218, 0.46) !important;
-    }
-
-    .brand-frame {
-      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.92), 4px 4px 12px rgba(15, 23, 42, 0.16) !important;
-    }
-
-    .nav {
-      border-radius: 14px !important;
-      transition: all 0.22s cubic-bezier(.16, 1, .3, 1) !important;
-    }
-
-    .nav:hover {
-      background: rgba(255, 255, 255, 0.65) !important;
-      box-shadow: -2px -2px 6px rgba(255, 255, 255, 0.85), 3px 3px 8px rgba(174, 190, 218, 0.3) !important;
-    }
-
-    .nav.on {
-      background: linear-gradient(145deg, #e5eeff 0%, #d8e5fe 100%) !important;
-      border-color: rgba(255, 255, 255, 0.85) !important;
-      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.9), 4px 4px 10px rgba(164, 182, 216, 0.42), inset 1px 1px 2px rgba(255, 255, 255, 0.78) !important;
-      color: #2f5bff !important;
-    }
-
-    .top-bar {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      padding: 4px 4px 6px !important;
-      min-height: 54px !important;
-    }
-
-    .tb-search-wrap {
-      background: linear-gradient(145deg, #f6f9ff 0%, #edf2fa 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.9) !important;
-      box-shadow: -4px -4px 10px rgba(255, 255, 255, 0.92), 5px 5px 12px rgba(174, 190, 218, 0.38) !important;
-    }
-
-    .tb-search-wrap:focus-within {
-      background: #f5f8ff !important;
-      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.36), inset -3px -3px 7px rgba(255, 255, 255, 0.92), 0 0 0 2px rgba(47, 91, 255, 0.16) !important;
-    }
-
-    .tb-icon-btn,
-    .logout-btn,
-    .badge,
-    .av,
-    .tb-profile {
-      background: linear-gradient(145deg, #f6f9ff 0%, #eaeff8 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.9) !important;
-      box-shadow: -4px -4px 9px rgba(255, 255, 255, 0.92), 4px 4px 10px rgba(174, 190, 218, 0.42) !important;
-    }
-
-    .tb-icon-btn:hover,
-    .logout-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: -5px -5px 12px rgba(255, 255, 255, 0.96), 6px 6px 14px rgba(174, 190, 218, 0.5) !important;
-    }
-
-    .tb-icon-btn:active,
-    .logout-btn:active {
-      transform: translateY(0) scale(0.97);
-      box-shadow: inset 3px 3px 6px rgba(174, 190, 218, 0.45), inset -3px -3px 6px rgba(255, 255, 255, 0.92) !important;
-    }
-
-    /* Raised Neumorphic Surface Cards Across Dashboard & All Modules */
-    .card,
-    #v-dashboard .adm-card,
-    .tasks-proj-card,
-    .ws-topbar,
-    .ws-kpi-card,
-    .ws-alloc-panel,
-    .ws-docs-sidebar,
-    .ws-docs-preview,
-    .adm-meet-canvas,
-    .adm-msg-shell,
-    .pt-card,
-    .pt-table-wrap,
-    .ceod-card {
-      background: linear-gradient(145deg, #f6f9ff 0%, #edf2fa 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.88) !important;
-      box-shadow: -7px -7px 16px rgba(255, 255, 255, 0.94), 8px 8px 18px rgba(174, 190, 218, 0.46) !important;
-      border-radius: 24px !important;
-    }
-
-    #v-dashboard .adm-stat:hover,
-    .tasks-proj-card:hover {
-      transform: translateY(-2px);
-      box-shadow: -9px -9px 20px rgba(255, 255, 255, 0.96), 11px 11px 24px rgba(170, 187, 216, 0.54) !important;
-    }
-
-    #v-dashboard .adm-stat .ico {
-      border: 1px solid rgba(255, 255, 255, 0.85) !important;
-      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.9), 4px 4px 10px rgba(174, 190, 218, 0.36) !important;
-    }
-
-    /* Embossed Inset Bars, Project Overview Rows, List Rows & Form Fields */
-    #v-dashboard .adm-proj-row,
-    .row,
-    .ws-alloc-item,
-    .ws-docs-item,
-    .adm-meet-item,
-    .tasks-proj-foot {
-      background: linear-gradient(145deg, #f3f7fe 0%, #eaeff8 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.85) !important;
-      box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.86), 4px 4px 10px rgba(174, 190, 218, 0.34) !important;
-    }
-
-    #v-dashboard .adm-proj-row {
-      background: #eaf0fa !important;
-      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92) !important;
-      border: 1px solid rgba(255, 255, 255, 0.72) !important;
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    #v-dashboard .adm-proj-row:hover {
-      transform: translateY(-1px);
-    }
-
-    #v-dashboard .adm-pill {
-      border: 1px solid rgba(255, 255, 255, 0.82) !important;
-      box-shadow: -4px -4px 10px rgba(255, 255, 255, 0.88), 5px 5px 12px rgba(174, 190, 218, 0.36), inset 1px 1px 2px rgba(255, 255, 255, 0.65) !important;
-      border-radius: 20px !important;
-    }
-
-    .search:not(.tb-search-wrap .search),
-    .ws-alloc-grid,
-    .adm-part-picker,
-    .adm-msg-inputbar,
-    .adm-meet-tabs,
-    .ws-alloc-seg {
-      background: #e9eff9 !important;
-      border: 1px solid rgba(255, 255, 255, 0.78) !important;
-      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92) !important;
-    }
-
-    .search:not(.tb-search-wrap .search):focus {
-      background: #f2f6fe !important;
-      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92), 0 0 0 2px rgba(47, 91, 255, 0.18) !important;
-    }
-
-    .pill,
-    .ws-tab-btn,
-    .adm-meet-tabs button.active,
-    .ws-alloc-seg button.active {
-      box-shadow: -3px -3px 7px rgba(255, 255, 255, 0.9), 3px 3px 8px rgba(174, 190, 218, 0.38) !important;
-    }
-
-    .pill:not(.p):not(.ok):not(.wr):not(.er):not(.on) {
-      background: linear-gradient(145deg, #f6f9ff 0%, #eaeff8 100%) !important;
-      border-color: rgba(255, 255, 255, 0.88) !important;
-    }
-
-    .pill:active {
-      box-shadow: inset 2px 2px 5px rgba(174, 190, 218, 0.45), inset -2px -2px 5px rgba(255, 255, 255, 0.9) !important;
-    }
-
-    .adm-msg-side {
-      background: linear-gradient(160deg, #f4f8ff 0%, #e9eff9 100%) !important;
-      border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
-    }
-
-    .adm-msg-main,
-    .adm-msg-composer {
-      background: transparent !important;
-    }
-
-    .modal-card,
-    .np-modal,
-    .adm-meet-modal-card {
-      background: linear-gradient(155deg, #f6f9ff 0%, #ecf1fa 100%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.92) !important;
-      box-shadow: 0 24px 60px rgba(30, 41, 75, 0.2), -6px -6px 16px rgba(255, 255, 255, 0.7) !important;
-    }
-
     /* Employee Leave Monitoring & Sidebar Badge */
     .nav-count-badge {
       margin-left: auto;
@@ -4692,9 +4502,9 @@
 
     .lv-select {
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      background: #e9eff9;
-      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      background: #ffffff;
+      box-shadow: var(--os);
       color: var(--tx);
       padding: 9px 14px;
       font: inherit;
@@ -4705,7 +4515,8 @@
     }
 
     .lv-select:focus {
-      box-shadow: inset 3px 3px 7px rgba(174, 190, 218, 0.42), inset -3px -3px 7px rgba(255, 255, 255, 0.92), 0 0 0 2px rgba(47, 91, 255, 0.18);
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px var(--ac-glow);
     }
 
     .lv-active-strip {
@@ -4729,16 +4540,15 @@
       gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: linear-gradient(145deg, #fff8ed 0%, #fef0d6 100%);
+      background: #fff8ed;
       border: 1px solid rgba(245, 158, 11, 0.28);
       color: #92400e;
       font-size: 12px;
       font-weight: 600;
-      box-shadow: -2px -2px 6px rgba(255, 255, 255, 0.85), 3px 3px 8px rgba(174, 190, 218, 0.25);
     }
 
     .lv-away-chip.upcoming {
-      background: linear-gradient(145deg, #f0f5ff 0%, #e4ecff 100%);
+      background: #eef4ff;
       border-color: rgba(47, 91, 255, 0.22);
       color: #1e40af;
     }
@@ -4747,8 +4557,7 @@
       width: 112px;
       height: 7px;
       border-radius: 999px;
-      background: #e6edf8;
-      box-shadow: inset 2px 2px 4px rgba(174, 190, 218, 0.48), inset -2px -2px 4px rgba(255, 255, 255, 0.9);
+      background: #edf1f8;
       overflow: hidden;
       margin-top: 5px;
     }
@@ -5124,16 +4933,21 @@
           <div class="hd">
             <div>
               <h1 id="lv-page-title">Leave Management &amp; Monitoring</h1>
-              <div class="sub" id="lv-page-sub">Monitor employee leave availability, track active &amp; upcoming absences, and adjudicate team leave requests.</div>
+              <div class="sub" id="lv-page-sub">Monitor employee leave availability, track active &amp; upcoming
+                absences, and adjudicate team leave requests.</div>
             </div>
             <button class="pill p" id="btn-apply-leave" onclick="openLeaveModal()">+ Log / Apply Leave</button>
           </div>
 
           <div class="grid g4-lv" style="margin:20px 0" id="leave-kpis">
-            <div class="card stat"><small>ON LEAVE TODAY</small><b class="wr" id="lv-active-count">0</b><span class="sub">Employees away today</span></div>
-            <div class="card stat"><small>PENDING APPROVALS</small><b class="wr" id="lv-pending-count">0</b><span class="sub">Awaiting executive review</span></div>
-            <div class="card stat"><small>APPROVED REQUESTS</small><b class="ok" id="lv-approved-count">0</b><span class="sub">Granted this cycle</span></div>
-            <div class="card stat"><small>STAFF AVAILABILITY</small><b id="lv-balance-stat">100%</b><span class="sub">Team availability today</span></div>
+            <div class="card stat"><small>ON LEAVE TODAY</small><b class="wr" id="lv-active-count">0</b><span
+                class="sub">Employees away today</span></div>
+            <div class="card stat"><small>PENDING APPROVALS</small><b class="wr" id="lv-pending-count">0</b><span
+                class="sub">Awaiting executive review</span></div>
+            <div class="card stat"><small>APPROVED REQUESTS</small><b class="ok" id="lv-approved-count">0</b><span
+                class="sub">Granted this cycle</span></div>
+            <div class="card stat"><small>STAFF AVAILABILITY</small><b id="lv-balance-stat">100%</b><span
+                class="sub">Team availability today</span></div>
           </div>
 
           <div id="lv-active-banner" class="card hide" style="margin-bottom:20px;padding:16px 20px"></div>
@@ -5142,13 +4956,15 @@
             <div class="hd" style="margin-bottom:8px">
               <div>
                 <h2>Employee Leave Monitor</h2>
-                <div class="sub">Track annual quota (18 days), active absences, pending approvals, and latest leave window for each team member.</div>
+                <div class="sub">Track annual quota (18 days), active absences, pending approvals, and latest leave
+                  window for each team member.</div>
               </div>
               <span class="tag" id="lv-monitor-count-tag">0 Employees</span>
             </div>
 
             <div class="lv-toolbar">
-              <input id="lv-search" class="search" placeholder="Search employee, email, department, or leave reason…" oninput="setLeaveSearchQuery(this.value)" style="max-width:340px;margin:0">
+              <input id="lv-search" class="search" placeholder="Search employee, email, department, or leave reason…"
+                oninput="setLeaveSearchQuery(this.value)" style="max-width:340px;margin:0">
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                 <select id="lv-dept-filter" class="lv-select" onchange="setLeaveDeptFilter(this.value)">
                   <option value="all">All Departments</option>
@@ -5197,8 +5013,8 @@
                   onclick="filterLeaveRequests('Approved', this)">Approved</button>
                 <button class="pill" data-lv-filter="Rejected"
                   onclick="filterLeaveRequests('Rejected', this)">Rejected</button>
-                <button class="pill" data-lv-filter="ActiveToday"
-                  onclick="filterLeaveRequests('ActiveToday', this)">On Leave Today</button>
+                <button class="pill" data-lv-filter="ActiveToday" onclick="filterLeaveRequests('ActiveToday', this)">On
+                  Leave Today</button>
               </div>
             </div>
             <div id="leaves-list" style="margin-top:14px"></div>
@@ -7300,7 +7116,7 @@
                     ${projectsList.slice(0, 3).map(p => {
           const pct = Math.min(100, Math.max(0, Number(p.progress) || 0));
           return `
-                        <div class="adm-proj-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:14px;background:#eaf0fa;cursor:pointer" onclick="go('projects','Projects')">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:14px;background:#f7f9ff;cursor:pointer" onclick="go('projects','Projects')">
                           <span style="font-weight:600;font-size:13.5px;color:#0f1230">${esc(p.name)}</span>
                           <span class="tag" style="font-size:10px">${pct}% • ${esc(p.status || 'Active')}</span>
                         </div>`;
