@@ -14,6 +14,9 @@
   let errorHandler = null;
   let hydrateHandler = null;
   let syncingNow = false;
+  let queuedFullDb = null;
+  let initPromise = null;
+  let isInitializing = false;
 
   function headers(extra) {
     const h = {
@@ -83,16 +86,11 @@
     });
   }
 
-  async function syncTable(table, rows) {
+  async function deleteRemovedRows(table, rows) {
     const cleanRows = (rows || []).filter(r => r && r.id);
     const nextIds = new Set(cleanRows.map(r => String(r.id)));
     const prevIds = trackedIds[table] || new Set();
     const removed = Array.from(prevIds).filter(id => !nextIds.has(id));
-
-    if (cleanRows.length) {
-      const res = await upsertRows(table, cleanRows);
-      if (!res.ok) return res;
-    }
     if (removed.length) {
       const inClause = removed.map(id => '"' + String(id).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(",");
       const delRes = await supaReq(table + "?id=in.(" + encodeURIComponent(inClause) + ")", {
@@ -103,6 +101,15 @@
     }
     trackedIds[table] = nextIds;
     return { ok: true };
+  }
+
+  async function syncTable(table, rows) {
+    const cleanRows = (rows || []).filter(r => r && r.id);
+    if (cleanRows.length) {
+      const res = await upsertRows(table, cleanRows);
+      if (!res.ok) return res;
+    }
+    return await deleteRemovedRows(table, cleanRows);
   }
 
   function toIsoDate(val) {
@@ -132,7 +139,7 @@
       availability: e.availability || "100%",
       joined: e.joined || "",
       badge: e.badge || "NEW",
-      ctc: Number(e.ctc) || 0,
+      ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
       monthly_salary: e.monthly || e.monthly_salary || "₹0",
       is_paid: Boolean(e.isPaid),
       avatar_bg: e.avatarBg || "#e0e7ff",
@@ -350,28 +357,80 @@
     };
   }
 
+  async function pushSingleSnapshot(db) {
+    const p = buildPayloadsFromDB(db);
+    // 1. Upsert parents before children so FK constraints never reject new child rows
+    const upsertOrder = [
+      ["employees", p.employees],
+      ["projects", p.projects],
+      ["project_members", p.project_members],
+      ["project_modules", p.project_modules],
+      ["module_assignments", p.module_assignments],
+      ["project_tasks", p.project_tasks],
+      ["project_milestones", p.project_milestones],
+      ["project_risks", p.project_risks],
+      ["project_audit_trail", p.project_audit_trail],
+      ["project_doc_files", p.project_doc_files],
+      ["attendance", p.attendance],
+      ["leave_requests", p.leave_requests],
+      ["xp_transactions", p.xp_transactions],
+      ["broadcasts", p.broadcasts],
+      ["company_settings", p.company_settings],
+      ["ceo_profile", p.ceo_profile]
+    ];
+    const upsertOk = {};
+    for (const [table, rows] of upsertOrder) {
+      const cleanRows = (rows || []).filter(r => r && r.id);
+      if (!cleanRows.length) {
+        upsertOk[table] = true;
+        continue;
+      }
+      const res = await upsertRows(table, cleanRows);
+      upsertOk[table] = res.ok;
+    }
+
+    // 2. Delete removed rows children-first so parent deletions succeed cleanly
+    const deleteOrder = [
+      "module_assignments",
+      "xp_transactions",
+      "project_tasks",
+      "project_milestones",
+      "project_risks",
+      "project_audit_trail",
+      "project_doc_files",
+      "project_modules",
+      "project_members",
+      "attendance",
+      "leave_requests",
+      "broadcasts",
+      "projects",
+      "employees"
+    ];
+    for (const table of deleteOrder) {
+      if (upsertOk[table]) {
+        await deleteRemovedRows(table, p[table]);
+      }
+    }
+  }
+
   async function pushFullDBImmediate(db) {
-    if (!db || syncingNow) return;
+    if (!db) return;
+    if (isInitializing && initPromise) {
+      queuedFullDb = db;
+      try { await initPromise; } catch (e) { }
+    }
+    if (syncingNow) {
+      queuedFullDb = db;
+      return;
+    }
     syncingNow = true;
     try {
-      const p = buildPayloadsFromDB(db);
-      // Child deletions / upserts follow FK dependency order safely
-      await syncTable("module_assignments", p.module_assignments);
-      await syncTable("project_modules", p.project_modules);
-      await syncTable("project_members", p.project_members);
-      await syncTable("project_tasks", p.project_tasks);
-      await syncTable("project_milestones", p.project_milestones);
-      await syncTable("project_risks", p.project_risks);
-      await syncTable("project_audit_trail", p.project_audit_trail);
-      await syncTable("project_doc_files", p.project_doc_files);
-      await syncTable("xp_transactions", p.xp_transactions);
-      await syncTable("attendance", p.attendance);
-      await syncTable("leave_requests", p.leave_requests);
-      await syncTable("broadcasts", p.broadcasts);
-      await syncTable("projects", p.projects);
-      await syncTable("employees", p.employees);
-      await upsertRows("company_settings", p.company_settings);
-      await upsertRows("ceo_profile", p.ceo_profile);
+      let current = db;
+      while (current) {
+        queuedFullDb = null;
+        await pushSingleSnapshot(current);
+        current = queuedFullDb;
+      }
     } finally {
       syncingNow = false;
     }
@@ -487,11 +546,17 @@
       });
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
-      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0);
-      const localHasCore = Boolean(localDb && ((localDb.employees && localDb.employees.length) || (localDb.projects && localDb.projects.length)));
+      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0;
+      const localHasCore = Boolean(localDb && (
+        (localDb.employees && localDb.employees.length) ||
+        (localDb.projects && localDb.projects.length) ||
+        (localDb.attendance && localDb.attendance.length) ||
+        (localDb.leave_requests && localDb.leave_requests.length) ||
+        (localDb.broadcasts && localDb.broadcasts.length)
+      ));
 
       if (!cloudHasAny && localHasCore) {
-        await pushFullDBImmediate(localDb);
+        await pushSingleSnapshot(localDb);
         const f = safeParse(localStorage.getItem(FILES_KEY), []);
         const m = safeParse(localStorage.getItem(MEETINGS_KEY), []);
         const msg = safeParse(localStorage.getItem(MESSAGES_KEY), []);
@@ -515,7 +580,7 @@
           availability: e.availability || "100%",
           joined: e.joined || "",
           badge: e.badge || "NEW",
-          ctc: Number(e.ctc) || 0,
+          ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
           monthly: e.monthly_salary || "₹0",
           isPaid: Boolean(e.is_paid),
           avatarBg: e.avatar_bg || "#e0e7ff",
@@ -592,12 +657,12 @@
         const ceo = ceoR[0];
         const base = localDb || {};
         const hydratedDb = Object.assign({}, base, {
-          employees: mappedEmps,
-          projects: mappedProjs,
-          project_members: memR,
-          project_modules: modR,
-          module_assignments: maR,
-          attendance: attR.map(a => ({
+          employees: results[0].ok ? mappedEmps : (base.employees || []),
+          projects: results[1].ok ? mappedProjs : (base.projects || []),
+          project_members: results[2].ok ? memR : (base.project_members || []),
+          project_modules: results[3].ok ? modR : (base.project_modules || []),
+          module_assignments: results[4].ok ? maR : (base.module_assignments || []),
+          attendance: results[13].ok ? attR.map(a => ({
             id: a.id,
             employee_id: a.employee_id,
             employee_name: a.employee_name,
@@ -608,16 +673,16 @@
             is_late: Boolean(a.is_late),
             shift_expected: a.shift_expected || "09:00 AM",
             timestamp: a.recorded_at || new Date().toISOString()
-          })),
-          leave_requests: lvR,
-          xp_transactions: xpR,
-          broadcasts: bcR.map(b => ({
+          })) : (base.attendance || []),
+          leave_requests: results[14].ok ? lvR : (base.leave_requests || []),
+          xp_transactions: results[15].ok ? xpR : (base.xp_transactions || []),
+          broadcasts: results[16].ok ? bcR.map(b => ({
             id: b.id,
             title: b.title,
             message: b.message,
             author: b.author || "CEO",
             created_at: b.created_at
-          })),
+          })) : (base.broadcasts || []),
           shift_policy: (cs && cs.shift_policy) || base.shift_policy || "09:00 AM",
           company_settings: (cs && cs.extra && Object.keys(cs.extra).length) ? cs.extra : (base.company_settings || {}),
           ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
@@ -703,7 +768,11 @@
       opts = opts || {};
       hydrateHandler = opts.onHydrated || null;
       errorHandler = opts.onError || null;
-      return this.pullFromCloud();
+      isInitializing = true;
+      initPromise = this.pullFromCloud().finally(() => {
+        isInitializing = false;
+      });
+      return initPromise;
     }
   };
 

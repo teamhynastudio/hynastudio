@@ -13680,7 +13680,7 @@ Chief Executive Officer | HynaStudio`;
         },
         onError: (msg) => {
           if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
-            toast("Supabase needs table/RLS SQL setup to sync cloud data");
+            toast("Supabase blocked save (RLS 42501): enable anon write policies in Supabase SQL Editor", "er");
           }
         }
       });

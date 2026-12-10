@@ -4860,8 +4860,9 @@
         if (sendBtn && inp) sendBtn.onclick = () => {
           const text = (inp.value || '').trim();
           if (!text) return;
-          msgs.unshift({ text, from: actor.name || 'Employee', at: new Date().toLocaleString() });
+          msgs.unshift({ id: uid("msg"), channel: "globe", sender: actor.name || "Employee", text, from: actor.name || "Employee", at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
           localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMessages(msgs);
           renderEmployeeModule('message', 'Message');
           toast('Message sent');
         };
@@ -7908,6 +7909,11 @@ Chief Executive Officer | HynaStudio`;
           const activeBtn = document.querySelector(".nav.on");
           const curTab = (activeBtn && activeBtn.dataset && activeBtn.dataset.k) ? activeBtn.dataset.k : "dashboard";
           if (typeof go === "function") go(curTab, curTab);
+        },
+        onError: (msg) => {
+          if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
+            toast("Supabase blocked save (RLS 42501): enable anon write policies in Supabase SQL Editor", "er");
+          }
         }
       });
     }
