@@ -12643,6 +12643,2128 @@
         `;
 
       $("#modal-box").innerHTML = `
+        <div class="hd"><h2>${isCeo ? 'Submit Leave Application' : 'Apply for Leave'}</h2><button class="pill" onclick="closeModal()">✕</button></div>
+        ${applicantFieldHtml}
+        <div class="field">
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">LEAVE CATEGORY</label>
+          <select id="lv-type" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
+            <option value="Casual Leave (CL)">Casual Leave (CL) - Personal &amp; Emergency</option>
+            <option value="Sick Leave (SL)">Sick Leave (SL) - Medical &amp; Health</option>
+            <option value="Privilege Leave (PL)">Privilege Leave (PL) - Earned Vacation</option>
+            <option value="Maternity / Paternity">Parental / Family Care</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">FROM DATE</label>
+            <input id="lv-from" type="date" value="${today}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">TO DATE</label>
+            <input id="lv-to" type="date" value="${today}" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
+          </div>
+        </div>
+        <div class="field">
+          <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">REASON FOR APPLICATION</label>
+          <input id="lv-reason" placeholder="e.g. Family medical emergency / Annual vacation" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px">
+        </div>
+        <div class="top" style="margin-top:18px;justify-content:flex-end">
+          <button class="pill" onclick="closeModal()">Cancel</button>
+          <button class="pill p" onclick="submitLeaveApplication()">Submit Request</button>
+        </div>
+      `;
+      $("#modal-layer").classList.remove("hide");
+    }
+
+    function submitLeaveApplication() {
+      try {
+        const empEl = $("#lv-emp");
+        const typeEl = $("#lv-type");
+        const fromEl = $("#lv-from");
+        const toEl = $("#lv-to");
+        const reasonEl = $("#lv-reason");
+
+        const employee_id = empEl ? empEl.value : "";
+        const leave_type = typeEl ? typeEl.value : "Casual Leave (CL)";
+        const start_date = fromEl ? fromEl.value : "";
+        const end_date = toEl ? toEl.value : start_date;
+        const reason = reasonEl ? reasonEl.value.trim() : "";
+
+        if (!start_date) {
+          toast("Please select leave dates");
+          return;
+        }
+        if (end_date && end_date < start_date) {
+          toast("End date cannot be earlier than start date");
+          return;
+        }
+
+        const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : { id: employee_id };
+        HynaDB.submitLeaveRequest({
+          employee_id,
+          leave_type,
+          start_date,
+          end_date,
+          reason
+        }, actor);
+
+        closeModal();
+        renderLeavesSection();
+        syncLeaveNavBadge();
+        toast("Leave application submitted successfully!");
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    function renderEmployees() {
+      syncEFromDB();
+      const activeCount = E.length;
+      const empCountEl = $("#emp-active-count"); if (empCountEl) empCountEl.textContent = activeCount;
+      const statHeadEl = $("#stat-headcount"); if (statHeadEl) statHeadEl.textContent = activeCount;
+
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      const isCeo = HynaDB.isAdmin(actor);
+
+      const addEmpBtn = $("#btn-add-employee") || document.querySelector("#v-employees .top .pill.p");
+      if (addEmpBtn) {
+        addEmpBtn.style.display = isCeo ? "" : "none";
+      }
+
+      const depts = new Set(E.map(e => e[3]));
+      const statDivEl = $("#stat-div"); if (statDivEl) statDivEl.textContent = `${depts.size} Division${depts.size === 1 ? '' : 's'}`;
+
+      const tbody = $("#emp");
+      const emptyTable = $("#emp-empty-table");
+      const cardWrapper = $("#emp-cards-wrapper");
+      if (!tbody || !emptyTable || !cardWrapper) return;
+
+      if (activeCount === 0) {
+        tbody.innerHTML = "";
+        emptyTable.classList.remove("hide");
+        cardWrapper.innerHTML = `
+      <div class="card empty" style="grid-column: 1 / -1">
+        <b>Staff directory is currently empty</b>
+        ${isCeo ? 'Click "+ Add Employee" to register members.' : 'Only CEO / Super Admin can register new employees.'}
+      </div>
+    `;
+      } else {
+        emptyTable.classList.add("hide");
+        const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
+        const empLookup = new Map((db.employees || []).map(emp => [(emp.email || "").toLowerCase(), emp]));
+
+        tbody.innerHTML = E.map((e, idx) => {
+          const empObj = empLookup.get((e[4] || "").toLowerCase());
+          const hasInvited = empObj && (empObj.has_temporary_password || empObj.temp_password || empObj.invite_sent_at);
+          const inviteBtnLabel = hasInvited ? "✉ Re-invite" : "✉ Invite";
+          const inviteBtnStyle = hasInvited ? "background:rgba(16,185,129,0.12);color:#059669;border-color:rgba(16,185,129,0.3)" : "background:rgba(109,77,224,0.1);color:var(--ac);border-color:rgba(109,77,224,0.25)";
+
+          const actionHtml = isCeo
+            ? `<button class="pill" style="padding:4px 9px;font-size:11px;font-weight:700;${inviteBtnStyle}" onclick="inviteEmployee('${esc(e[4])}', '${esc(e[1])}')">${inviteBtnLabel}</button>
+               <button class="pill p" onclick="toast('Personnel record: ${esc(e[1])}')">Details</button>
+               <button class="pill er" onclick="confirmDeleteEmployee('${esc(e[4])}', '${esc(e[1])}')">Remove</button>`
+            : `<button class="pill p" onclick="toast('Personnel record: ${esc(e[1])}')">Details</button>`;
+
+          return `
+            <tr>
+              <td>
+                <div class="top" style="gap:10px">
+                  <div class="nm">${esc(e[1])} ${e[6] ? `<span class="tag">${esc(e[6])}</span>` : ""}<small>${esc(e[2])}</small></div>
+                </div>
+              </td>
+              <td>${esc(e[3])}</td>
+              <td class="sub">${esc(e[4])}</td>
+              <td>
+                <span class="tag ok">ACTIVE</span>
+                ${hasInvited ? '<span class="tag ok" style="font-size:10px;margin-left:4px" title="Invitation sent with temporary password">INVITED</span>' : ''}
+              </td>
+              <td class="sub">${esc(e[5])}</td>
+              <td>HynaStudio</td>
+              <td style="white-space:nowrap;text-align:right">
+                ${actionHtml}
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        cardWrapper.innerHTML = E.map((e, idx) => {
+          const empObj = empLookup.get((e[4] || "").toLowerCase());
+          const hasInvited = empObj && (empObj.has_temporary_password || empObj.temp_password || empObj.invite_sent_at);
+          const inviteBtnLabel = hasInvited ? "✉ Re-invite" : "✉ Invite";
+
+          const cardActionHtml = isCeo
+            ? `<button class="pill p" style="padding:4px 8px;font-size:11px" onclick="inviteEmployee('${esc(e[4])}', '${esc(e[1])}')">${inviteBtnLabel}</button>
+               <button class="pill" style="padding:4px 8px;font-size:11px" onclick="toast('Viewing ${esc(e[1])}')">View</button>
+               <button class="pill er" style="padding:4px 8px;font-size:11px" onclick="confirmDeleteEmployee('${esc(e[4])}', '${esc(e[1])}')">Del</button>`
+            : `<button class="pill" style="padding:4px 8px;font-size:11px" onclick="toast('Viewing ${esc(e[1])}')">View</button>`;
+
+          return `
+            <div class="card stat">
+              <div class="nm">${esc(e[1])}</div>
+              <small>${esc(e[2])}</small>
+              <div class="sub" style="margin:8px 0">${esc(e[3])}</div>
+              <div style="display:flex;gap:4px;align-items:center">
+                <span class="tag ok">ACTIVE</span>
+                ${hasInvited ? '<span class="tag ok" style="font-size:10px">INVITED</span>' : ''}
+              </div>
+              <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">
+                ${cardActionHtml}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderAttendance();
+      renderPayroll();
+    }
+
+    function getEmailConfig() {
+      try {
+        const raw = localStorage.getItem('hyna_email_config');
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveEmailConfig() {
+      const serviceId = ($("#cfg-emailjs-service") ? $("#cfg-emailjs-service").value.trim() : "");
+      const templateId = ($("#cfg-emailjs-template") ? $("#cfg-emailjs-template").value.trim() : "");
+      const publicKey = ($("#cfg-emailjs-public") ? $("#cfg-emailjs-public").value.trim() : "");
+      localStorage.setItem('hyna_email_config', JSON.stringify({ serviceId, templateId, publicKey }));
+      toast("EmailJS configuration saved successfully!");
+      const box = $("#auto-email-settings-box");
+      if (box) box.classList.add("hide");
+    }
+
+    async function sendAutoEmailIfConfigured(recipientEmail, recipientName, tempPass) {
+      try {
+        const cfg = getEmailConfig();
+        if (!cfg || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
+          return { sent: false, reason: 'not_configured' };
+        }
+        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+        const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_id: cfg.serviceId,
+            template_id: cfg.templateId,
+            user_id: cfg.publicKey,
+            template_params: {
+              to_email: recipientEmail,
+              to_name: recipientName,
+              temp_password: tempPass,
+              portal_url: portalUrl,
+              from_name: 'Vignesh Velappan (CEO)'
+            }
+          })
+        });
+        if (resp.ok) {
+          return { sent: true };
+        } else {
+          const errText = await resp.text();
+          return { sent: false, reason: errText };
+        }
+      } catch (e) {
+        return { sent: false, reason: e.message };
+      }
+    }
+
+    function copyFullInviteMessage(email) {
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
+      const emp = (db.employees || []).find(e => (e.email || "").toLowerCase() === (email || "").toLowerCase());
+      if (!emp) { toast("Employee record not found"); return; }
+      const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+      const text = `Dear ${emp.name},
+
+You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velappan (CEO).
+
+Here are your account access details:
+• Portal Link: ${portalUrl}
+• Corporate Email: ${emp.email}
+• Temporary Password: ${emp.temp_password || 'Hyna@2026'}
+
+FIRST-TIME LOGIN INSTRUCTIONS:
+1. Open the portal link above.
+2. Sign in with your corporate email (${emp.email}) and temporary password (${emp.temp_password || 'Hyna@2026'}).
+3. You will immediately be asked to create your own new permanent password to secure your account.
+
+Warm regards,
+Vignesh Velappan
+Chief Executive Officer | HynaStudio`;
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          toast("Full invitation email copied to clipboard!");
+        }).catch(() => {
+          toast("Copy failed, please copy manually.");
+        });
+      }
+    }
+
+    async function inviteEmployee(email, name) {
+      try {
+        const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+        if (!HynaDB.isAdmin(actor)) {
+          toast("Access Denied: Only CEO / Super Admin can send employee invitations");
+          return;
+        }
+        if (typeof HynaDB === "undefined") return;
+        const res = HynaDB.sendEmployeeInvitation(email);
+        renderEmployees();
+
+        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+        const emailSubject = `Welcome to HynaStudio – Your Account Sign-In & Temporary Password`;
+        const emailBody = `Dear ${res.name},
+
+You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velappan (CEO).
+
+Here are your account access details:
+• Portal Link: ${portalUrl}
+• Corporate Email: ${res.email}
+• Temporary Password: ${res.tempPassword}
+
+FIRST-TIME LOGIN INSTRUCTIONS:
+1. Open the portal link above.
+2. Sign in with your corporate email (${res.email}) and temporary password (${res.tempPassword}).
+3. You will immediately be asked to create your own new permanent password to secure your account.
+
+If you have any questions or require assistance, please contact the Office of the CEO.
+
+Warm regards,
+Vignesh Velappan
+Chief Executive Officer | HynaStudio`;
+
+        const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(res.email)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+        const mailtoUrl = `mailto:${encodeURIComponent(res.email)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+
+        // Attempt automated background dispatch if configured
+        let autoSendResult = { sent: false, reason: 'not_configured' };
+        try {
+          autoSendResult = await sendAutoEmailIfConfigured(res.email, res.name, res.tempPassword);
+        } catch (_) { }
+
+        const box = $("#modal-box");
+        if (box) {
+          box.classList.add("wide");
+          box.innerHTML = `
+            <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
+              <h2>✉️ Send Employee Invitation</h2>
+              <button class="pill" onclick="closeModal()">✕</button>
+            </div>
+
+            ${autoSendResult.sent ? `
+              <div style="background:#f0fdf4;border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:10px">
+                <span style="font-size:22px">✅</span>
+                <div>
+                  <div style="font-weight:800;color:#047857;font-size:14px">Invitation Email Sent to ${esc(res.email)}!</div>
+                  <div class="sub" style="font-size:12px;color:#065f46">Delivered automatically in the background via configured Email API.</div>
+                </div>
+              </div>
+            ` : `
+              <div style="background:#eff6ff;border:1px solid rgba(59,130,246,0.3);border-radius:12px;padding:14px;margin-bottom:16px">
+                <div style="font-weight:800;color:#1d4ed8;font-size:14px;margin-bottom:4px">Temporary Password Ready for ${esc(res.name)}</div>
+                <div class="sub" style="font-size:12px;color:#1e40af">
+                  Click <b>"🚀 Open &amp; Send in Gmail"</b> below to send the official invitation email directly to <b>${esc(res.email)}</b> from your CEO Gmail account (<b>vigneshvelappan73051@gmail.com</b>).
+                </div>
+              </div>
+            `}
+
+            <!-- Credentials Card -->
+            <div style="border:1px solid var(--border);border-radius:12px;padding:14px;background:#ffffff;margin-bottom:16px">
+              <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:8px">INVITATION CREDENTIALS:</div>
+              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+                <span class="sub">Recipient:</span>
+                <b>${esc(res.name)} &lt;${esc(res.email)}&gt;</b>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+                <span class="sub">Temporary Password:</span>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="font-family:monospace;font-size:15px;font-weight:800;color:var(--ac);background:rgba(109,77,224,0.08);padding:4px 10px;border-radius:6px;border:1px dashed var(--ac)">${esc(res.tempPassword)}</span>
+                  <button class="pill" style="padding:3px 8px;font-size:11px" onclick="navigator.clipboard && navigator.clipboard.writeText('${esc(res.tempPassword)}'); toast('Temporary password copied!')">📋 Copy</button>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px">
+                <span class="sub">First-Time Login:</span>
+                <span class="ok" style="font-weight:700">Must create new permanent password on login</span>
+              </div>
+            </div>
+
+            <!-- Sending Options -->
+            <div style="border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--card-bg,#f8fafc);margin-bottom:16px">
+              <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">DELIVER INVITATION TO INBOX:</div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                <a href="${gmailComposeUrl}" target="_blank" class="pill p" style="background:#ea4335;color:#ffffff;border:none;box-shadow:0 2px 8px rgba(234,67,53,0.3);text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-weight:700;font-size:13px" onclick="toast('Gmail compose opened! Click Send to deliver email.')">
+                  <span>🚀 Open &amp; Send in Gmail</span>
+                </a>
+                <a href="${mailtoUrl}" class="pill" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;text-decoration:none">
+                  <span>✉️ Open in Mail Client</span>
+                </a>
+                <button class="pill" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px" onclick="copyFullInviteMessage('${esc(res.email)}')">
+                  <span>📋 Copy Full Email Draft</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Automated Email Config Collapsible -->
+            <div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:#ffffff;margin-bottom:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="const b = $('#auto-email-settings-box'); if (b) b.classList.toggle('hide');">
+                <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">
+                  <span>⚡ Automated Background Sending (EmailJS)</span>
+                  <span class="tag ${autoSendResult.sent ? 'ok' : ''}" style="font-size:10px">${localStorage.getItem('hyna_email_config') ? 'Configured' : 'Optional Setup'}</span>
+                </div>
+                <span class="sub" style="font-size:11px">Configure ▾</span>
+              </div>
+              <div id="auto-email-settings-box" class="hide" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                <div class="sub" style="font-size:11px;margin-bottom:10px">
+                  Want invitations sent completely automatically without opening Gmail? Connect your free <a href="https://www.emailjs.com" target="_blank" style="color:var(--ac);font-weight:700">EmailJS.com</a> account (200 free emails/month):
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+                  <input id="cfg-emailjs-service" placeholder="Service ID (e.g. service_xxx)" value="${esc(getEmailConfig().serviceId || '')}" style="padding:6px 10px;font-size:12px;border:1px solid var(--border);border-radius:8px">
+                  <input id="cfg-emailjs-template" placeholder="Template ID (e.g. template_xxx)" value="${esc(getEmailConfig().templateId || '')}" style="padding:6px 10px;font-size:12px;border:1px solid var(--border);border-radius:8px">
+                  <input id="cfg-emailjs-public" placeholder="Public Key (e.g. pub_xxx)" value="${esc(getEmailConfig().publicKey || '')}" style="padding:6px 10px;font-size:12px;border:1px solid var(--border);border-radius:8px">
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                  <button class="pill p" style="padding:4px 12px;font-size:11px" onclick="saveEmailConfig()">Save Email Settings</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="top" style="justify-content:flex-end;gap:8px">
+              <button class="pill p" onclick="closeModal()">Done</button>
+            </div>
+          `;
+          $("#modal-layer").classList.remove("hide");
+        }
+        toast(`Invitation ready for ${res.email}`);
+      } catch (err) {
+        toast("Error preparing invite: " + err.message);
+      }
+    }
+
+    function confirmDeleteEmployee(email, name) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Access Denied: Only CEO / Super Admin can remove employees");
+        return;
+      }
+      const box = $("#modal-box");
+      if (box) {
+        box.classList.remove("wide");
+        box.innerHTML = `
+          <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
+            <h2 style="color:var(--er);display:flex;align-items:center;gap:8px"><span>🗑</span> Remove Employee</h2>
+            <button class="pill" onclick="closeModal()">✕</button>
+          </div>
+          <div style="margin-bottom:18px">
+            <p style="font-size:14px;color:var(--tx);margin:0 0 8px 0">
+              Are you sure you want to remove <b>"${esc(name)}"</b> (${esc(email)}) from the company directory?
+            </p>
+            <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
+              This will remove this employee from staff lists, attendance shift logs, and all project assignments.
+            </p>
+          </div>
+          <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
+            <button class="pill" onclick="closeModal()">Cancel</button>
+            <button class="pill er" style="background:#dc2626;color:#ffffff;border:none;padding:8px 18px;font-weight:700" onclick="executeDeleteEmployee('${esc(email)}')">Remove Employee</button>
+          </div>
+        `;
+        $("#modal-layer").classList.remove("hide");
+      } else {
+        if (confirm("Remove " + name + " from the directory?")) {
+          executeDeleteEmployee(email);
+        }
+      }
+    }
+
+    function executeDeleteEmployee(email) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Access Denied: Only CEO / Super Admin can remove employees");
+        return;
+      }
+      try {
+        if (typeof HynaDB !== "undefined") {
+          HynaDB.removeEmployeeByEmail(email);
+        }
+        syncEFromDB();
+        renderEmployees();
+        if (typeof renderAttendance === "function") renderAttendance();
+        if (typeof renderProjectsSection === "function") renderProjectsSection();
+        if (typeof closeModal === "function") closeModal();
+        toast("Employee successfully removed from directory");
+      } catch (err) {
+        toast("Error removing employee: " + err.message);
+      }
+    }
+
+    function deleteEmp(idx) {
+      if (!E[idx]) return;
+      const name = E[idx][1];
+      const email = E[idx][4];
+      confirmDeleteEmployee(email, name);
+    }
+
+    function openAddEmpModal() {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Access Denied: Only CEO / Super Admin can add employees");
+        return;
+      }
+      $("#modal-box").innerHTML = `
+    <div class="hd"><h2>Add Team Member</h2><button class="pill" onclick="closeModal()">✕</button></div>
+    <div class="field"><input id="ne-name" placeholder="Full Name"></div>
+    <div class="field"><input id="ne-role" placeholder="Job Title / Designation"></div>
+    <div class="field"><input id="ne-dept" placeholder="Department" value="Engineering"></div>
+    <div class="field"><input id="ne-email" placeholder="Corporate Email"></div>
+    <div class="top" style="margin-top:18px;justify-content:flex-end">
+      <button class="pill" onclick="closeModal()">Cancel</button>
+      <button class="pill p" onclick="addEmployee()">Add to Directory</button>
+    </div>
+  `;
+      $("#modal-layer").classList.remove("hide");
+    }
+
+    function addEmployee() {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Access Denied: Only CEO / Super Admin can add employees");
+        return;
+      }
+      const name = $("#ne-name").value.trim();
+      const role = $("#ne-role").value.trim();
+      const dept = $("#ne-dept").value.trim() || "Operations";
+      const email = $("#ne-email").value.trim();
+      const ctcEl = $("#ne-ctc");
+      const moEl = $("#ne-mo");
+      const ctc = ctcEl ? (ctcEl.value.trim() || "—") : "—";
+      const mo = moEl ? (moEl.value.trim() || "—") : "—";
+
+      if (!name) { toast("Name is required"); return; }
+
+      const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) || "HS";
+      const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      const cleanEmail = (email || `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@hynastudio.com`).toLowerCase();
+
+      E.push([initials, name, role || "Staff", dept, cleanEmail, today, "NEW", ctc, mo, 0]);
+      if (typeof HynaDB !== "undefined") {
+        HynaDB.upsertEmployee({
+          initials,
+          name,
+          designation: role || "Staff",
+          department: dept,
+          email: cleanEmail,
+          joined: today,
+          badge: "NEW",
+          ctc,
+          monthly: mo,
+          isPaid: 0
+        });
+        syncEFromDB();
+      }
+      renderEmployees();
+      if (typeof renderProjectsSection === "function") renderProjectsSection();
+      closeModal();
+      toast(`Added ${name} to directory`);
+    }
+
+    /* View toggle */
+    $("#emp-tab-tbl").onclick = () => {
+      $("#emp-tab-tbl").classList.add("on");
+      $("#emp-tab-tbl").style.boxShadow = "var(--i)";
+      $("#emp-tab-crd").classList.remove("on");
+      $("#emp-tab-crd").style.boxShadow = "var(--os)";
+      $("#emp-table-wrapper").classList.remove("hide");
+      $("#emp-cards-wrapper").classList.add("hide");
+    };
+    $("#emp-tab-crd").onclick = () => {
+      $("#emp-tab-crd").classList.add("on");
+      $("#emp-tab-crd").style.boxShadow = "var(--i)";
+      $("#emp-tab-tbl").classList.remove("on");
+      $("#emp-tab-tbl").style.boxShadow = "var(--os)";
+      $("#emp-table-wrapper").classList.add("hide");
+      $("#emp-cards-wrapper").classList.remove("hide");
+    };
+
+    /* Attendance */
+    function renderAttendance() {
+      const attDiv = $("#att");
+      const empty = $("#att-empty");
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : { role: userRole };
+      const isCeo = HynaDB.isAdmin(actor);
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [], attendance: [] };
+
+      // Ensure shift policy input displays active policy
+      const policyStr = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
+      const shiftInput = $("#shift-time-val");
+      const shiftPolicyTag = $("#shift-policy-tag");
+      const shiftControls = $("#shift-policy-controls");
+      if (shiftInput && shiftInput !== document.activeElement) shiftInput.value = policyStr;
+      if (shiftPolicyTag) shiftPolicyTag.textContent = "EXPECTED LOGIN: " + policyStr;
+      if (shiftControls) shiftControls.style.display = isCeo ? "" : "none";
+
+      const checkinBtn = $("#att-checkin-btn");
+      const subEl = $("#att-section-sub");
+      const pageTitleEl = $("#att-page-title");
+      const feedTitleEl = $("#att-feed-title");
+      const feedSubEl = $("#att-feed-sub");
+
+      if (isCeo) {
+        if (pageTitleEl) pageTitleEl.textContent = "Attendance Registry";
+        if (checkinBtn) checkinBtn.classList.add("hide");
+        if (subEl) subEl.textContent = "Executive Shift Tracker: Audit presence, track employee shift adherence, and monitor on-time vs delayed logins.";
+        if (feedTitleEl) feedTitleEl.textContent = "Today's Shift Attendance Feed";
+        if (feedSubEl) feedSubEl.textContent = "Real-time attendance record of all active staff members.";
+      } else {
+        if (pageTitleEl) pageTitleEl.textContent = "My Shift Attendance";
+        if (checkinBtn) checkinBtn.classList.remove("hide");
+        if (subEl) subEl.textContent = `Personal Attendance Log: Verify your shift check-in and adhere to company login cutoff (${policyStr}).`;
+        if (feedTitleEl) feedTitleEl.textContent = "My Attendance Record";
+        if (feedSubEl) feedSubEl.textContent = `Personal shift verification for ${esc(actor.name || 'Employee')} (${esc(actor.email)}).`;
+      }
+
+      // Track all employees in directory (CEO sees all; Employee ONLY sees their own details)
+      const allEmps = db.employees.length ? db.employees : E.map((e, idx) => ({
+        id: "emp_" + idx,
+        name: e[1],
+        designation: e[2],
+        department: e[3],
+        email: e[4]
+      }));
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayLogs = typeof HynaDB !== "undefined" ? HynaDB.getTodayAttendance(todayStr) : [];
+      const logMap = new Map();
+      todayLogs.forEach(log => {
+        logMap.set(log.employee_id, log);
+        logMap.set((log.employee_email || "").toLowerCase(), log);
+      });
+
+      // CEO tracks only staff members (CEO never needs to punch in); Employees track only themselves
+      let visibleEmployees = allEmps;
+      if (isCeo) {
+        visibleEmployees = allEmps.filter(e =>
+          (e.email || "").toLowerCase() !== "vigneshvelappan73051@gmail.com" &&
+          (e.email || "").toLowerCase() !== "ceo@hynastudio.com" &&
+          e.id !== "emp_vignesh" &&
+          e.id !== "ceo"
+        );
+      } else {
+        visibleEmployees = allEmps.filter(e =>
+          e.id === actor.id ||
+          (e.email && (e.email || "").toLowerCase() === (actor.email || "").toLowerCase()) ||
+          (e.name && (e.name || "").toLowerCase() === (actor.name || "").toLowerCase())
+        );
+        if (visibleEmployees.length === 0) {
+          visibleEmployees = [{
+            id: actor.id || "emp_me",
+            name: actor.name || "Employee",
+            designation: "Staff",
+            department: "Operations",
+            email: actor.email || ""
+          }];
+        }
+      }
+
+      let presentCount = 0;
+      let ontimeCount = 0;
+      let delayedCount = 0;
+
+      const staffToTrack = isCeo ? visibleEmployees : allEmps;
+      staffToTrack.forEach(emp => {
+        const log = logMap.get(emp.id) || logMap.get((emp.email || "").toLowerCase());
+        if (log) {
+          presentCount++;
+          if (log.is_late) delayedCount++;
+          else ontimeCount++;
+        }
+      });
+
+      const totalEmployees = staffToTrack.length;
+      const absentCount = totalEmployees - presentCount;
+
+      // Update KPI counters based on role
+      const kpiLbl1 = $("#att-kpi-lbl-1");
+      const kpiLbl2 = $("#att-kpi-lbl-2");
+      const kpiLbl3 = $("#att-kpi-lbl-3");
+      const kpiLbl4 = $("#att-kpi-lbl-4");
+      const kpiSub1 = $("#att-kpi-sub-1");
+      const kpiSub2 = $("#att-kpi-sub-2");
+      const kpiSub3 = $("#att-kpi-sub-3");
+      const kpiSub4 = $("#att-kpi-sub-4");
+
+      if (isCeo) {
+        if (kpiLbl1) kpiLbl1.textContent = "STAFF PRESENT";
+        if (kpiSub1) kpiSub1.textContent = "clocked in today";
+        const pEl = $("#att-present-count"); if (pEl) { pEl.textContent = presentCount; pEl.className = "ok"; }
+
+        if (kpiLbl2) kpiLbl2.textContent = "STAFF ABSENT";
+        if (kpiSub2) kpiSub2.textContent = "pending clock-in";
+        const aEl = $("#att-absent-count"); if (aEl) { aEl.textContent = Math.max(0, absentCount); aEl.className = "er"; }
+
+        if (kpiLbl3) kpiLbl3.textContent = "ON-TIME ARRIVALS";
+        if (kpiSub3) kpiSub3.textContent = "standard arrival";
+        const oEl = $("#att-ontime-count"); if (oEl) { oEl.textContent = ontimeCount; oEl.className = "ok"; }
+
+        if (kpiLbl4) kpiLbl4.textContent = "DELAYED ARRIVALS";
+        if (kpiSub4) kpiSub4.textContent = "after shift cutoff";
+        const dEl = $("#att-delayed-count"); if (dEl) { dEl.textContent = delayedCount; dEl.className = "wr"; }
+      } else {
+        const myLog = logMap.get(actor.id) || logMap.get((actor.email || "").toLowerCase());
+        const hasClockedIn = !!myLog;
+
+        if (checkinBtn) {
+          if (hasClockedIn) {
+            checkinBtn.textContent = `✓ Clocked In (${myLog.time})`;
+            checkinBtn.style.background = "rgba(16, 185, 129, 0.15)";
+            checkinBtn.style.color = "#059669";
+            checkinBtn.style.borderColor = "rgba(16, 185, 129, 0.3)";
+            checkinBtn.onclick = () => toast(`Attendance recorded today at ${myLog.time} (${myLog.is_late ? 'Late Arrival' : 'On-Time'})`);
+          } else {
+            checkinBtn.textContent = "✓ Check In Shift";
+            checkinBtn.style.background = "";
+            checkinBtn.style.color = "";
+            checkinBtn.style.borderColor = "";
+            checkinBtn.onclick = () => openVerifyAttendanceSwipe();
+          }
+        }
+
+        if (kpiLbl1) kpiLbl1.textContent = "MY STATUS TODAY";
+        if (kpiSub1) kpiSub1.textContent = hasClockedIn ? "shift verified" : "pending check-in";
+        const pEl = $("#att-present-count"); if (pEl) { pEl.textContent = hasClockedIn ? "PRESENT" : "ABSENT"; pEl.className = hasClockedIn ? "ok" : "er"; }
+        if (kpiLbl2) kpiLbl2.textContent = "MY CHECK-IN TIME";
+        if (kpiSub2) kpiSub2.textContent = hasClockedIn ? "official timestamp" : "awaiting login";
+        const aEl = $("#att-absent-count"); if (aEl) { aEl.textContent = hasClockedIn ? myLog.time : "—"; aEl.className = hasClockedIn ? "" : "sub"; }
+
+        if (kpiLbl3) kpiLbl3.textContent = "SHIFT ADHERENCE";
+        if (kpiSub3) kpiSub3.textContent = hasClockedIn ? (myLog.is_late ? "logged after cutoff" : "on-time shift arrival") : "pending clock-in";
+        const oEl = $("#att-ontime-count"); if (oEl) { oEl.textContent = hasClockedIn ? (myLog.is_late ? "DELAYED" : "ON-TIME") : "PENDING"; oEl.className = hasClockedIn ? (myLog.is_late ? "wr" : "ok") : "sub"; }
+
+        if (kpiLbl4) kpiLbl4.textContent = "EXPECTED SHIFT";
+        if (kpiSub4) kpiSub4.textContent = "daily standard cutoff";
+        const dEl = $("#att-delayed-count"); if (dEl) { dEl.textContent = policyStr; dEl.className = ""; }
+      }
+
+      // Render rows (for CEO: all employees; for employee: ONLY THEIR PERSONAL ROW)
+      const employeeRows = visibleEmployees.map((emp, i) => {
+        const log = logMap.get(emp.id) || logMap.get((emp.email || "").toLowerCase());
+        const hasClockedIn = !!log;
+        const isLate = log && log.is_late;
+        const statusBadge = hasClockedIn
+          ? (isLate
+            ? `<span class="tag wr" style="font-weight:700">⏳ LATE ATTENDANCE</span>`
+            : `<span class="tag ok" style="font-weight:700">✓ ON-TIME</span>`)
+          : `<span class="tag er" style="font-weight:700">✕ ABSENT</span>`;
+
+        const timeInfo = hasClockedIn
+          ? `<div style="text-align:right">
+               <div style="font-size:13px;font-weight:800;color:${isLate ? 'var(--wr)' : 'var(--ok)'}">Clocked in: ${log.time}</div>
+               <div class="sub" style="font-size:11px">${isLate ? `After shift cutoff (${policyStr})` : `Adhered to shift (${policyStr})`}</div>
+             </div>`
+          : (!isCeo
+            ? `<button class="pill p" style="padding:4px 12px;font-size:12px" onclick="openVerifyAttendanceSwipe()">◷ Clock In Now</button>`
+            : `<span class="sub" style="font-size:12px"><i>Not Clocked In Today</i></span>`);
+
+        return `
+          <div class="row" style="align-items:center;padding:12px 16px;border-radius:14px;transition:background .15s ease">
+            <div class="gr" style="flex:1">
+              <div style="font-weight:700;font-size:14px;color:var(--tx)">
+                ${esc(emp.name)} ${!isCeo ? '<span class="tag ok" style="font-size:10px">YOU</span>' : `<span class="tag">ID-${1000 + i}</span>`}
+              </div>
+              <div class="sub" style="font-size:12px">${esc(emp.designation || 'Staff')} • ${esc(emp.department || 'Operations')} (${esc(emp.email)})</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+              ${timeInfo}
+              ${statusBadge}
+            </div>
+          </div>
+        `;
+      });
+
+      if (visibleEmployees.length === 0) {
+        attDiv.innerHTML = "";
+        empty.classList.remove("hide");
+      } else {
+        empty.classList.add("hide");
+        attDiv.innerHTML = employeeRows.join("");
+      }
+    }
+
+    function updateShiftTime() {
+      const val = $("#shift-time-val").value.trim();
+      if (!val) {
+        toast("Please enter a valid shift time, e.g. 09:00 AM");
+        return;
+      }
+      if (typeof HynaDB !== "undefined") {
+        HynaDB.setShiftPolicy(val);
+      }
+      $("#shift-policy-tag").textContent = "EXPECTED LOGIN: " + val;
+      renderAttendance();
+      toast("Shift login policy updated to " + val);
+    }
+
+    /* Payroll */
+    function renderPayroll() {
+      const tbody = $("#pay");
+      const empty = $("#pay-empty");
+      const total = E.length;
+
+      $("#pay-count-tag").textContent = `${total} Staff Member${total === 1 ? '' : 's'}`;
+
+      if (total === 0) {
+        tbody.innerHTML = "";
+        empty.classList.remove("hide");
+        $("#pay-total").textContent = "₹0";
+        $("#pay-disbursed").textContent = "₹0";
+        $("#pay-pending").textContent = "₹0";
+        $("#pay-bonus").textContent = "₹0";
+        $("#pay-disbursed-sub").textContent = "0 cleared";
+        $("#pay-pending-sub").textContent = "0 pending";
+      } else {
+        empty.classList.add("hide");
+        tbody.innerHTML = E.map((e, idx) => `
+      <tr>
+        <td class="nm">${e[1]}<small>${e[4]}<br>${e[3]} • ${e[2]}</small></td>
+        <td>${e[7]}<small class="sub"> / annum</small></td>
+        <td>${e[8]}<small class="sub"> / month</small></td>
+        <td class="sub">₹0 <button class="pill p" onclick="addBonus(${idx})">🎁 Bonus</button></td>
+        <td class="nm">${e[8]}</td>
+        <td>${e[9] ? '<span class="tag ok">✓ PAID</span>' : '<span class="tag wr">◷ PENDING</span>'}</td>
+        <td style="white-space:nowrap;text-align:right">
+          ${e[9] ? `<button class="pill" onclick="togglePay(${idx})">Mark Unpaid</button>` : `<button class="pill ok" onclick="openPayrollSwipe(${idx})">✓ Mark as Paid</button>`}
+          <button class="pill p" onclick="toast('Payslip generated for ${e[1]}')">Slip</button>
+        </td>
+      </tr>
+    `).join("");
+
+        $("#pay-disbursed-sub").textContent = `${E.filter(e => e[9]).length} cleared`;
+        $("#pay-pending-sub").textContent = `${E.filter(e => !e[9]).length} pending`;
+      }
+    }
+
+    function togglePay(idx) {
+      E[idx][9] = E[idx][9] ? 0 : 1;
+      renderPayroll();
+      toast(`Updated disbursement for ${E[idx][1]}`);
+    }
+
+    function addBonus(idx) {
+      const amt = prompt(`Add performance bonus for ${E[idx][1]}:`, "₹5,000");
+      if (amt) toast(`Allocated ${amt} bonus for ${E[idx][1]}`);
+    }
+
+    /* Project Workspace */
+    const T = {
+      Overview: `
+    <div class="grid g5">
+      <div class="card stat"><span class="ic ok">✓</span><small>TASKS COMPLETED</small><b>0 / 0</b></div>
+      <div class="card stat"><span class="ic">▷</span><small>IN PROGRESS</small><b>0 Tasks</b></div>
+      <div class="card stat"><span class="ic er">!</span><small>IMPEDIMENTS</small><b>0 Issues</b></div>
+      <div class="card stat"><span class="ic wr">🔥</span><small>ACTIVE SPRINT</small><b style="font-size:16px">Planning Stage</b></div>
+    </div>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="grid">
+        <div class="card">
+          <div class="hd">
+            <h2>ROADMAP MILESTONES</h2>
+            <span class="tag">Active</span>
+          </div>
+          <div class="sub" style="margin:10px 0" id="milestone-box"><i>No milestones defined yet.</i></div>
+          <div class="field">
+            <input id="ms-input" placeholder="Milestone objective…">
+            <input id="ms-date" type="date" value="2026-11-25" style="flex:none;width:160px">
+            <button class="pill p" onclick="addMilestone()">Add Milestone</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>RISK REGISTER</h2>
+          <div class="sub" style="margin:10px 0" id="risk-box"><i>No operational risks logged.</i></div>
+          <div class="field">
+            <input id="risk-input" placeholder="Define technical risk or dependency…" style="flex-basis:100%">
+            <select><option>Low Severity</option><option selected>Medium Severity</option><option>High Severity</option></select>
+            <select><option>Low Probability</option><option selected>Medium Probability</option><option>Critical</option></select>
+            <button class="pill p" onclick="addRisk()">Log Risk</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="align-self:start">
+        <h2>PROJECT AUDIT LOG</h2>
+        <div class="nm" style="margin-top:12px">HynaStudio Core<small>Project workspace initialized<br>System operational</small></div>
+      </div>
+    </div>
+  `,
+      Module: `
+    <div class="card">
+      <div class="sub"><b>MODULE REGISTRATION</b></div>
+      <div class="field">
+        <input id="issue-text" placeholder="Describe feature, task, or defect…" style="flex:3">
+        <select><option>Task</option><option>Story</option><option>Bug</option></select>
+        <select><option>Medium</option><option>High</option><option>Low</option></select>
+        <button class="pill p" onclick="createIssue()">+ Create Module</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div id="issue-list">
+        <div class="empty"><b>Module is clean</b>Use the module creator above to log technical work items.</div>
+      </div>
+    </div>
+  `,
+      "Board Views": `
+    <div class="tabs">
+      <button class="pill on" style="box-shadow:var(--i);color:var(--ac)">Scrum Sprints</button>
+      <button class="pill" onclick="toast('Kanban view active')">Kanban Flow</button>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="hd">
+        <div>
+          <h2>Current Sprint <span class="tag wr">Planning</span></h2>
+          <div class="sub">Committed module deliverables for current sprint cycle.</div>
+        </div>
+        <div class="top">
+          <button class="pill ok" onclick="toast('Sprint initiated')">▶ Start Sprint</button>
+        </div>
+      </div>
+      <div class="empty">
+        <b>Sprint is empty</b>
+        Pull user stories or tasks from the module to commit work.
+      </div>
+    </div>
+  `,
+      "Team Allocations": `
+    <div class="card">
+      <h2>Allocated Engineers &amp; Contributors</h2>
+      <div class="empty">
+        <b>No team members allocated</b>
+        Assign staff from the employee directory to this project workspace.
+      </div>
+    </div>
+  `,
+      Docs: `
+    <div class="card">
+      <div class="hd">
+        <h2>Project Documentation &amp; Architecture</h2>
+        <div class="top">
+          <button class="pill p" onclick="toast('Attach document dialog')">+ Upload Doc</button>
+        </div>
+      </div>
+      <div class="empty">
+        <b>No documents attached</b>
+        Attach design docs, API specs, and technical guidelines here.
+      </div>
+    </div>
+  `
+    };
+
+    if ($("#ptabs") && $("#pbody")) {
+      $("#ptabs").innerHTML = Object.keys(T).map(k => `<button class="pill" data-t="${k}">${k}</button>`).join("");
+      function pt(k) {
+        if (!$("#pbody")) return;
+        $("#pbody").innerHTML = T[k];
+        $$("#ptabs .pill").forEach(b => b.classList.toggle("on", b.dataset.t === k));
+      }
+      $$("#ptabs .pill").forEach(b => b.onclick = () => pt(b.dataset.t));
+      pt("Overview");
+    }
+
+    function addMilestone() {
+      const val = $("#ms-input").value.trim();
+      const d = $("#ms-date").value;
+      if (!val) return;
+      $("#milestone-box").innerHTML = `<div class="row" style="border-radius:18px"><div class="gr"><b>${val}</b></div><span class="tag ok">${d}</span></div>`;
+      $("#ms-input").value = "";
+      toast("Milestone logged");
+    }
+
+    function addRisk() {
+      const val = $("#risk-input").value.trim();
+      if (!val) return;
+      $("#risk-box").innerHTML = `<div class="row" style="border-radius:18px"><div class="gr"><b>${val}</b></div><span class="tag wr">LOGGED</span></div>`;
+      $("#risk-input").value = "";
+      toast("Risk logged to register");
+    }
+
+    // Sync E array with persisted DB on startup
+    syncEFromDB();
+
+    /* Projects UI State */
+    let currentProjectView = "List";
+    let activeProjectId = null;
+    let projectKeywordFilter = "";
+    let modalModuleDrafts = [];
+
+    function getStatusBadgeStyle(st) {
+      if (st === "Completed") return "background:#d1fae5;color:#047857;border:1px solid #a7f3d0";
+      if (st === "Active") return "background:#dcfce7;color:#15803d";
+      if (st === "Design") return "background:#f3e8ff;color:#7e22ce";
+      if (st === "Brief") return "background:#ffedd5;color:#c2410c";
+      return "background:#f3f4f6;color:#374151";
+    }
+
+    function getFilteredAndSortedProjects() {
+      const actor = HynaDB.resolveCurrentUser();
+      let list = HynaDB.getVisibleProjects(actor);
+
+      const statusVal = ($("#proj-filter-status") && $("#proj-filter-status").value) || "all";
+      if (statusVal !== "all") {
+        list = list.filter(p => (p.status || "").toLowerCase() === statusVal.toLowerCase());
+      }
+
+      if (projectKeywordFilter.trim()) {
+        const q = projectKeywordFilter.trim().toLowerCase();
+        list = list.filter(p =>
+          (p.name || "").toLowerCase().includes(q) ||
+          (p.description || "").toLowerCase().includes(q) ||
+          (p.status || "").toLowerCase().includes(q)
+        );
+      }
+
+      const sortBy = ($("#proj-sort-select") && $("#proj-sort-select").value) || "newest";
+      if (sortBy === "name") {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sortBy === "deadline") {
+        list.sort((a, b) => (toISODate(a.deadline) || "9999").localeCompare(toISODate(b.deadline) || "9999"));
+      } else if (sortBy === "priority") {
+        const order = { High: 1, Medium: 2, Low: 3 };
+        list.sort((a, b) => (order[a.priority] || 9) - (order[b.priority] || 9));
+      } else if (sortBy === "progress") {
+        list.sort((a, b) => (b.progress || 0) - (a.progress || 0));
+      }
+
+      return list;
+    }
+
+
+    let currentWorkspaceTab = "board";
+    let currentTaskWorkspaceProjectId = null;
+    let currentWorkspaceSectionContext = "projects";
+    let projectSearchQuery = "";
+    let projectTypeFilter = "all";
+    let projectStatusFilter = "all";
+    let projectHealthFilter = "all";
+    let moduleSearchQuery = "";
+    let moduleTypeFilter = "all";
+    let modulePriorityFilter = "all";
+    let selectedModuleIds = new Set();
+
+    function filterProjectsByKeyword(val) {
+      const inpBefore = document.getElementById("pt-search-input");
+      const pos = inpBefore && typeof inpBefore.selectionStart === "number" ? inpBefore.selectionStart : null;
+      projectSearchQuery = val || "";
+      renderProjectsSection();
+      const inpAfter = document.getElementById("pt-search-input");
+      if (inpAfter) {
+        inpAfter.focus();
+        const p = pos !== null ? pos : inpAfter.value.length;
+        try { inpAfter.setSelectionRange(p, p); } catch (e) { }
+      }
+    }
+
+    function filterProjectsByType(val) {
+      projectTypeFilter = val || "all";
+      renderProjectsSection();
+    }
+
+    function filterProjectsByStatus(val) {
+      projectStatusFilter = val || "all";
+      renderProjectsSection();
+    }
+
+    function filterProjectsByHealth(val) {
+      projectHealthFilter = val || "all";
+      renderProjectsSection();
+    }
+
+    function openProjectWorkspace(projectId) {
+      activeProjectId = projectId;
+      currentWorkspaceTab = "board";
+      renderProjectsSection();
+    }
+
+    function closeProjectWorkspace() {
+      activeProjectId = null;
+      renderProjectsSection();
+    }
+
+    function deleteProjectConfirm(projectId, projectName) {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!HynaDB.isAdmin(actor)) {
+        toast("Permission denied: CEO authorization required to delete projects");
+        return;
+      }
+
+      const box = $("#modal-box");
+      if (box) {
+        box.classList.remove("wide");
+        box.innerHTML = `
+          <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
+            <h2 style="color:var(--er);display:flex;align-items:center;gap:8px"><span>🗑</span> Delete Project</h2>
+            <button class="pill" onclick="closeModal()">✕</button>
+          </div>
+          <div style="margin-bottom:18px">
+            <p style="font-size:14px;color:var(--tx);margin:0 0 10px 0">
+              Are you sure you want to permanently delete <b>"${esc(projectName)}"</b>?
+            </p>
+            <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
+              This will remove all associated module issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
+            </p>
+          </div>
+          <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
+            <button class="pill" onclick="closeModal()">Cancel</button>
+            <button class="pill er" style="background:#dc2626;color:#ffffff;border:none;padding:8px 18px;font-weight:700" onclick="executeDeleteProject('${projectId}', '${esc(projectName)}')">Permanently Delete</button>
+          </div>
+        `;
+        $("#modal-layer").classList.remove("hide");
+      } else {
+        if (confirm("Are you sure you want to permanently delete project \"" + projectName + "\"?")) {
+          executeDeleteProject(projectId, projectName);
+        }
+      }
+    }
+
+    function executeDeleteProject(projectId, projectName) {
+      const actor = HynaDB.resolveCurrentUser();
+      try {
+        HynaDB.deleteProject(projectId, actor);
+        if (typeof closeModal === "function") closeModal();
+        activeProjectId = null;
+        toast("Project \"" + projectName + "\" successfully deleted");
+        renderProjectsSection();
+      } catch (err) {
+        toast("Error deleting project: " + err.message);
+      }
+    }
+
+
+    function refreshActiveWorkspace(projectId) {
+      if (currentWorkspaceSectionContext === "tasks") {
+        currentTaskWorkspaceProjectId = projectId || currentTaskWorkspaceProjectId;
+        renderAdminModule("tasks", "Tasks");
+      } else if (activeProjectId) {
+        renderProjectDetail(activeProjectId);
+      }
+    }
+
+    function openTaskProjectWorkspace(projectId) {
+      currentTaskWorkspaceProjectId = projectId;
+      currentWorkspaceTab = "overview";
+      renderAdminModule("tasks", "Tasks");
+    }
+
+    function closeTaskWorkspace() {
+      currentTaskWorkspaceProjectId = null;
+      renderAdminModule("tasks", "Tasks");
+    }
+
+    function switchTaskWorkspaceProject(projectId) {
+      currentTaskWorkspaceProjectId = projectId;
+      renderAdminModule("tasks", "Tasks");
+    }
+
+    function switchWorkspaceTab(tab) {
+      currentWorkspaceTab = tab;
+      refreshActiveWorkspace(currentWorkspaceSectionContext === "tasks" ? currentTaskWorkspaceProjectId : activeProjectId);
+    }
+
+    function liveSyncProject(projectId) {
+      const db = HynaDB.load();
+      const p = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      toast("Workspace synchronized in real-time (" + (p ? p.name : "Tasks") + ")");
+      refreshActiveWorkspace(projectId);
+    }
+
+    function onKanbanStatusChange(projectId, taskId, newStatus) {
+      const actor = HynaDB.resolveCurrentUser();
+      try {
+        HynaDB.updateProjectTaskStatus(projectId, taskId, newStatus, actor);
+        toast("Updated " + taskId + " to " + newStatus);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function quickCreateModuleIssue(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-new-task-title");
+      const typeInput = $("#ws-new-task-type");
+      const priorityInput = $("#ws-new-task-priority");
+      const assigneeInput = $("#ws-new-task-assignee");
+
+      const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      if (!summary) {
+        toast("Module title is required");
+        if (titleInput) titleInput.focus();
+        return;
+      }
+
+      const type = typeInput ? typeInput.value : "Task";
+      const priority = priorityInput ? priorityInput.value : "Medium";
+      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+
+      try {
+        const newTask = HynaDB.createProjectTask(projectId, {
+          summary,
+          type,
+          priority,
+          assignee: assigneeName,
+          assigneeRole: assigneeName.includes("Intern") ? "Intern" : "Engineer"
+        }, actor);
+        toast("Created module " + newTask.id);
+        if (titleInput) titleInput.value = "";
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function triggerUploadModulePicker() {
+      const inp = document.getElementById("ws-upload-module-input");
+      if (inp) inp.click();
+    }
+
+    function handleUploadModuleFiles(projectId, fileList) {
+      const files = fileList ? Array.from(fileList) : [];
+      if (!files.length) return;
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-new-task-title");
+      const typeInput = $("#ws-new-task-type");
+      const priorityInput = $("#ws-new-task-priority");
+      const assigneeInput = $("#ws-new-task-assignee");
+
+      const customTitle = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      const type = typeInput ? typeInput.value : "Task";
+      const priority = priorityInput ? priorityInput.value : "Medium";
+      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
+
+      Promise.all(files.map(file => new Promise(resolve => {
+        const sizeLabel = file.size >= 1048576
+          ? `${(file.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (file.size <= 524288 && typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            file,
+            sizeLabel,
+            fileUrl: typeof reader.result === "string" ? reader.result : ""
+          });
+          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.readAsDataURL(file);
+        } else {
+          resolve({ file, sizeLabel, fileUrl: "" });
+        }
+      }))).then(items => {
+        const created = [];
+        try {
+          items.forEach((item, idx) => {
+            const summary = (items.length === 1 && customTitle) ? customTitle : item.file.name;
+            let newTask;
+            try {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: item.fileUrl,
+                uploadedModule: true
+              }, actor);
+            } catch (quotaErr) {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: "",
+                uploadedModule: true
+              }, actor);
+            }
+            created.push(newTask);
+          });
+          if (titleInput && items.length === 1 && customTitle) titleInput.value = "";
+          toast(created.length === 1
+            ? `Uploaded module ${created[0].id} (${items[0].file.name})`
+            : `Uploaded ${created.length} modules`);
+          refreshActiveWorkspace(projectId);
+        } catch (err) {
+          toast("Error uploading module: " + err.message);
+        }
+      });
+    }
+
+    function downloadUploadedModule(projectId, taskId) {
+      const db = HynaDB.load();
+      const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      if (!task) { toast("Module not found"); return; }
+      if (!task.fileUrl) {
+        toast(`File "${task.fileName || task.summary}" saved as metadata only (over 512 KB inline limit)`);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = task.fileUrl;
+      a.download = task.fileName || (task.id + "-module");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function toggleSelectModuleRow(projectId, taskId, checked) {
+      if (checked) selectedModuleIds.add(taskId);
+      else selectedModuleIds.delete(taskId);
+      refreshActiveWorkspace(projectId);
+    }
+
+    function toggleSelectAllModules(projectId, checked) {
+      document.querySelectorAll(".ws-mod-row-cb").forEach(cb => {
+        const tid = cb.getAttribute("data-module-id");
+        if (!tid) return;
+        if (checked) selectedModuleIds.add(tid);
+        else selectedModuleIds.delete(tid);
+      });
+      refreshActiveWorkspace(projectId);
+    }
+
+    function deleteSingleModule(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      const label = task ? `${task.id} (${task.summary})` : taskId;
+      if (!confirm(`Delete module ${label}?`)) return;
+      try {
+        HynaDB.deleteProjectTasks(projectId, [taskId], actor);
+        selectedModuleIds.delete(taskId);
+        toast("Deleted module " + taskId);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error deleting module: " + err.message);
+      }
+    }
+
+    function deleteSelectedModules(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const ids = Array.from(document.querySelectorAll(".ws-mod-row-cb:checked"))
+        .map(cb => cb.getAttribute("data-module-id"))
+        .filter(Boolean);
+      if (!ids.length) {
+        toast("Select at least one module to delete");
+        return;
+      }
+      if (!confirm(`Delete ${ids.length} selected module${ids.length === 1 ? "" : "s"}?`)) return;
+      try {
+        const removed = HynaDB.deleteProjectTasks(projectId, ids, actor);
+        ids.forEach(id => selectedModuleIds.delete(id));
+        toast(`Deleted ${removed.length} module${removed.length === 1 ? "" : "s"}`);
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error deleting modules: " + err.message);
+      }
+    }
+
+    function addWorkspaceMilestone(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-ms-title");
+      const dateInput = $("#ws-ms-date");
+      const title = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      if (!title) {
+        toast("Milestone title is required");
+        return;
+      }
+      const dueDate = (dateInput && dateInput.value ? dateInput.value : "") || new Date().toISOString().slice(0, 10);
+      try {
+        HynaDB.addProjectMilestone(projectId, { title, dueDate }, actor);
+        toast("Milestone added: " + title);
+        if (titleInput) titleInput.value = "";
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function logWorkspaceRisk(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-risk-title");
+      const impactInput = $("#ws-risk-impact");
+      const likelihoodInput = $("#ws-risk-likelihood");
+      const title = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      if (!title) {
+        toast("Risk description is required");
+        return;
+      }
+      const impact = impactInput ? impactInput.value : "Medium";
+      const likelihood = likelihoodInput ? likelihoodInput.value : "Medium";
+      try {
+        HynaDB.addProjectRisk(projectId, { title, impact, likelihood }, actor);
+        toast("Impediment risk logged");
+        if (titleInput) titleInput.value = "";
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function saveWorkspaceDocs(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const docsArea = $("#ws-docs-textarea");
+      const content = docsArea ? docsArea.value : "";
+      try {
+        HynaDB.saveProjectDocs(projectId, content, actor);
+        toast("Documentation saved");
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function renderProjectsSection() {
+      const actor = HynaDB.resolveCurrentUser();
+      const isCeo = HynaDB.isAdmin(actor);
+      const listShell = $("#proj-list-shell");
+      const detailShell = $("#proj-detail-shell");
+      if (!listShell || !detailShell) return;
+
+      if (activeProjectId) {
+        try {
+          renderProjectDetail(activeProjectId);
+          listShell.classList.add("hide");
+          detailShell.classList.remove("hide");
+          return;
+        } catch (err) {
+          activeProjectId = null;
+          toast(err.message);
+        }
+      }
+
+      detailShell.classList.add("hide");
+      listShell.classList.remove("hide");
+
+      const db = HynaDB.load();
+      let projects = db.projects || [];
+
+      // Filter by search query
+      const q = (projectSearchQuery || "").trim().toLowerCase();
+      if (q) {
+        projects = projects.filter(p =>
+          (p.name && p.name.toLowerCase().includes(q)) ||
+          (p.key && p.key.toLowerCase().includes(q)) ||
+          (p.description && p.description.toLowerCase().includes(q)) ||
+          (p.client_name && p.client_name.toLowerCase().includes(q)) ||
+          (p.project_type && p.project_type.toLowerCase().includes(q)) ||
+          (p.lead_name && p.lead_name.toLowerCase().includes(q))
+        );
+      }
+
+      // Filter by assignment mode (All Projects / Teams / Solo)
+      if (projectTypeFilter !== "all") {
+        projects = projects.filter(p => {
+          const assignMode = p.assignment_type || ((Number(p.allocated_count) || 0) > 1 ? "Teams" : "Solo");
+          return assignMode.toLowerCase() === projectTypeFilter.toLowerCase();
+        });
+      }
+
+      // Filter by status (All / Active / Planning / On-Hold / Completed)
+      if (projectStatusFilter !== "all") {
+        projects = projects.filter(p => (p.status || "Planning").toLowerCase() === projectStatusFilter.toLowerCase());
+      }
+
+      const searchIconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`;
+      const teamsIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+      const soloIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const inboxIconSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`;
+      const pencilIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      const trashIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
+
+      const statusColors = {
+        Planning: { bg: "#eef2ff", fg: "#2f5bff" },
+        Active: { bg: "#dcfce7", fg: "#0b8a56" },
+        "On-Hold": { bg: "#fef3c7", fg: "#b45309" },
+        Completed: { bg: "#e0f2fe", fg: "#0369a1" }
+      };
+
+      listShell.innerHTML = `
+          <div class="pt-head">
+            <div>
+              <h1 class="pt-title">Projects &amp; Teams</h1>
+              <p class="pt-sub">Organize team collaborations and solo assignments with dedicated member modules.</p>
+            </div>
+            ${isCeo ? `
+              <button class="pt-new-btn" onclick="openNewProjectModal()">+ &nbsp;New Project</button>
+            ` : ''}
+          </div>
+
+          <div class="pt-toolbar">
+            <div class="pt-search">
+              ${searchIconSvg}
+              <input type="text" id="pt-search-input" value="${esc(projectSearchQuery)}" placeholder="Search projects or team..." oninput="filterProjectsByKeyword(this.value)">
+            </div>
+
+            <div class="pt-seg" role="group" aria-label="Project assignment type">
+              <button type="button" class="pt-pill-btn ${projectTypeFilter === 'all' ? 'active' : ''}" onclick="filterProjectsByType('all')">All Projects</button>
+              <button type="button" class="pt-pill-btn ${projectTypeFilter === 'Teams' ? 'active' : ''}" onclick="filterProjectsByType('Teams')">${teamsIconSvg} Teams</button>
+              <button type="button" class="pt-pill-btn ${projectTypeFilter === 'Solo' ? 'active' : ''}" onclick="filterProjectsByType('Solo')">${soloIconSvg} Solo</button>
+            </div>
+
+            <div class="pt-seg" role="group" aria-label="Project status filter">
+              ${['all', 'Active', 'Planning', 'On-Hold', 'Completed'].map(st => `
+                <button type="button" class="pt-pill-btn ${projectStatusFilter === st ? 'active-blue' : ''}" onclick="filterProjectsByStatus('${st}')">${st === 'all' ? 'All' : st}</button>
+              `).join("")}
+            </div>
+          </div>
+
+          ${projects.length ? `
+            <div class="card scroll" style="padding:0;background:#ffffff;border-radius:20px;border:1px solid #eaedf5;box-shadow:0 4px 18px rgba(30,40,90,.06)">
+              <table>
+                <thead>
+                  <tr>
+                    <th>PROJECT NAME</th>
+                    <th>PROJECT TYPE</th>
+                    <th>CLIENT</th>
+                    <th>TIMELINE</th>
+                    <th>PROGRESS</th>
+                    <th>STATUS</th>
+                    <th>PROJECT LEAD</th>
+                    <th style="text-align:right"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${projects.map(p => {
+        const tasks = p.tasks || [];
+        const completedCount = tasks.filter(t => t.status === "Completed").length;
+        const totalCount = tasks.length || 0;
+        const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+        const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+        const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+        const pStatus = p.status || "Planning";
+        const stStyle = statusColors[pStatus] || statusColors.Planning;
+        const pType = p.project_type || "Application";
+        const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+        const allocated = Number(p.allocated_count) || 0;
+
+        return `
+                      <tr style="cursor:pointer" onclick="openProjectWorkspace('${p.id}')">
+                        <td>
+                          <div class="nm">${esc(p.name)}<small>${esc(p.description || 'No description')}</small></div>
+                        </td>
+                        <td><span class="tag">${esc(pType)}</span></td>
+                        <td>${esc(p.client_name || '—')}</td>
+                        <td class="sub">${esc(p.start || '—')} → ${esc(p.deadline || '—')}</td>
+                        <td style="min-width:110px">
+                          <div style="display:flex;align-items:center;gap:8px">
+                            <div style="flex:1;height:6px;border-radius:999px;background:#eef2fa;overflow:hidden">
+                              <div style="height:100%;width:${pct}%;border-radius:999px;background:#2f5bff"></div>
+                            </div>
+                            <span style="font-size:12px;font-weight:700;color:#0f1230">${pct}%</span>
+                          </div>
+                        </td>
+                        <td><span class="tag" style="background:${stStyle.bg};color:${stStyle.fg}">${esc(pStatus)}</span></td>
+                        <td>
+                          <div class="nm" style="font-weight:600">${esc(leadName)}<small>${allocated} member${allocated === 1 ? '' : 's'}</small></div>
+                        </td>
+                        <td style="white-space:nowrap;text-align:right" onclick="event.stopPropagation()">
+                          <div style="display:inline-flex;align-items:center;gap:6px">
+                            <button type="button" class="pill p" onclick="openProjectWorkspace('${p.id}')">View</button>
+                            ${isCeo ? `
+                              <button type="button" class="pill" style="padding:7px 9px" title="Edit Project" aria-label="Edit Project" onclick="openNewProjectModal('${p.id}')">${pencilIconSvg}</button>
+                              <button type="button" class="pill er" style="padding:7px 9px" title="Delete Project" aria-label="Delete Project" onclick="deleteProjectConfirm('${p.id}', '${esc(p.name)}')">${trashIconSvg}</button>
+                            ` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+      }).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : `
+            <div class="pt-empty">
+              <div class="pt-empty-ico">${inboxIconSvg}</div>
+              <h3>No projects found</h3>
+              <p>Try adjusting your filters or click New Project to allocate one.</p>
+            </div>
+          `}
+        `;
+    }
+
+    function renderProjectDetail(projectId) {
+      currentWorkspaceSectionContext = "projects";
+      const db = HynaDB.load();
+      let p = db.projects.find(proj => proj.id === projectId);
+      if (!p) {
+        p = db.projects[0];
+        if (!p) throw new Error("Project not found");
+      }
+      const shell = $("#proj-detail-shell");
+      if (!shell) return;
+      renderWorkspaceInto(shell, p, { context: "projects", projects: db.projects || [] });
+    }
+
+    function renderWorkspaceInto(shell, p, opts = {}) {
+      const actor = HynaDB.resolveCurrentUser();
+      const isCeo = HynaDB.isAdmin(actor);
+      const db = HynaDB.load();
+      if (!shell || !p) return;
+
+      const isTasksPage = opts.context === "tasks";
+      const projsList = opts.projects || [];
+      const tasks = p.tasks || [];
+      const completedTasks = tasks.filter(t => t.status === "Completed");
+      const inProgressTasks = tasks.filter(t => t.status === "In Progress");
+      const inReviewTasks = tasks.filter(t => t.status === "In Review");
+      const testingTasks = tasks.filter(t => t.status === "Testing");
+      const toDoTasks = tasks.filter(t => !t.status || t.status === "To Do");
+      const totalCount = tasks.length;
+      const completedCount = completedTasks.length;
+      const key = p.key || "TASKS";
+      const leadName = p.lead_name || "Unassigned";
+      const projectMemberIds = new Set((db.project_members || []).filter(pm => pm.project_id === p.id).map(pm => pm.employee_id));
+      const allocatedEmps = db.employees.filter(e => projectMemberIds.has(e.id) || (p.lead_id && e.id === p.lead_id));
+      const displayTeam = allocatedEmps.length ? allocatedEmps : (db.employees || []);
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const icCheck = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`;
+      const icPlay = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      const icAlert = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+      const icFlame = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+      const icRefresh = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`;
+      const icSignpost = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M18.5 6H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h13.5l2.5-3-2.5-3Z"/><path d="M12 12v9"/></svg>`;
+      const icWarnTri = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+      const icTabOver = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`;
+      const icTabBack = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>`;
+      const icTabBoard = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>`;
+      const icTabTeam = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+      const icTabDocs = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
+
+      let tabContentHtml = "";
+
+      if (currentWorkspaceTab === "overview") {
+        const milestones = p.milestones || [];
+        const risks = p.risks || [];
+        const auditTrail = p.audit_trail || [];
+
+        tabContentHtml = `
+          <!-- 4 KPI Cards -->
+          <div class="grid g4" style="margin-bottom:20px">
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#dcfce7;color:#10b981">${icCheck}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">TASKS COMPLETED</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${completedCount} / ${totalCount}</div>
+              </div>
+            </div>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#ede9fe;color:#6342f5">${icPlay}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">ACTIVE IN PROGRESS</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${inProgressTasks.length} Tasks</div>
+              </div>
+            </div>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#fee2e2;color:#ef4444">${icAlert}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">BLOCKED IMPEDIMENTS</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${risks.length} Issues</div>
+              </div>
+            </div>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#fef3c7;color:#f59e0b">${icFlame}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">ACTIVE SPRINT</div>
+                <div style="font-size:15px;font-weight:800;color:#0f1230;margin-top:2px">No Active Sprint</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two Column Grid: Milestones & Risks (Left) + Audit Trail (Right) -->
+          <div class="ws-two-col">
+            <!-- Left Column -->
+            <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+              <!-- Milestones Card -->
+              <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05)">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275">${icSignpost} TIMELINE MILESTONES</span>
+                  <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#4f46e5">Manager Controls Active</span>
+                </div>
+
+                <div style="margin-bottom:14px">
+                  ${milestones.length ? milestones.map(m => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px">
+                      <div>
+                        <b style="font-size:13px;color:#0f1230">${esc(m.title)}</b>
+                        <div class="sub" style="font-size:11px">Target: ${esc(m.dueDate)}</div>
+                      </div>
+                      <span class="tag ok">${esc(m.status || "Active")}</span>
+                    </div>
+                  `).join("") : `
+                    <div style="font-size:13px;color:#6b7280;font-style:italic;padding:10px 14px;border-radius:12px;background:#f8faff;border:1px solid #eef1f8">No key timeline milestones defined.</div>
+                  `}
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                  <input id="ws-ms-title" placeholder="Add milestone title..." style="flex:1;min-width:180px;padding:10px 14px;border:1px solid #e2e7f2;border-radius:12px;font-size:13px;background:#ffffff;color:#0f1230;outline:none">
+                  <input id="ws-ms-date" type="date" value="${todayIso}" style="padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                  <button type="button" class="pill" style="padding:10px 16px;font-size:12.5px;font-weight:700;border-radius:12px" onclick="addWorkspaceMilestone('${p.id}')">Add Milestone</button>
+                </div>
+              </div>
+
+              <!-- Risk Register Card -->
+              <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05)">
+                <div style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:12px">${icWarnTri} ACTIVE RISK REGISTER</div>
+
+                <div style="margin-bottom:14px">
+                  ${risks.length ? risks.map(r => `
+                    <div style="padding:10px 14px;background:#fff5f5;border:1px solid #fed7d7;border-radius:12px;margin-bottom:8px">
+                      <div style="display:flex;align-items:center;justify-content:space-between">
+                        <b style="font-size:13px;color:#0f1230">${esc(r.title)}</b>
+                        <span class="tag er">${esc(r.impact)} Impact</span>
+                      </div>
+                      <div class="sub" style="font-size:11px;margin-top:4px">Likelihood: ${esc(r.likelihood)} · Status: ${esc(r.status || "Logged")}</div>
+                    </div>
+                  `).join("") : `
+                    <div style="font-size:13px;color:#6b7280;font-style:italic;padding:6px 0">No risks logged. Maintain strict auditing protocols.</div>
+                  `}
+                </div>
+
+                <div style="background:#f9fafd;border:1px solid #edf0f7;border-radius:14px;padding:16px">
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:8px">LOG NEW IMPEDIMENT RISK</label>
+                  <input id="ws-risk-title" placeholder="e.g. Inbound API server throttling latency limits" style="width:100%;padding:10px 14px;border:1px solid #e2e7f2;border-radius:999px;font-size:13px;margin-bottom:12px;background:#ffffff;color:#0f1230;outline:none">
+                  <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+                    <div>
+                      <label style="display:block;font-size:11px;font-weight:600;color:#5b6275;margin-bottom:5px">Impact</label>
+                      <select id="ws-risk-impact" style="width:100%;padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style="display:block;font-size:11px;font-weight:600;color:#5b6275;margin-bottom:5px">Likelihood</label>
+                      <select id="ws-risk-likelihood" style="width:100%;padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <button type="button" class="pill p" style="background:#6342f5;color:#fff;border:none;border-radius:999px;padding:10px 26px;font-size:12.5px;font-weight:700" onclick="logWorkspaceRisk('${p.id}')">Log Risk</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Audit Trail -->
+            <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05);display:flex;flex-direction:column">
+              <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:14px">PROJECT WORK AUDIT TRAIL</div>
+              <div style="display:flex;flex-direction:column;gap:14px;max-height:480px;overflow-y:auto;padding-right:6px">
+                ${auditTrail.length ? auditTrail.map(at => `
+                  <div style="padding-bottom:12px;border-bottom:1px solid #f1f4fa">
+                    <div style="font-size:13px;font-weight:700;color:#0f1230">${esc(at.user)}</div>
+                    <div style="font-size:12.5px;color:#5b6275;margin:3px 0">${esc(at.action)}</div>
+                    <div style="font-size:11px;color:#8c95aa">${esc(at.timestamp)}</div>
+                  </div>
+                `).join("") : `
+                  <div style="font-size:13px;color:#6b7280;font-style:italic;padding:12px 0">No audit events logged yet.</div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentWorkspaceTab === "module") {
+        let displayTasks = tasks;
+        if (moduleSearchQuery) {
+          displayTasks = displayTasks.filter(t =>
+            t.summary.toLowerCase().includes(moduleSearchQuery) ||
+            t.id.toLowerCase().includes(moduleSearchQuery) ||
+            (t.assignee && t.assignee.toLowerCase().includes(moduleSearchQuery)) ||
+            (t.fileName && t.fileName.toLowerCase().includes(moduleSearchQuery))
+          );
+        }
+        if (moduleTypeFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.type || "Task").toLowerCase() === moduleTypeFilter.toLowerCase());
+        }
+        if (modulePriorityFilter !== "all") {
+          displayTasks = displayTasks.filter(t => (t.priority || "Medium").toLowerCase() === modulePriorityFilter.toLowerCase());
+        }
+        displayTasks = [...displayTasks].sort((a, b) => b.id.localeCompare(a.id, undefined, { numeric: true }));
+        const visibleModuleIds = displayTasks.map(t => t.id);
+        const selectedVisibleCount = visibleModuleIds.filter(id => selectedModuleIds.has(id)).length;
+        const allVisibleSelected = visibleModuleIds.length > 0 && selectedVisibleCount === visibleModuleIds.length;
+
+        tabContentHtml = `
+          <!-- Quick Module Creator Card -->
+          <div class="card" style="padding:18px 22px;border-radius:16px;margin-bottom:18px">
+            <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
+            <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+              <div style="flex:2;min-width:240px">
+                <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <label style="font-size:10px;font-weight:700;color:var(--mu)">TYPE</label>
+                <select id="ws-new-task-type" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                  <option value="Task">Task</option>
+                  <option value="Bug">Bug</option>
+                  <option value="Feature">Feature</option>
+                </select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <label style="font-size:10px;font-weight:700;color:var(--mu)">PRIORITY</label>
+                <select id="ws-new-task-priority" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <label style="font-size:10px;font-weight:700;color:var(--mu)">ASSIGN</label>
+                <select id="ws-new-task-assignee" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                  <option value="Unassigned">Unassigned</option>
+                  ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
+                </select>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="file" id="ws-upload-module-input" multiple style="display:none" onchange="handleUploadModuleFiles('${p.id}', this.files); this.value='';">
+                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload Module
+                </button>
+                <button type="button" class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search and Filter Bar -->
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px;position:relative;display:flex;align-items:center">
+              <span style="position:absolute;left:12px;color:var(--mu)">🔍</span>
+              <input type="text" placeholder="Search module issues by ID, title or tags..." value="${esc(moduleSearchQuery)}" oninput="moduleSearchQuery = this.value.toLowerCase(); refreshActiveWorkspace('${p.id}');" style="width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:12px;font-size:13px;outline:none;background:#fff">
+            </div>
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="moduleTypeFilter = this.value; refreshActiveWorkspace('${p.id}');">
+              <option value="all">All Issue Types</option>
+              <option value="Task">Task</option>
+              <option value="Bug">Bug</option>
+              <option value="Feature">Feature</option>
+            </select>
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600" onchange="modulePriorityFilter = this.value; refreshActiveWorkspace('${p.id}');">
+              <option value="all">All Priorities</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <select style="padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:12px;font-weight:600">
+              <option>All Sprints &amp; Module</option>
+            </select>
+            ${selectedVisibleCount ? `
+              <button type="button" class="pill er" style="padding:8px 14px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="deleteSelectedModules('${p.id}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                Delete Selected (${selectedVisibleCount})
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Module Table -->
+          <div class="card" style="padding:0;overflow:hidden;border-radius:16px">
+            <table style="width:100%;border-collapse:collapse;margin:0">
+              <thead>
+                <tr style="background:#f9fafb;border-bottom:1px solid var(--border)">
+                  <th style="padding:12px 16px;width:36px;text-align:center"><input type="checkbox" ${allVisibleSelected ? 'checked' : ''} onchange="toggleSelectAllModules('${p.id}', this.checked)" title="Select all modules"></th>
+                  <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ID</th>
+                  <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">SUMMARY</th>
+                  <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">TYPE</th>
+                  <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">PRIORITY</th>
+                  <th style="padding:12px 16px;text-align:left;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ASSIGNEE</th>
+                  <th style="padding:12px 16px;text-align:right;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.06em">ACTION</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${displayTasks.length ? displayTasks.map(t => {
+          const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
+          const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
+          return `
+                    <tr style="border-bottom:1px solid var(--border);transition:background .12s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
+                      <td style="padding:12px 16px;text-align:center"><input type="checkbox" class="ws-mod-row-cb" data-module-id="${esc(t.id)}" ${selectedModuleIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectModuleRow('${p.id}', '${t.id}', this.checked)"></td>
+                      <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
+                      <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
+                        <div>${esc(t.summary)}</div>
+                        ${t.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:11px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button></div>` : ''}
+                      </td>
+                      <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
+                      <td style="padding:12px 16px"><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${priBg};color:${priColor}">${esc(t.priority || "Medium")}</span></td>
+                      <td style="padding:12px 16px;font-size:12px;font-weight:600;color:var(--tx)">${esc(t.assignee || "Unassigned")}</td>
+                      <td style="padding:12px 16px;text-align:right">
+                        <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+        }).join("") : `<tr><td colspan="7" style="padding:26px 16px;text-align:center;color:var(--mu);font-size:13px">No modules found in this workspace yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (currentWorkspaceTab === "board") {
+        function renderKanbanCard(t) {
+          const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
+          const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
+          const isDone = t.status === "Completed";
+          const nextBtn = t.status === "To Do" ? `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'In Progress')">Start →</button>`
+            : (t.status === "In Progress" ? `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'In Review')">Review →</button>`
+              : (t.status === "In Review" ? `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'Testing')">Test →</button>`
+                : (t.status === "Testing" ? `<button class="pill ok" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'Completed')">Done ✓</button>`
+                  : `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'To Do')">Reopen</button>`)));
+
+          return `
+            <div class="ws-issue-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <span class="proj-key-pill" style="font-size:10px">${esc(t.id)}</span>
+                <div style="display:flex;gap:4px">
+                  <span class="tag" style="font-size:9px">${esc(t.type || "TASK")}</span>
+                  <span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:${priBg};color:${priColor}">${esc(t.priority || "MEDIUM")}</span>
+                </div>
+              </div>
+
+              <div class="ws-issue-title">${esc(t.summary)}</div>
+
+              ${t.fileName ? `
+                <div>
+                  <button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:10.5px;font-weight:600;cursor:pointer" title="Download uploaded module">📎 ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
+                </div>
+              ` : ""}
+
+              <div class="sub" style="font-size:11px">
+                Assignee: <b>${esc(t.assignee || "Unassigned")}</b>
+              </div>
+
+              ${t.reviewer ? `
+                <div style="font-size:10px;padding:3px 8px;border-radius:6px;background:#fdf2f8;color:#be185d;font-weight:600">
+                  @ Reviewer: ${esc(t.reviewer)}
+                </div>
+              ` : ""}
+
+              ${t.tester ? `
+                <div style="font-size:10px;padding:3px 8px;border-radius:6px;background:#fffbeb;color:#b45309;font-weight:600">
+                  ⊙ Tester: ${esc(t.tester)}
+                </div>
+              ` : ""}
+
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
+                <select onchange="onKanbanStatusChange('${p.id}', '${t.id}', this.value)" style="border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;color:var(--tx);background:#fff">
+                  <option value="To Do" ${t.status === 'To Do' ? 'selected' : ''}>To Do</option>
+                  <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                  <option value="In Review" ${t.status === 'In Review' ? 'selected' : ''}>In Review</option>
+                  <option value="Testing" ${t.status === 'Testing' ? 'selected' : ''}>Testing</option>
+                  <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+                ${nextBtn}
+              </div>
+            </div>
+          `;
+        }
+
+        tabContentHtml = `
+          <!-- Board Controls -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+            <div style="display:flex;gap:6px">
+              <button class="pill on" style="border-radius:8px;padding:6px 14px;font-weight:700">Kanban Board</button>
+              <button class="pill" style="border:none;box-shadow:none;padding:6px 14px" onclick="toast('Scrum Board active sprint empty')">Scrum Board</button>
+            </div>
+            <div class="sub" style="font-size:12px">ⓘ Move states inside issue panels directly.</div>
+          </div>
+
+          <!-- 5 Columns Kanban Grid -->
+          <div class="ws-kanban-grid">
+            <!-- TO DO -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>TO DO</span>
+                <span class="tag">${toDoTasks.length}</span>
+              </div>
+              ${toDoTasks.length ? toDoTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in To Do</div>`}
+            </div>
+
+            <!-- IN PROGRESS -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>IN PROGRESS</span>
+                <span class="tag">${inProgressTasks.length}</span>
+              </div>
+              ${inProgressTasks.length ? inProgressTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Progress</div>`}
+            </div>
+
+            <!-- IN REVIEW -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>IN REVIEW</span>
+                <span class="tag">${inReviewTasks.length}</span>
+              </div>
+              ${inReviewTasks.length ? inReviewTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Review</div>`}
+            </div>
+
+            <!-- TESTING -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>TESTING</span>
+                <span class="tag">${testingTasks.length}</span>
+              </div>
+              ${testingTasks.length ? testingTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Testing</div>`}
+            </div>
+
+            <!-- COMPLETED -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>COMPLETED</span>
+                <span class="tag ok">${completedTasks.length}</span>
+              </div>
+              ${completedTasks.length ? completedTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Completed</div>`}
+            </div>
+          </div>
+        `;
+      } else if (currentWorkspaceTab === "team") {
+        const allEmps = db.employees || [];
+        const isInternEmp = (e) => /intern/i.test(`${e.role || ""} ${e.roleBadge || ""} ${e.designation || ""}`);
+        const internEmps = allEmps.filter(isInternEmp);
+        const staffEmps = allEmps.filter(e => !isInternEmp(e));
+        const allocMode = window._hynaWsAllocMode || "bulk";
+        const roleFilter = window._hynaWsAllocFilter || "All";
+        const searchQ = (window._hynaWsAllocSearch || "").trim().toLowerCase();
+        if (!window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds = new Set();
+        const selSet = window._hynaWsSelectedEmpIds;
+        const memberRecordById = {};
+        (db.project_members || []).filter(pm => pm.project_id === p.id).forEach(pm => { memberRecordById[pm.employee_id] = pm; });
+
+        const filteredPool = allEmps.filter(e => {
+          const isInt = isInternEmp(e);
+          const filterOk = roleFilter === "All" || (roleFilter === "Interns" && isInt) || (roleFilter === "Staff" && !isInt);
+          const qOk = !searchQ ||
+            (e.name && e.name.toLowerCase().includes(searchQ)) ||
+            (e.designation && e.designation.toLowerCase().includes(searchQ)) ||
+            (e.department && e.department.toLowerCase().includes(searchQ)) ||
+            (e.email && e.email.toLowerCase().includes(searchQ));
+          return filterOk && qOk;
+        });
+
+        const selectedCount = selSet.size;
+        const peopleIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+
+        tabContentHtml = `
+          <div class="ws-alloc-panel">
+            <div class="ws-alloc-top">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.04em;color:#1e293b">
+                  <span style="color:#6d28d9">${peopleIcon}</span>
+                  <span>ALLOCATE TEAM CAPACITY &amp; ASSIGN ASSOCIATES (<span id="ws-alloc-sel-count">${selectedCount}</span> SELECTED)</span>
+                </div>
+                <div class="sub" style="margin-top:3px;font-size:12.5px">Onboard developers, engineers, design specialists, and interns directly onto this project workspace.</div>
+              </div>
+              <div class="ws-alloc-seg" id="ws-alloc-mode-seg">
+                <button type="button" class="${allocMode === 'bulk' ? 'active' : ''}" data-alloc-mode="bulk">Bulk Multi-Select</button>
+                <button type="button" class="${allocMode === 'single' ? 'active' : ''}" data-alloc-mode="single">Single Quick-Add</button>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" id="ws-select-all-interns" class="pill" style="background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9;font-size:12px;font-weight:700">+ Select All Interns (${internEmps.length})</button>
+                <button type="button" id="ws-select-all-staff" class="pill" style="background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9;font-size:12px;font-weight:700">+ Select All Staff (${staffEmps.length})</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input id="ws-alloc-search" class="search" style="max-width:230px;margin:0;padding:8px 12px" value="${esc(window._hynaWsAllocSearch || '')}" placeholder="Search associates...">
+                <div class="ws-alloc-seg" id="ws-alloc-role-filter">
+                  <button type="button" class="${roleFilter === 'All' ? 'active' : ''}" data-role-filter="All">All</button>
+                  <button type="button" class="${roleFilter === 'Interns' ? 'active' : ''}" data-role-filter="Interns">Interns</button>
+                  <button type="button" class="${roleFilter === 'Staff' ? 'active' : ''}" data-role-filter="Staff">Staff</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ws-alloc-grid" id="ws-alloc-grid">
+              ${filteredPool.length ? filteredPool.map(emp => {
+          const isInt = isInternEmp(emp);
+          const isAllocated = Boolean(memberRecordById[emp.id]);
+          const isSelected = selSet.has(emp.id);
+          const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+          const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+          return `
+                  <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
+                    data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
+                    <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                      ${isAllocated ? `
+                        <span style="width:20px;height:20px;border-radius:50%;background:#dcfce7;color:#10b981;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0">✓</span>
+                      ` : `
+                        <input type="checkbox" class="ws-alloc-cb" data-emp-cb="${esc(emp.id)}" ${isSelected ? 'checked' : ''} style="width:16px;height:16px;accent-color:#6d28d9;cursor:pointer;flex-shrink:0">
+                      `}
+                      <div style="min-width:0">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                          <span style="font-weight:700;font-size:13.5px;color:${isAllocated ? '#64748b' : '#0f172a'}">${esc(emp.name)}</span>
+                          <span style="padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:${isInt ? '#f3e8ff' : '#eef2ff'};color:${isInt ? '#7c3aed' : '#2f5bff'}">${isInt ? 'Intern' : 'Staff'}</span>
+                        </div>
+                        <div class="sub" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(subInfo)}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+                      ${isAllocated ? `
+                        <span style="font-size:12px;font-weight:700;color:#10b981">Allocated ✓</span>
+                        <button type="button" class="pill er" style="padding:3px 8px;font-size:11px" data-unalloc-id="${esc(emp.id)}">Remove</button>
+                      ` : `
+                        <span style="font-size:12px;font-weight:600;color:#64748b">${esc(capText)}</span>
+                      `}
+                    </div>
+                  </div>
+                `;
+        }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+            </div>
+
+            <div class="ws-alloc-foot">
+              <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#64748b;margin-bottom:4px">ROLE OVERRIDE</div>
+                  <select id="ws-alloc-role-override" class="search" style="margin:0;padding:8px 12px;min-width:210px;background:#fff">
+                    <option value="Auto-Detect from Profile">Auto-Detect from Profile</option>
+                    <option value="Developer">Developer</option>
+                    <option value="Engineer">Engineer</option>
+                    <option value="Design Specialist">Design Specialist</option>
+                    <option value="QA Analyst">QA Analyst</option>
+                    <option value="Intern">Intern</option>
+                    <option value="Project Lead">Project Lead</option>
+                  </select>
+                </div>
+                <div>
+                  <div style="font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#64748b;margin-bottom:4px">WEEKLY CAPACITY</div>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <input id="ws-alloc-weekly-hrs" type="number" min="1" max="80" value="${Number(window._hynaWsAllocHours) || 40}" class="search" style="width:74px;margin:0;padding:8px 10px;text-align:center;background:#fff">
+                    <span class="sub" style="font-weight:600">hrs</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" id="ws-allocate-submit-btn" class="pill p" style="background:${selectedCount ? '#7c3aed' : '#a78bfa'};border:none;color:#fff;padding:11px 22px;font-size:13.5px;font-weight:700;border-radius:12px">
+                Allocate ${selectedCount} Selected Associate${selectedCount === 1 ? '' : 's'}
+              </button>
+            </div>
+          </div>
+
+          <div class="alloc-card-grid">
+            ${allocatedEmps.length ? allocatedEmps.map(emp => {
+          const memRec = memberRecordById[emp.id];
+          const dispRole = (memRec && memRec.role) || emp.designation || 'Member';
+          const dispCap = memRec && memRec.weekly_capacity ? `${memRec.weekly_capacity} hrs/wk` : (emp.capacity || "40 hrs/wk");
+          return `
+                <div class="card" style="padding:16px;border-radius:14px;background:#fff;border:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div style="width:34px;height:34px;border-radius:50%;background:${emp.avatarBg || 'rgba(124, 58, 237, 0.12)'};color:${emp.avatarColor || '#7c3aed'};font-weight:800;font-size:12px;display:grid;place-items:center">
+                        ${esc(emp.initials || (emp.name ? emp.name[0] : 'U'))}
+                      </div>
+                      <div>
+                        <div style="font-weight:800;font-size:13px;color:var(--tx)">${esc(emp.name)}</div>
                         <div class="sub" style="font-size:11px">${esc(dispRole)}</div>
                       </div>
                     </div>
