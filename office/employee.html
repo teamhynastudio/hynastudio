@@ -3011,6 +3011,7 @@
     </div>
   </div>
 
+  <script src="/office/hyna_supabase.js"></script>
   <script>
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
@@ -3456,6 +3457,7 @@
 
       save(db) {
         localStorage.setItem(DB_KEY, JSON.stringify(db));
+        if (typeof HynaSupabase !== "undefined") HynaSupabase.pushFullDB(db);
       },
 
       resolveCurrentUser() {
@@ -7915,6 +7917,18 @@ Chief Executive Officer | HynaStudio`;
       if (tbE && topUser.email) tbE.textContent = topUser.email;
     }
     renderEmployees();
+
+    if (typeof HynaSupabase !== "undefined") {
+      HynaSupabase.init({
+        onHydrated: () => {
+          if (typeof syncEFromDB === "function") syncEFromDB();
+          if (typeof renderEmployees === "function") renderEmployees();
+          const activeBtn = document.querySelector(".nav.on");
+          const curTab = (activeBtn && activeBtn.dataset && activeBtn.dataset.k) ? activeBtn.dataset.k : "dashboard";
+          if (typeof go === "function") go(curTab, curTab);
+        }
+      });
+    }
 
     /* Smooth Pure-GPU Crossfade Reveal + Lightweight Entrance */
     (function () {
