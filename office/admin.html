@@ -269,7 +269,6 @@
       color: #0f1230;
       background: rgba(47, 91, 255, 0.06);
     }
-
     .nav.on {
       color: #2f5bff;
       background: #eef2ff;
@@ -4572,15 +4571,10 @@
        Employee IDE Integration (Dark Navy + Cyan Glassmorphism)
        ============================================================ */
     #v-ide {
-      background:
-        radial-gradient(circle at 12% 8%, rgba(19, 212, 255, 0.14) 0%, transparent 42%),
-        radial-gradient(circle at 90% 18%, rgba(47, 91, 255, 0.16) 0%, transparent 45%),
-        linear-gradient(160deg, #050b16 0%, #081225 55%, #060f1e 100%);
+      background: var(--bg, #ffffff);
       border-radius: 24px;
-      padding: 24px;
-      color: #eaf6ff;
-      border: 1px solid rgba(47, 220, 255, 0.2);
-      box-shadow: 0 24px 54px rgba(3, 9, 20, 0.36);
+      padding: 6px 2px 24px;
+      color: var(--tx, #0f1230);
       position: relative;
       overflow: hidden;
     }
@@ -4588,26 +4582,25 @@
     #v-ide h1,
     #v-ide h2,
     #v-ide h3 {
-      color: #f3f9ff;
+      color: var(--tx, #0f1230);
     }
 
     #v-ide .ide-sub {
-      color: #8fa6c4;
+      color: var(--mu, #5b6275);
       font-size: 13px;
     }
 
     .ide-glass-card {
-      background: rgba(10, 22, 40, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(47, 220, 255, 0.18);
+      background: var(--card-bg, #ffffff);
+      border: 1px solid var(--border, #eaedf5);
       border-radius: 18px;
       padding: 18px 20px;
-      box-shadow: 0 12px 30px rgba(2, 8, 20, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: var(--o, 0 4px 18px rgba(30, 40, 90, 0.08));
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .ide-glass-card:hover {
-      border-color: rgba(47, 220, 255, 0.34);
+      border-color: #d6e2f7;
     }
 
     .ide-header {
@@ -4632,9 +4625,9 @@
       gap: 6px;
       padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #4ade80;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #15803d;
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.06em;
@@ -4644,8 +4637,8 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      background: #16a34a;
+      box-shadow: 0 0 6px rgba(22, 163, 74, 0.45);
       animation: idePulse 1.8s infinite;
     }
 
@@ -4660,9 +4653,9 @@
       gap: 6px;
       padding: 4px 11px;
       border-radius: 999px;
-      background: rgba(19, 212, 255, 0.12);
-      border: 1px solid rgba(19, 212, 255, 0.32);
-      color: #67e8f9;
+      background: #eef4ff;
+      border: 1px solid #c7d9fc;
+      color: #2f5bff;
       font-size: 11px;
       font-weight: 700;
     }
@@ -4673,53 +4666,59 @@
       gap: 6px;
       padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(143, 166, 196, 0.25);
-      background: rgba(15, 31, 56, 0.85);
-      color: #dbeafe;
+      border: 1px solid #dce4f2;
+      background: #ffffff;
+      color: #1e293b;
       font: inherit;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.16s ease;
       white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     .ide-btn:hover {
-      border-color: rgba(19, 212, 255, 0.55);
-      background: rgba(19, 44, 78, 0.92);
-      color: #ffffff;
+      border-color: #93b4ff;
+      background: #f5f8ff;
+      color: #1d4ed8;
     }
 
     .ide-btn.cyan {
-      background: linear-gradient(135deg, rgba(19, 212, 255, 0.22), rgba(47, 91, 255, 0.28));
-      border-color: rgba(19, 212, 255, 0.52);
-      color: #a5f3fc;
+      background: #eef4ff;
+      border-color: #bfd4ff;
+      color: #2f5bff;
+    }
+
+    .ide-btn.cyan:hover {
+      background: #e0ebff;
+      border-color: #2f5bff;
     }
 
     .ide-btn.on {
-      background: #13d4ff;
-      color: #04101f;
-      border-color: #13d4ff;
-      font-weight: 800;
-      box-shadow: 0 0 14px rgba(19, 212, 255, 0.38);
+      background: #2f5bff;
+      color: #ffffff;
+      border-color: #2f5bff;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(47, 91, 255, 0.22);
     }
 
     .ide-btn.ok {
-      border-color: rgba(34, 197, 94, 0.45);
-      background: rgba(16, 185, 129, 0.16);
-      color: #6ee7b7;
+      border-color: #86efac;
+      background: #dcfce7;
+      color: #15803d;
     }
 
     .ide-btn.wr {
-      border-color: rgba(245, 158, 11, 0.45);
-      background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
+      border-color: #fcd34d;
+      background: #fef3c7;
+      color: #b45309;
     }
 
     .ide-btn.er {
-      border-color: rgba(239, 68, 68, 0.45);
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
+      border-color: #fca5a5;
+      background: #fee2e2;
+      color: #b91c1c;
     }
 
     .ide-filter-bar {
@@ -4731,15 +4730,15 @@
       margin-bottom: 18px;
       padding: 12px 14px;
       border-radius: 16px;
-      background: rgba(8, 19, 36, 0.72);
-      border: 1px solid rgba(47, 220, 255, 0.14);
+      background: #f8fbff;
+      border: 1px solid var(--border, #eaedf5);
     }
 
     .ide-inp,
     .ide-sel {
-      background: rgba(6, 14, 28, 0.9);
-      border: 1px solid rgba(143, 166, 196, 0.28);
-      color: #eaf6ff;
+      background: #ffffff;
+      border: 1px solid #d7e1f1;
+      color: #0f1230;
       border-radius: 999px;
       padding: 8px 14px;
       font: inherit;
@@ -4749,8 +4748,8 @@
 
     .ide-inp:focus,
     .ide-sel:focus {
-      border-color: #13d4ff;
-      box-shadow: 0 0 0 2px rgba(19, 212, 255, 0.2);
+      border-color: #2f5bff;
+      box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.14);
     }
 
     .ide-kpi-grid {
@@ -4761,13 +4760,14 @@
     }
 
     .ide-kpi-card {
-      background: rgba(10, 22, 40, 0.8);
-      border: 1px solid rgba(47, 220, 255, 0.16);
+      background: #ffffff;
+      border: 1px solid var(--border, #eaedf5);
       border-radius: 16px;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      box-shadow: var(--os, 0 2px 10px rgba(30, 40, 90, 0.06));
     }
 
     .ide-kpi-card small {
@@ -4775,25 +4775,25 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #8fa6c4;
+      color: var(--mu, #5b6275);
     }
 
     .ide-kpi-card b {
       font-size: 24px;
       font-weight: 800;
-      color: #f8fafc;
+      color: var(--tx, #0f1230);
       line-height: 1.2;
     }
 
     .ide-kpi-card span {
       font-size: 11.5px;
-      color: #7c93b5;
+      color: #64748b;
     }
 
-    .ide-kpi-card.cyan b { color: #2fdcff; }
-    .ide-kpi-card.ok b { color: #34d399; }
-    .ide-kpi-card.wr b { color: #fbbf24; }
-    .ide-kpi-card.mu b { color: #94a3b8; }
+    .ide-kpi-card.cyan b { color: #2f5bff; }
+    .ide-kpi-card.ok b { color: #059669; }
+    .ide-kpi-card.wr b { color: #d97706; }
+    .ide-kpi-card.mu b { color: #475569; }
 
     .ide-status-pill {
       display: inline-flex;
@@ -4813,13 +4813,13 @@
       flex-shrink: 0;
     }
 
-    .ide-status-pill.online { background: rgba(16, 185, 129, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .ide-status-pill.online .ide-status-dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .ide-status-pill.idle { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .ide-status-pill.idle .ide-status-dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
-    .ide-status-pill.offline { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .ide-status-pill.offline .ide-status-dot { background: #ef4444; }
-    .ide-status-pill.disconnected { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .ide-status-pill.online { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .ide-status-pill.online .ide-status-dot { background: #16a34a; box-shadow: 0 0 6px rgba(22, 163, 74, 0.4); }
+    .ide-status-pill.idle { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .ide-status-pill.idle .ide-status-dot { background: #d97706; box-shadow: 0 0 6px rgba(217, 119, 6, 0.35); }
+    .ide-status-pill.offline { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .ide-status-pill.offline .ide-status-dot { background: #dc2626; }
+    .ide-status-pill.disconnected { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
     .ide-status-pill.disconnected .ide-status-dot { background: #64748b; }
 
     .ide-tag {
@@ -4830,9 +4830,9 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      background: rgba(19, 212, 255, 0.12);
-      border: 1px solid rgba(19, 212, 255, 0.25);
-      color: #67e8f9;
+      background: #eef4ff;
+      border: 1px solid #c7d9fc;
+      color: #2f5bff;
       white-space: nowrap;
     }
 
@@ -4849,7 +4849,7 @@
     }
 
     .ide-table th {
-      color: #8fa6c4;
+      color: #64748b;
       font-size: 10.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
@@ -4859,22 +4859,22 @@
     }
 
     .ide-table td {
-      background: rgba(12, 27, 50, 0.85);
-      color: #e2e8f0;
-      border-top: 1px solid rgba(47, 220, 255, 0.12);
-      border-bottom: 1px solid rgba(47, 220, 255, 0.12);
+      background: #f8fbff;
+      color: #0f1230;
+      border-top: 1px solid #e2ecfb;
+      border-bottom: 1px solid #e2ecfb;
       padding: 11px 12px;
       font-size: 12.5px;
       box-shadow: none;
     }
 
     .ide-table td:first-child {
-      border-left: 1px solid rgba(47, 220, 255, 0.12);
+      border-left: 1px solid #e2ecfb;
       border-radius: 12px 0 0 12px;
     }
 
     .ide-table td:last-child {
-      border-right: 1px solid rgba(47, 220, 255, 0.12);
+      border-right: 1px solid #e2ecfb;
       border-radius: 0 12px 12px 0;
     }
 
@@ -4897,8 +4897,8 @@
       gap: 12px;
       padding: 11px 14px;
       border-radius: 14px;
-      background: rgba(12, 27, 50, 0.72);
-      border: 1px solid rgba(47, 220, 255, 0.12);
+      background: #f8fbff;
+      border: 1px solid #e2ecfb;
       margin-bottom: 8px;
       align-items: flex-start;
     }
@@ -4910,54 +4910,55 @@
       gap: 12px;
       padding: 11px 14px;
       border-radius: 14px;
-      background: rgba(12, 27, 50, 0.72);
-      border: 1px solid rgba(47, 220, 255, 0.12);
+      background: #f8fbff;
+      border: 1px solid #e2ecfb;
       margin-bottom: 8px;
       flex-wrap: wrap;
     }
 
     .modal-card.ide-dark-modal {
-      background: linear-gradient(160deg, #071122 0%, #0b1930 100%) !important;
-      color: #eaf6ff !important;
-      border: 1px solid rgba(47, 220, 255, 0.35) !important;
-      box-shadow: 0 24px 64px rgba(2, 8, 20, 0.75) !important;
+      background: #ffffff !important;
+      color: #0f1230 !important;
+      border: 1px solid var(--border, #eaedf5) !important;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16) !important;
       max-width: 920px;
       max-height: 88vh;
       overflow-y: auto;
     }
 
+    .modal-card.ide-dark-modal .ide-sub,
     .modal-card.ide-dark-modal .sub,
     .modal-card.ide-dark-modal label {
-      color: #8fa6c4 !important;
+      color: #5b6275 !important;
     }
 
     .modal-card.ide-dark-modal input,
     .modal-card.ide-dark-modal select,
     .modal-card.ide-dark-modal textarea {
-      background: rgba(5, 11, 22, 0.9) !important;
-      color: #eaf6ff !important;
-      border: 1px solid rgba(47, 220, 255, 0.25) !important;
+      background: #ffffff !important;
+      color: #0f1230 !important;
+      border: 1px solid #d7e1f1 !important;
     }
 
     .ide-empty-box {
       padding: 28px 18px;
       text-align: center;
       border-radius: 14px;
-      border: 1px dashed rgba(47, 220, 255, 0.26);
-      background: rgba(7, 17, 34, 0.55);
-      color: #8fa6c4;
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      color: #5b6275;
       font-size: 13px;
     }
 
     .ide-empty-box b {
       display: block;
-      color: #eaf6ff;
+      color: #0f1230;
       font-size: 14.5px;
       margin-bottom: 5px;
     }
 
     @media (max-width: 900px) {
-      #v-ide { padding: 14px; }
+      #v-ide { padding: 4px 0 18px; }
       .ide-charts-grid,
       .ide-ops-grid { grid-template-columns: 1fr; }
     }
@@ -8368,20 +8369,20 @@
       const plotH = h - padT - padB;
       const barStep = plotW / Math.max(1, items.length);
       const barW = Math.max(10, Math.min(34, barStep * 0.56));
-      const fillCol = metricKey === "connSec" ? "#60a5fa" : "#13d4ff";
+      const fillCol = metricKey === "connSec" ? "#0ea5e9" : "#2f5bff";
 
       let gridLines = "";
       for (let i = 0; i <= 3; i++) {
         const y = padT + (plotH * i) / 3;
         const hrs = ((maxVal * (3 - i)) / 3 / 3600).toFixed(1).replace(/\.0$/, "");
-        gridLines += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(143,166,196,0.16)" stroke-dasharray="3 3"/>`;
-        gridLines += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="9.5" fill="#7c93b5">${hrs}h</text>`;
+        gridLines += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3"/>`;
+        gridLines += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="9.5" fill="#64748b">${hrs}h</text>`;
       }
 
       let targetLine = "";
       if (targetSec > 0 && targetSec <= maxVal) {
         const ty = padT + plotH * (1 - targetSec / maxVal);
-        targetLine = `<line x1="${padL}" y1="${ty}" x2="${w - padR}" y2="${ty}" stroke="#34d399" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${w - padR - 2}" y="${ty - 4}" text-anchor="end" font-size="9" fill="#34d399">Target ${(targetSec / 3600).toFixed(0)}h</text>`;
+        targetLine = `<line x1="${padL}" y1="${ty}" x2="${w - padR}" y2="${ty}" stroke="#059669" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${w - padR - 2}" y="${ty - 4}" text-anchor="end" font-size="9" fill="#059669">Target ${(targetSec / 3600).toFixed(0)}h</text>`;
       }
 
       const bars = items.map((it, idx) => {
@@ -8396,7 +8397,7 @@
           <g>
             <title>${esc(tip)}</title>
             <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fillCol}" fill-opacity="0.88"/>
-            <text x="${cx.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="9.5" fill="#8fa6c4">${esc(lbl)}</text>
+            <text x="${cx.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="9.5" fill="#5b6275">${esc(lbl)}</text>
           </g>`;
       }).join("");
 
@@ -8415,11 +8416,11 @@
         return `
           <div style="margin-bottom:10px">
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
-              <span style="color:#e2e8f0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(it.label)}</span>
-              <span style="color:#67e8f9;font-weight:700">${esc(HynaIdeEngine.formatDuration(sec))}${it.extra ? ` <span style="color:#7c93b5;font-weight:500">(${esc(it.extra)})</span>` : ""}</span>
+              <span style="color:#0f1230;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(it.label)}</span>
+              <span style="color:#2f5bff;font-weight:700">${esc(HynaIdeEngine.formatDuration(sec))}${it.extra ? ` <span style="color:#64748b;font-weight:500">(${esc(it.extra)})</span>` : ""}</span>
             </div>
-            <div style="height:7px;border-radius:999px;background:rgba(143,166,196,0.14);overflow:hidden">
-              <div style="height:100%;width:${sec > 0 ? Math.max(4, pct) : 0}%;border-radius:999px;background:${it.color || 'linear-gradient(90deg,#13d4ff,#3b82f6)'}"></div>
+            <div style="height:7px;border-radius:999px;background:#e2ecfb;overflow:hidden">
+              <div style="height:100%;width:${sec > 0 ? Math.max(4, pct) : 0}%;border-radius:999px;background:${it.color || 'linear-gradient(90deg,#2f5bff,#0ea5e9)'}"></div>
             </div>
           </div>`;
       }).join("");
@@ -8583,7 +8584,7 @@
       const snap = HynaIdeEngine.computeAnalytics(db, "thisMonth", "", "");
       const htmlRows = snap.rows.map(r => `
         <tr>
-          <td><b>${esc(r.emp.name)}</b><br><span style="color:#7c93b5;font-size:11px">${esc(r.emp.id)}</span></td>
+          <td><b>${esc(r.emp.name)}</b><br><span style="color:#5b6275;font-size:11px">${esc(r.emp.id)}</span></td>
           <td>${esc(r.emp.designation || "Staff")}</td>
           <td>${esc(r.ideName)}</td>
           <td><b>${esc(HynaIdeEngine.formatDuration(r.monthActive))}</b></td>
@@ -8650,7 +8651,7 @@
               <div class="ide-row-box">
                 <div>
                   <span class="ide-tag">${esc(l.action)}</span>
-                  <div style="margin-top:4px;font-weight:600;color:#f1f5f9">${esc(l.details || l.target_id || "")}</div>
+                  <div style="margin-top:4px;font-weight:600;color:#0f1230">${esc(l.details || l.target_id || "")}</div>
                   <div class="ide-sub">By ${esc(l.actor_email || "CEO")} (${esc(l.actor_role || "ceo")})</div>
                 </div>
                 <div class="ide-sub">${esc(HynaIdeEngine.formatShortTime(l.created_at, HynaIdeEngine.resolveTimeZone(db)))}</div>
@@ -8778,7 +8779,7 @@
               ${!row.byDate.length ? `<tr><td colspan="4">No daily working totals recorded yet.</td></tr>` : row.byDate.map(d => `
                 <tr>
                   <td><b>${esc(d.date)}</b></td>
-                  <td style="color:#67e8f9;font-weight:700">${esc(HynaIdeEngine.formatDuration(d.activeSec))}</td>
+                  <td style="color:#2f5bff;font-weight:700">${esc(HynaIdeEngine.formatDuration(d.activeSec))}</td>
                   <td>${esc(HynaIdeEngine.formatDuration(d.connSec))}</td>
                   <td>${esc(d.sessions)}</td>
                 </tr>`).join("")}
@@ -8815,7 +8816,7 @@
                   <td>${esc(s.ended_at ? HynaIdeEngine.formatShortTime(s.ended_at, tz) : "Active")}</td>
                   <td>${esc(s.ide_name)}</td>
                   <td><b>${esc(s.project_name || "—")}</b><br><span class="ide-sub">${esc(s.git_branch || "—")}</span></td>
-                  <td style="color:#67e8f9;font-weight:700">${esc(HynaIdeEngine.formatDuration(s.active_seconds))}</td>
+                  <td style="color:#2f5bff;font-weight:700">${esc(HynaIdeEngine.formatDuration(s.active_seconds))}</td>
                   <td>${esc(HynaIdeEngine.formatDuration(s.connection_seconds))}</td>
                   <td>${s.status === "flagged" ? `<span class="ide-status-pill offline">Flagged</span>` : `<span class="ide-tag">${esc(s.status)}</span>`}</td>
                   <td><button class="ide-btn ${s.status === "flagged" ? "ok" : "wr"} ide-flag-sess" data-sess="${esc(s.id)}">${s.status === "flagged" ? "Clear Flag" : "Flag"}</button></td>
@@ -8940,7 +8941,7 @@
       const ideChartItems = snap.charts.ides.map(i => ({
         label: i.name,
         sec: i.activeSec,
-        color: i.name === "Antigravity" ? "#22d3ee" : i.name === "Cursor" ? "#818cf8" : "#38bdf8"
+        color: i.name === "Antigravity" ? "#0284c7" : i.name === "Cursor" ? "#6366f1" : "#2f5bff"
       }));
       const projChartItems = snap.charts.projects.map(p => ({
         label: p.name,
@@ -8978,9 +8979,9 @@
         </div>
 
         ${schemaMissing ? `
-          <div class="ide-glass-card" style="margin-bottom:16px;border-color:rgba(245,158,11,0.45);background:rgba(40,26,8,0.65);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="ide-glass-card" style="margin-bottom:16px;border-color:#fde68a;background:#fffbeb;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
             <div>
-              <b style="color:#fcd34d">Supabase IDE Telemetry Tables Not Deployed Yet</b>
+              <b style="color:#b45309">Supabase IDE Telemetry Tables Not Deployed Yet</b>
               <div class="ide-sub">Run <code>office/supabase_ide_schema.sql</code> in Supabase SQL Editor to enable persistent cloud IDE monitoring across developers.</div>
             </div>
             <button class="ide-btn wr" id="ide-schema-help-btn">Copy Schema Path</button>
@@ -9065,7 +9066,7 @@
                       <td>${getIdeStatusBadge(r.liveStatus)}</td>
                       <td>${esc(r.currentProject)}</td>
                       <td>${esc(r.currentTask)}${r.gitBranch && r.gitBranch !== "—" ? `<br><span class="ide-sub">⎇ ${esc(r.gitBranch)}</span>` : ""}</td>
-                      <td><b style="color:#67e8f9">${esc(HynaIdeEngine.formatDuration(r.todayActive))}</b><br><span class="ide-sub">Conn ${esc(HynaIdeEngine.formatDuration(r.todayConn))}</span></td>
+                      <td><b style="color:#2f5bff">${esc(HynaIdeEngine.formatDuration(r.todayActive))}</b><br><span class="ide-sub">Conn ${esc(HynaIdeEngine.formatDuration(r.todayConn))}</span></td>
                       <td>${esc(HynaIdeEngine.formatDuration(r.weekActive))}</td>
                       <td>${esc(HynaIdeEngine.formatDuration(r.monthActive))}</td>
                       <td>${esc(r.conn ? HynaIdeEngine.formatShortTime(r.conn.last_heartbeat_at, snap.tz) : "—")}</td>
@@ -9134,7 +9135,7 @@
                         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                           <b>${esc(meta.label)}</b>
                           <span class="ide-tag">${esc(ev.ide_name || "IDE")}</span>
-                          <span style="color:#a5f3fc;font-weight:600;font-size:12px">${esc(ev.employee_name || ev.employee_id)}</span>
+                          <span style="color:#2f5bff;font-weight:600;font-size:12px">${esc(ev.employee_name || ev.employee_id)}</span>
                         </div>
                         <div class="ide-sub" style="margin-top:2px">${esc(ev.project_name || "")}${ev.task_title ? ` · ${esc(ev.task_title)}` : ""}${ev.details ? ` — ${esc(ev.details)}` : ""}</div>
                       </div>
@@ -9158,7 +9159,7 @@
                   pendingCorrs.map(c => `
                     <div class="ide-row-box">
                       <div>
-                        <b>${esc(c.employee_name || c.employee_id)}</b> · <span style="color:#67e8f9">${c.delta_minutes >= 0 ? "+" : ""}${esc(c.delta_minutes)}m</span> <span class="ide-sub">(${esc(c.target_date)})</span>
+                        <b>${esc(c.employee_name || c.employee_id)}</b> · <span style="color:#2f5bff;font-weight:700">${c.delta_minutes >= 0 ? "+" : ""}${esc(c.delta_minutes)}m</span> <span class="ide-sub">(${esc(c.target_date)})</span>
                         <div class="ide-sub">${esc(c.project_name || "General")} — ${esc(c.reason || "")}</div>
                       </div>
                       <div style="display:flex;gap:6px;align-items:center">
@@ -9185,16 +9186,16 @@
                       <div>
                         <b>${esc(s.employee_name || s.employee_id)}</b> · <span class="ide-tag">${esc(s.ide_name)}</span>
                         <div class="ide-sub">${esc(s.project_name || "Workspace")} · Active ${esc(HynaIdeEngine.formatDuration(s.active_seconds))} · ${esc(HynaIdeEngine.formatShortTime(s.started_at, snap.tz))}</div>
-                        ${s.flag_reason ? `<div style="color:#fca5a5;font-size:11.5px;margin-top:2px">Flag: ${esc(s.flag_reason)}</div>` : ""}
+                        ${s.flag_reason ? `<div style="color:#b91c1c;font-size:11.5px;margin-top:2px">Flag: ${esc(s.flag_reason)}</div>` : ""}
                       </div>
                       <button class="ide-btn ${s.status === "flagged" ? "ok" : "wr"} ide-sess-flag" data-sess="${esc(s.id)}">${s.status === "flagged" ? "Unflag" : "Flag Unusual"}</button>
                     </div>`).join("")}
               </div>
             </div>
 
-            <div class="ide-glass-card" style="border-color:rgba(16,185,129,0.32)">
-              <b style="color:#6ee7b7;font-size:13.5px">Privacy &amp; Security Architecture Enforced</b>
-              <p class="ide-sub" style="margin-top:4px">Hyna IDE Telemetry strictly accepts connection state, active/idle timestamps, workspace folder name, git branch name, project/task tags, and device identifier. Payloads containing source code, file contents, keystrokes, screenshots, clipboard data, terminal history, browsing history, or AI prompts are automatically stripped and logged.</p>
+            <div class="ide-glass-card" style="background:#f0fdf4;border-color:#bbf7d0">
+              <b style="color:#166534;font-size:13.5px">Privacy &amp; Security Architecture Enforced</b>
+              <p class="ide-sub" style="margin-top:4px;color:#15803d">Hyna IDE Telemetry strictly accepts connection state, active/idle timestamps, workspace folder name, git branch name, project/task tags, and device identifier. Payloads containing source code, file contents, keystrokes, screenshots, clipboard data, terminal history, browsing history, or AI prompts are automatically stripped and logged.</p>
             </div>
           </div>
         </div>
