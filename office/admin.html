@@ -12727,6 +12727,15 @@ Chief Executive Officer | HynaStudio`;
                   ` : `
                     <div style="background:#ffffff;border-radius:12px;padding:28px;max-width:540px;width:100%;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.22)">
                       <div style="width:54px;height:54px;border-radius:14px;background:${selDoc.kind === 'pdf' ? '#fee2e2' : '#eef4ff'};color:${selDoc.kind === 'pdf' ? '#dc2626' : '#2f5bff'};display:grid;place-items:center;margin:0 auto 14px">${selDoc.kind === 'link' ? linkIcon : pdfIcon}</div>
+                      <div style="font-size:17px;font-weight:800;color:#0f1230;margin-bottom:6px">${esc(selDoc.name)}</div>
+                      <div class="sub" style="margin-bottom:16px">${esc(selDoc.sizeLabel || (selDoc.url ? 'Ready to preview or open' : 'Attached workspace document'))}</div>
+                      ${selDoc.url ? `<button type="button" class="pill p" onclick="window.open('${esc(selDoc.url)}','_blank','noopener,noreferrer')" style="padding:9px 20px">Open Document in New Tab ↗</button>` : `<span class="sub">No file URL payload attached (saved record only)</span>`}
+                    </div>
+                  `))}
+                </div>
+              ` : `
+                <div class="empty" style="margin:auto">
+                  <b>No document selected</b>
                   Upload a PDF or add a document link on the left panel to preview it here.
                 </div>
               `}
