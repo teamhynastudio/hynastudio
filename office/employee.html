@@ -3046,6 +3046,25 @@
               parsed.attendance = parsed.attendance || [];
               parsed.shift_policy = parsed.shift_policy || "09:00 AM";
               parsed.leave_requests = parsed.leave_requests || [];
+              parsed.ide_connections = Array.isArray(parsed.ide_connections) ? parsed.ide_connections : [];
+              parsed.ide_devices = Array.isArray(parsed.ide_devices) ? parsed.ide_devices : [];
+              parsed.ide_heartbeats = Array.isArray(parsed.ide_heartbeats) ? parsed.ide_heartbeats : [];
+              parsed.ide_working_sessions = Array.isArray(parsed.ide_working_sessions) ? parsed.ide_working_sessions : [];
+              parsed.ide_activity_events = Array.isArray(parsed.ide_activity_events) ? parsed.ide_activity_events : [];
+              parsed.ide_project_task_associations = Array.isArray(parsed.ide_project_task_associations) ? parsed.ide_project_task_associations : [];
+              parsed.ide_working_hour_summaries = Array.isArray(parsed.ide_working_hour_summaries) ? parsed.ide_working_hour_summaries : [];
+              parsed.ide_time_corrections = Array.isArray(parsed.ide_time_corrections) ? parsed.ide_time_corrections : [];
+              parsed.ide_audit_logs = Array.isArray(parsed.ide_audit_logs) ? parsed.ide_audit_logs : [];
+              parsed.ide_settings = Object.assign({
+                id: "default",
+                idle_timeout_seconds: 300,
+                offline_timeout_seconds: 600,
+                daily_target_hours: 8,
+                weekly_target_hours: 40,
+                monthly_target_hours: 160,
+                timezone: "Asia/Kolkata",
+                strict_privacy_mode: true
+              }, parsed.ide_settings || {});
               if (!parsed.seed_purged_v5) {
                 const dummyEmpIds = new Set([
                   "emp_abishake", "emp_deepshika", "emp_algin", "emp_muneer",
@@ -3114,6 +3133,25 @@
           attendance: [],
           shift_policy: "09:00 AM",
           leave_requests: [],
+          ide_connections: [],
+          ide_devices: [],
+          ide_heartbeats: [],
+          ide_working_sessions: [],
+          ide_activity_events: [],
+          ide_project_task_associations: [],
+          ide_working_hour_summaries: [],
+          ide_time_corrections: [],
+          ide_audit_logs: [],
+          ide_settings: {
+            id: "default",
+            idle_timeout_seconds: 300,
+            offline_timeout_seconds: 600,
+            daily_target_hours: 8,
+            weekly_target_hours: 40,
+            monthly_target_hours: 160,
+            timezone: "Asia/Kolkata",
+            strict_privacy_mode: true
+          },
           seed_purged_v5: true,
           seed_purged_v6: true
         };
@@ -3129,6 +3167,13 @@
         if (!Array.isArray(db.projects)) { db.projects = []; changed = true; }
         if (!Array.isArray(db.project_members)) { db.project_members = []; changed = true; }
         if (!Array.isArray(db.attendance)) { db.attendance = []; changed = true; }
+        ["ide_connections", "ide_devices", "ide_heartbeats", "ide_working_sessions", "ide_activity_events", "ide_project_task_associations", "ide_working_hour_summaries", "ide_time_corrections", "ide_audit_logs"].forEach(k => {
+          if (!Array.isArray(db[k])) { db[k] = []; changed = true; }
+        });
+        if (!db.ide_settings || typeof db.ide_settings !== "object") {
+          db.ide_settings = { id: "default", idle_timeout_seconds: 300, offline_timeout_seconds: 600, daily_target_hours: 8, weekly_target_hours: 40, monthly_target_hours: 160, timezone: "Asia/Kolkata", strict_privacy_mode: true };
+          changed = true;
+        }
 
         db.deleted_employee_ids = db.deleted_employee_ids || [];
         db.deleted_employee_emails = db.deleted_employee_emails || [];
@@ -4796,18 +4841,76 @@
 
       if (k === "settings") {
         const shift = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
+        const empRec = (db.employees || []).find(e => e.id === actor.id || (actor.email && e.email && e.email.toLowerCase() === actor.email.toLowerCase()));
+        const myEmpId = (empRec && empRec.id) || actor.id;
+        const ideCfg = db.ide_settings || { idle_timeout_seconds: 300, offline_timeout_seconds: 600, timezone: "Asia/Kolkata" };
+        const myConns = (db.ide_connections || []).filter(c => c.employee_id === myEmpId);
+        myConns.sort((a, b) => Date.parse(b.last_heartbeat_at || b.updated_at || 0) - Date.parse(a.last_heartbeat_at || a.updated_at || 0));
+        const myConn = myConns[0] || null;
+        const nowMs = Date.now();
+        let myStatus = "Disconnected";
+        let myStatusTag = "";
+        if (myConn && myConn.status !== "disconnected") {
+          const hbMs = myConn.last_heartbeat_at ? Date.parse(myConn.last_heartbeat_at) : 0;
+          const idleSec = Number(ideCfg.idle_timeout_seconds) || 300;
+          const offSec = Number(ideCfg.offline_timeout_seconds) || 600;
+          if (!hbMs || isNaN(hbMs)) {
+            myStatus = "Offline";
+            myStatusTag = "er";
+          } else {
+            const ageSec = Math.max(0, (nowMs - hbMs) / 1000);
+            if (ageSec > offSec) {
+              myStatus = "Offline";
+              myStatusTag = "er";
+            } else if (myConn.activity_state === "idle" || ageSec > idleSec) {
+              myStatus = "Idle";
+              myStatusTag = "wr";
+            } else {
+              myStatus = "Online · Working";
+              myStatusTag = "ok";
+            }
+          }
+        }
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const mySessions = (db.ide_working_sessions || []).filter(s => s.employee_id === myEmpId);
+        let todayActiveSec = 0, todayConnSec = 0;
+        mySessions.forEach(s => {
+          if (String(s.started_at || "").slice(0, 10) === todayIso) {
+            todayActiveSec += Number(s.active_seconds || 0);
+            todayConnSec += Number(s.connection_seconds || s.active_seconds || 0);
+          }
+        });
+        const myCorrections = (db.ide_time_corrections || []).filter(c => c.employee_id === myEmpId);
+        myCorrections.filter(c => c.status === "Approved" && String(c.target_date || "").slice(0, 10) === todayIso)
+          .forEach(c => { todayActiveSec = Math.max(0, todayActiveSec + Math.round((Number(c.delta_minutes) || 0) * 60)); });
+        const fmtDur = sec => {
+          const s = Math.max(0, Math.round(sec || 0));
+          const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+          return h > 0 ? `${h}h ${m}m` : `${m}m`;
+        };
+        const supaUrl = (typeof HynaSupabase !== "undefined" && HynaSupabase.url) ? HynaSupabase.url : "https://dswfycotgaqcxmzhvfkg.supabase.co";
+        const supaKey = (typeof HynaSupabase !== "undefined" && HynaSupabase.anonKey) ? HynaSupabase.anonKey : "";
+        const extSnippet = myConn && myConn.api_token ? JSON.stringify({
+          "hynaIde.supabaseUrl": supaUrl,
+          "hynaIde.supabaseAnonKey": supaKey,
+          "hynaIde.employeeId": myEmpId,
+          "hynaIde.apiToken": myConn.api_token,
+          "hynaIde.heartbeatIntervalSeconds": 60,
+          "hynaIde.idleTimeoutSeconds": Number(ideCfg.idle_timeout_seconds) || 300
+        }, null, 2) : "";
+
         root.innerHTML = `
           <div class="hd">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Personal profile details and workspace shift configuration.</div>
+              <div class="sub">Personal profile details, workspace shift policy, and self-service IDE pairing.</div>
             </div>
           </div>
           <div class="card">
             <div class="row" style="margin-top:0;margin-bottom:10px">
               <div class="gr">
                 <div>Signed In Account</div>
-                <div class="sub">${esc(actor.name || 'Employee')} (${esc(actor.email || 'employee@hynastudio.com')})</div>
+                <div class="sub">${esc(actor.name || 'Employee')} (${esc(actor.email || 'employee@hynastudio.com')}) • ID: <code>${esc(myEmpId)}</code></div>
               </div>
               <span class="tag ok">${esc((actor.role || 'employee').toUpperCase())}</span>
             </div>
@@ -4818,7 +4921,139 @@
               </div>
               <span class="tag">${esc(shift)}</span>
             </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="row" style="margin-top:0;margin-bottom:12px">
+              <div class="gr">
+                <div style="font-weight:700;font-size:15px">My IDE Integration (VS Code / Cursor / Antigravity)</div>
+                <div class="sub">Your personal metadata-only coding presence &amp; verified hours today.</div>
+              </div>
+              <span class="tag ${myStatusTag}">${esc(myStatus)}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">
+              <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2ecfb">
+                <div class="sub">Connected IDE</div>
+                <b>${esc(myConn ? myConn.ide_name : "Not Paired")}</b>
+              </div>
+              <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2ecfb">
+                <div class="sub">Workspace / Branch</div>
+                <b>${esc((myConn && myConn.workspace_name) || "—")}</b>
+                <div class="sub">${esc((myConn && myConn.git_branch) || "—")}</div>
+              </div>
+              <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2ecfb">
+                <div class="sub">Verified Working Today</div>
+                <b>${esc(fmtDur(todayActiveSec))}</b>
+                <div class="sub">Conn: ${esc(fmtDur(todayConnSec))}</div>
+              </div>
+              <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #e2ecfb">
+                <div class="sub">Last Heartbeat</div>
+                <b>${esc(myConn && myConn.last_heartbeat_at ? new Date(myConn.last_heartbeat_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—")}</b>
+              </div>
+            </div>
+            ${myConn && myConn.api_token ? `
+              <div style="padding:12px;border-radius:12px;background:#f8fbff;border:1px solid #dbe8fb;margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <div style="font-weight:600;font-size:13px">Personal Extension Config (<code>settings.json</code>)</div>
+                    <div class="sub">Token: <span id="emp-ide-tok-mask">••••••••••••${esc(myConn.api_token.slice(-6))}</span></div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="pill" id="emp-ide-tok-toggle">Reveal Config</button>
+                    <button class="pill p" id="emp-ide-tok-copy">Copy IDE Settings</button>
+                  </div>
+                </div>
+                <pre id="emp-ide-cfg-pre" class="hide" style="margin-top:10px;padding:10px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:11.5px;overflow-x:auto">${esc(extSnippet)}</pre>
+              </div>
+            ` : `<div class="sub" style="margin-bottom:12px">No IDE pairing token provisioned yet. Ask CEO / Admin to generate your personal token under <b>IDE Integration</b>.</div>`}
+            <div class="sub" style="padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;margin-bottom:12px">
+              <b>Privacy Guarantee:</b> Only connection timestamps, active/idle state, workspace basename, git branch name, and project tags are recorded. Source code, file contents, keystrokes, screenshots, clipboard data, terminal history, and AI chats are never collected.
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
+              <b style="font-size:13.5px">My Manual Time Correction Requests (${esc(myCorrections.length)})</b>
+              <button class="pill p" id="emp-req-corr-btn">+ Request Time Correction</button>
+            </div>
+            <div style="margin-top:10px">
+              ${myCorrections.length ? myCorrections.slice(0, 8).map(c => `
+                <div class="row" style="margin-top:0;margin-bottom:8px">
+                  <div class="gr">
+                    <div><b>${esc(c.target_date)}</b> • ${c.delta_minutes >= 0 ? "+" : ""}${esc(c.delta_minutes)}m (${esc(c.project_name || "General")})</div>
+                    <div class="sub">${esc(c.reason || "")}</div>
+                  </div>
+                  <span class="tag ${c.status === "Approved" ? "ok" : c.status === "Rejected" ? "er" : "wr"}">${esc(c.status)}</span>
+                </div>`).join("") : `<div class="sub">No time correction requests submitted yet.</div>`}
+            </div>
           </div>`;
+
+        const tokToggle = document.getElementById("emp-ide-tok-toggle");
+        const cfgPre = document.getElementById("emp-ide-cfg-pre");
+        if (tokToggle && cfgPre) {
+          tokToggle.onclick = () => {
+            const hidden = cfgPre.classList.toggle("hide");
+            tokToggle.textContent = hidden ? "Reveal Config" : "Hide Config";
+          };
+        }
+        const tokCopy = document.getElementById("emp-ide-tok-copy");
+        if (tokCopy && extSnippet) {
+          tokCopy.onclick = () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(extSnippet).then(() => toast("IDE extension JSON copied", "ok")).catch(() => toast("Copy from revealed block", "wr"));
+            }
+          };
+        }
+        const reqBtn = document.getElementById("emp-req-corr-btn");
+        if (reqBtn) {
+          reqBtn.onclick = () => {
+            const box = $("#modal-box");
+            box.classList.remove("wide");
+            box.innerHTML = `
+              <div class="hd"><h2>Request Working Hours Adjustment</h2><button class="pill" onclick="closeModal()">✕</button></div>
+              <p class="sub" style="margin-bottom:12px">Submit verified offline work or IDE restart gaps for CEO / Admin approval.</p>
+              <div class="field"><label>Date</label><input id="emp-mc-date" type="date" value="${esc(todayIso)}"></div>
+              <div class="field"><label>Adjustment (minutes)</label><input id="emp-mc-mins" type="number" min="-720" max="720" value="30"></div>
+              <div class="field"><label>Project</label><select id="emp-mc-proj"><option value="">General</option>${(db.projects || []).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></div>
+              <div class="field"><label>Reason</label><textarea id="emp-mc-reason" rows="3" placeholder="Explain offline work or disconnection reason..."></textarea></div>
+              <div class="top" style="margin-top:14px;justify-content:flex-end">
+                <button class="pill" onclick="closeModal()">Cancel</button>
+                <button class="pill p" id="emp-mc-save">Submit Request</button>
+              </div>`;
+            $("#modal-layer").classList.remove("hide");
+            $("#emp-mc-save").onclick = () => {
+              const dt = ($("#emp-mc-date").value || "").trim();
+              const mins = Math.round(Number($("#emp-mc-mins").value) || 0);
+              const reason = ($("#emp-mc-reason").value || "").trim();
+              const pSel = $("#emp-mc-proj");
+              const pOpt = pSel.options[pSel.selectedIndex];
+              if (!dt || !mins || !reason) {
+                toast("Date, non-zero minutes, and reason are required", "er");
+                return;
+              }
+              const dbNow = HynaDB.load();
+              dbNow.ide_time_corrections = dbNow.ide_time_corrections || [];
+              dbNow.ide_time_corrections.unshift({
+                id: uid("itc"),
+                employee_id: myEmpId,
+                employee_name: actor.name || "Employee",
+                session_id: null,
+                target_date: dt,
+                delta_minutes: mins,
+                project_id: pSel.value || null,
+                project_name: pSel.value && pOpt ? pOpt.textContent : "General",
+                reason,
+                status: "Pending",
+                requested_by: actor.email || myEmpId,
+                requested_at: new Date().toISOString(),
+                reviewed_by: "",
+                reviewed_at: null,
+                review_note: ""
+              });
+              HynaDB.save(dbNow);
+              closeModal();
+              renderEmployeeModule("settings", "Settings");
+              toast("Time correction request submitted", "ok");
+            };
+          };
+        }
         return;
       }
 

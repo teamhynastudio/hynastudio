@@ -1,0 +1,90 @@
+{
+  "name": "hyna-studio-ide",
+  "displayName": "Hyna Studio – IDE Integration",
+  "description": "Privacy-first developer presence & verified working hours integration for Hyna Studio across VS Code, Cursor, and Antigravity.",
+  "version": "1.0.0",
+  "publisher": "hynastudio",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "hynaIde.syncNow",
+        "title": "Hyna Studio: Send Heartbeat Now"
+      },
+      {
+        "command": "hynaIde.setProjectTask",
+        "title": "Hyna Studio: Set Current Project / Task"
+      },
+      {
+        "command": "hynaIde.showStatus",
+        "title": "Hyna Studio: Show Connection Status"
+      },
+      {
+        "command": "hynaIde.disconnect",
+        "title": "Hyna Studio: End Active IDE Session"
+      }
+    ],
+    "configuration": {
+      "title": "Hyna Studio IDE",
+      "properties": {
+        "hynaIde.supabaseUrl": {
+          "type": "string",
+          "default": "https://dswfycotgaqcxmzhvfkg.supabase.co",
+          "description": "Hyna Studio Supabase project URL."
+        },
+        "hynaIde.supabaseAnonKey": {
+          "type": "string",
+          "default": "sb_publishable_uZXU9WKEoRkxk4VJRQ9Ibg_LiSsdiM3",
+          "description": "Hyna Studio Supabase public publishable/anon key."
+        },
+        "hynaIde.employeeId": {
+          "type": "string",
+          "default": "",
+          "description": "Your Hyna Studio Employee ID (e.g. emp_...)."
+        },
+        "hynaIde.apiToken": {
+          "type": "string",
+          "default": "",
+          "description": "Your personal IDE pairing token provisioned in Hyna Studio Admin."
+        },
+        "hynaIde.projectName": {
+          "type": "string",
+          "default": "",
+          "description": "Optional project name override. Defaults to workspace folder basename."
+        },
+        "hynaIde.taskTitle": {
+          "type": "string",
+          "default": "Active Development",
+          "description": "Current high-level task label (metadata only)."
+        },
+        "hynaIde.heartbeatIntervalSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 20,
+          "description": "Heartbeat interval in seconds."
+        },
+        "hynaIde.idleTimeoutSeconds": {
+          "type": "number",
+          "default": 300,
+          "minimum": 30,
+          "description": "Inactivity seconds before marking state as idle and pausing active time."
+        },
+        "hynaIde.offlineRetryQueueLimit": {
+          "type": "number",
+          "default": 200,
+          "minimum": 10,
+          "description": "Maximum queued metadata events retained when network is temporarily unavailable."
+        }
+      }
+    }
+  }
+}

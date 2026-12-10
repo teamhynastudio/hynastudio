@@ -50,24 +50,30 @@
       console.error("[HynaSupabase Error]", "fetch unavailable", { path });
       return { ok: false, status: 0, data: null, error: "fetch unavailable" };
     }
-    const reqOpts = Object.assign({ method: "GET", cache: "no-store", headers: headers() }, opts || {});
+    const quietMissing = Boolean(opts && opts._quietMissing);
+    const cleanOpts = opts ? Object.assign({}, opts) : {};
+    delete cleanOpts._quietMissing;
+    const reqOpts = Object.assign({ method: "GET", cache: "no-store", headers: headers() }, cleanOpts);
     try {
       const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, reqOpts);
       const text = await res.text();
       let parsed = null;
       try { parsed = text ? JSON.parse(text) : null; } catch (e) { parsed = text; }
       if (!res.ok) {
+        const isMissingTbl = res.status === 404 || (parsed && parsed.code === "PGRST205");
         const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
         const fullErr = msg + (parsed && parsed.code ? " (" + parsed.code + ")" : "");
-        notifyError(fullErr, {
-          method: reqOpts.method,
-          path,
-          status: res.status,
-          code: parsed && parsed.code,
-          details: parsed && parsed.details,
-          hint: parsed && parsed.hint
-        });
-        return { ok: false, status: res.status, data: parsed, error: fullErr };
+        if (!(quietMissing && isMissingTbl)) {
+          notifyError(fullErr, {
+            method: reqOpts.method,
+            path,
+            status: res.status,
+            code: parsed && parsed.code,
+            details: parsed && parsed.details,
+            hint: parsed && parsed.hint
+          });
+        }
+        return { ok: false, status: res.status, data: parsed, error: fullErr, missingTable: isMissingTbl };
       }
       return { ok: true, status: res.status, data: parsed, error: null };
     } catch (err) {
@@ -77,12 +83,13 @@
     }
   }
 
-  async function upsertRows(table, rows) {
+  async function upsertRows(table, rows, quietMissing) {
     if (!rows || !rows.length) return { ok: true };
     return await supaReq(table + "?on_conflict=id", {
       method: "POST",
       headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
-      body: JSON.stringify(rows)
+      body: JSON.stringify(rows),
+      _quietMissing: Boolean(quietMissing)
     });
   }
 
@@ -337,6 +344,173 @@
       profile: db.ceo_profile || {}
     }];
 
+    const ideConnRows = (Array.isArray(db.ide_connections) ? db.ide_connections : []).map(c => ({
+      id: c.id,
+      employee_id: c.employee_id && empIds.has(c.employee_id) ? c.employee_id : null,
+      employee_name: c.employee_name || "Employee",
+      employee_email: c.employee_email || "",
+      employee_designation: c.employee_designation || "Staff",
+      api_token: c.api_token || "",
+      ide_name: c.ide_name || "VS Code",
+      device_id: c.device_id || "",
+      machine_label: c.machine_label || "",
+      os_name: c.os_name || "",
+      status: c.status || "disconnected",
+      activity_state: c.activity_state || "idle",
+      current_project_id: c.current_project_id && projIds.has(c.current_project_id) ? c.current_project_id : null,
+      current_project_name: c.current_project_name || "",
+      current_task_id: c.current_task_id || null,
+      current_task_title: c.current_task_title || "",
+      workspace_name: c.workspace_name || "",
+      git_branch: c.git_branch || "",
+      first_connected_at: c.first_connected_at || null,
+      last_connected_at: c.last_connected_at || null,
+      last_heartbeat_at: c.last_heartbeat_at || null,
+      last_active_at: c.last_active_at || null,
+      disconnected_at: c.disconnected_at || null,
+      metadata_only_consent: c.metadata_only_consent !== false,
+      updated_at: c.updated_at || new Date().toISOString()
+    }));
+
+    const ideConnIds = new Set(ideConnRows.map(c => c.id));
+
+    const ideDeviceRows = (Array.isArray(db.ide_devices) ? db.ide_devices : []).map(d => ({
+      id: d.id,
+      employee_id: d.employee_id && empIds.has(d.employee_id) ? d.employee_id : null,
+      device_identifier: d.device_identifier || d.device_id || d.id,
+      device_label: d.device_label || "",
+      ide_name: d.ide_name || "VS Code",
+      os_platform: d.os_platform || "",
+      extension_version: d.extension_version || "1.0.0",
+      is_revoked: Boolean(d.is_revoked),
+      first_seen_at: d.first_seen_at || new Date().toISOString(),
+      last_seen_at: d.last_seen_at || new Date().toISOString()
+    }));
+
+    const ideHbRows = (Array.isArray(db.ide_heartbeats) ? db.ide_heartbeats : []).slice(0, 400).map(h => ({
+      id: h.id,
+      connection_id: h.connection_id && ideConnIds.has(h.connection_id) ? h.connection_id : null,
+      employee_id: h.employee_id && empIds.has(h.employee_id) ? h.employee_id : null,
+      device_id: h.device_id || "",
+      ide_name: h.ide_name || "VS Code",
+      activity_state: h.activity_state || "active",
+      project_id: h.project_id && projIds.has(h.project_id) ? h.project_id : null,
+      project_name: h.project_name || "",
+      task_id: h.task_id || null,
+      task_title: h.task_title || "",
+      workspace_name: h.workspace_name || "",
+      git_branch: h.git_branch || "",
+      client_seq: Number(h.client_seq) || 0,
+      recorded_at: h.recorded_at || new Date().toISOString()
+    }));
+
+    const ideSessRows = (Array.isArray(db.ide_working_sessions) ? db.ide_working_sessions : []).map(s => ({
+      id: s.id,
+      employee_id: s.employee_id && empIds.has(s.employee_id) ? s.employee_id : null,
+      connection_id: s.connection_id || null,
+      device_id: s.device_id || "",
+      ide_name: s.ide_name || "VS Code",
+      project_id: s.project_id && projIds.has(s.project_id) ? s.project_id : null,
+      project_name: s.project_name || "",
+      task_id: s.task_id || null,
+      task_title: s.task_title || "",
+      workspace_name: s.workspace_name || "",
+      git_branch: s.git_branch || "",
+      started_at: s.started_at || new Date().toISOString(),
+      last_heartbeat_at: s.last_heartbeat_at || s.started_at || new Date().toISOString(),
+      ended_at: s.ended_at || null,
+      connection_seconds: Math.max(0, Math.round(Number(s.connection_seconds) || 0)),
+      active_seconds: Math.max(0, Math.round(Number(s.active_seconds) || 0)),
+      idle_seconds: Math.max(0, Math.round(Number(s.idle_seconds) || 0)),
+      status: s.status || "active",
+      flag_reason: s.flag_reason || "",
+      close_reason: s.close_reason || "",
+      timezone: s.timezone || "Asia/Kolkata"
+    }));
+
+    const ideEventRows = (Array.isArray(db.ide_activity_events) ? db.ide_activity_events : []).slice(0, 400).map(ev => ({
+      id: ev.id,
+      employee_id: ev.employee_id && empIds.has(ev.employee_id) ? ev.employee_id : null,
+      employee_name: ev.employee_name || "",
+      connection_id: ev.connection_id || null,
+      device_id: ev.device_id || "",
+      event_type: ev.event_type || "session_started",
+      ide_name: ev.ide_name || "VS Code",
+      project_name: ev.project_name || "",
+      task_title: ev.task_title || "",
+      details: ev.details || "",
+      metadata: ev.metadata && typeof ev.metadata === "object" ? ev.metadata : {},
+      occurred_at: ev.occurred_at || new Date().toISOString()
+    }));
+
+    const ideAssocRows = (Array.isArray(db.ide_project_task_associations) ? db.ide_project_task_associations : []).map(a => ({
+      id: a.id,
+      employee_id: a.employee_id && empIds.has(a.employee_id) ? a.employee_id : null,
+      workspace_name: a.workspace_name || "",
+      git_branch: a.git_branch || "",
+      project_id: a.project_id && projIds.has(a.project_id) ? a.project_id : null,
+      project_name: a.project_name || "",
+      task_id: a.task_id || null,
+      task_title: a.task_title || "",
+      updated_at: a.updated_at || new Date().toISOString()
+    }));
+
+    const ideSummaryRows = (Array.isArray(db.ide_working_hour_summaries) ? db.ide_working_hour_summaries : []).map(sm => ({
+      id: sm.id,
+      employee_id: sm.employee_id && empIds.has(sm.employee_id) ? sm.employee_id : null,
+      period_type: sm.period_type || "daily",
+      period_key: sm.period_key || toIsoDate(),
+      project_id: sm.project_id || null,
+      ide_name: sm.ide_name || "All",
+      verified_active_seconds: Math.max(0, Math.round(Number(sm.verified_active_seconds) || 0)),
+      connection_seconds: Math.max(0, Math.round(Number(sm.connection_seconds) || 0)),
+      idle_seconds: Math.max(0, Math.round(Number(sm.idle_seconds) || 0)),
+      session_count: Math.max(0, Math.round(Number(sm.session_count) || 0)),
+      updated_at: sm.updated_at || new Date().toISOString()
+    }));
+
+    const ideCorrRows = (Array.isArray(db.ide_time_corrections) ? db.ide_time_corrections : []).map(cr => ({
+      id: cr.id,
+      employee_id: cr.employee_id && empIds.has(cr.employee_id) ? cr.employee_id : null,
+      employee_name: cr.employee_name || "",
+      session_id: cr.session_id || null,
+      target_date: toIsoDate(cr.target_date),
+      requested_minutes: Math.round(Number(cr.requested_minutes) || 0),
+      delta_minutes: Math.round(Number(cr.delta_minutes) || 0),
+      project_id: cr.project_id || null,
+      project_name: cr.project_name || "",
+      reason: cr.reason || "",
+      status: cr.status || "Pending",
+      requested_at: cr.requested_at || new Date().toISOString(),
+      reviewed_by: cr.reviewed_by || null,
+      reviewed_at: cr.reviewed_at || null,
+      review_note: cr.review_note || ""
+    }));
+
+    const iset = db.ide_settings || {};
+    const ideSettingsRow = [{
+      id: "default",
+      idle_timeout_seconds: Math.max(30, Math.round(Number(iset.idle_timeout_seconds) || 300)),
+      offline_timeout_seconds: Math.max(60, Math.round(Number(iset.offline_timeout_seconds) || 600)),
+      daily_target_hours: Number(iset.daily_target_hours) || 8,
+      weekly_target_hours: Number(iset.weekly_target_hours) || 40,
+      monthly_target_hours: Number(iset.monthly_target_hours) || 160,
+      timezone: iset.timezone || (cs && cs.timezone) || "Asia/Kolkata",
+      strict_privacy_mode: true,
+      updated_by: iset.updated_by || "ceo@hynastudio.com",
+      updated_at: iset.updated_at || new Date().toISOString()
+    }];
+
+    const ideAuditRows = (Array.isArray(db.ide_audit_logs) ? db.ide_audit_logs : []).slice(0, 250).map(lg => ({
+      id: lg.id,
+      actor_email: lg.actor_email || "",
+      actor_role: lg.actor_role || "ceo",
+      action: lg.action || "",
+      target_id: lg.target_id || "",
+      details: lg.details || "",
+      created_at: lg.created_at || new Date().toISOString()
+    }));
+
     return {
       employees: employeeRows,
       projects: projectRows,
@@ -353,7 +527,17 @@
       xp_transactions: xpRows,
       broadcasts: broadcastRows,
       company_settings: settingsRow,
-      ceo_profile: ceoRow
+      ceo_profile: ceoRow,
+      ide_connections: ideConnRows,
+      ide_devices: ideDeviceRows,
+      ide_heartbeats: ideHbRows,
+      ide_working_sessions: ideSessRows,
+      ide_activity_events: ideEventRows,
+      ide_project_task_associations: ideAssocRows,
+      ide_working_hour_summaries: ideSummaryRows,
+      ide_time_corrections: ideCorrRows,
+      ide_settings: ideSettingsRow,
+      ide_audit_logs: ideAuditRows
     };
   }
 
@@ -378,6 +562,18 @@
       ["company_settings", p.company_settings],
       ["ceo_profile", p.ceo_profile]
     ];
+    const ideUpsertOrder = [
+      ["ide_settings", p.ide_settings],
+      ["ide_connections", p.ide_connections],
+      ["ide_devices", p.ide_devices],
+      ["ide_working_sessions", p.ide_working_sessions],
+      ["ide_heartbeats", p.ide_heartbeats],
+      ["ide_activity_events", p.ide_activity_events],
+      ["ide_project_task_associations", p.ide_project_task_associations],
+      ["ide_working_hour_summaries", p.ide_working_hour_summaries],
+      ["ide_time_corrections", p.ide_time_corrections],
+      ["ide_audit_logs", p.ide_audit_logs]
+    ];
     const upsertOk = {};
     for (const [table, rows] of upsertOrder) {
       const cleanRows = (rows || []).filter(r => r && r.id);
@@ -385,12 +581,36 @@
         upsertOk[table] = true;
         continue;
       }
-      const res = await upsertRows(table, cleanRows);
+      const res = await upsertRows(table, cleanRows, false);
       upsertOk[table] = res.ok;
+    }
+    if (HynaSupabase.ideSchemaReady !== false) {
+      for (const [table, rows] of ideUpsertOrder) {
+        const cleanRows = (rows || []).filter(r => r && r.id);
+        if (!cleanRows.length) {
+          upsertOk[table] = true;
+          continue;
+        }
+        const res = await upsertRows(table, cleanRows, true);
+        if (res.missingTable) {
+          HynaSupabase.ideSchemaReady = false;
+          break;
+        }
+        upsertOk[table] = res.ok;
+      }
     }
 
     // 2. Delete removed rows children-first so parent deletions succeed cleanly
     const deleteOrder = [
+      "ide_audit_logs",
+      "ide_time_corrections",
+      "ide_working_hour_summaries",
+      "ide_project_task_associations",
+      "ide_activity_events",
+      "ide_heartbeats",
+      "ide_working_sessions",
+      "ide_devices",
+      "ide_connections",
       "module_assignments",
       "xp_transactions",
       "project_tasks",
@@ -440,6 +660,7 @@
     url: SUPABASE_URL,
     key: SUPABASE_KEY,
     lastError: null,
+    ideSchemaReady: null,
 
     pushFullDB(db, immediate) {
       if (pushTimer) clearTimeout(pushTimer);
@@ -515,7 +736,26 @@
         "ceo_profile?select=*"
       ];
 
-      const results = await Promise.all(tables.map(t => supaReq(t)));
+      const ideTables = [
+        "ide_connections?select=*&order=updated_at.desc",
+        "ide_devices?select=*&order=last_seen_at.desc",
+        "ide_heartbeats?select=*&order=recorded_at.desc&limit=400",
+        "ide_working_sessions?select=*&order=started_at.desc&limit=400",
+        "ide_activity_events?select=*&order=occurred_at.desc&limit=400",
+        "ide_project_task_associations?select=*",
+        "ide_working_hour_summaries?select=*",
+        "ide_time_corrections?select=*&order=requested_at.desc",
+        "ide_settings?select=*",
+        "ide_audit_logs?select=*&order=created_at.desc&limit=250"
+      ];
+
+      const [results, ideResults] = await Promise.all([
+        Promise.all(tables.map(t => supaReq(t))),
+        Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })))
+      ]);
+      const anyMissingIde = ideResults.some(r => r.missingTable);
+      HynaSupabase.ideSchemaReady = !anyMissingIde && ideResults.every(r => r.ok);
+
       const failed = [];
       results.forEach((r, idx) => {
         if (!r.ok) failed.push({ table: tables[idx].split("?")[0], status: r.status, error: r.error });
@@ -531,6 +771,9 @@
         empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
         wfileR, meetR, msgR, attR, lvR, xpR, bcR, csR, ceoR
       ] = results.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+      const [
+        ideConnR, ideDevR, ideHbR, ideSessR, ideEvR, ideAssocR, ideSumR, ideCorrR, ideSetR, ideAuditR
+      ] = ideResults.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
 
       // Record tracked IDs from Supabase
       const rawSets = [
@@ -539,14 +782,18 @@
         ["project_milestones", msR], ["project_risks", rkR], ["project_audit_trail", atR],
         ["project_doc_files", pdocR], ["workspace_files", wfileR], ["meetings", meetR],
         ["messages", msgR], ["attendance", attR], ["leave_requests", lvR],
-        ["xp_transactions", xpR], ["broadcasts", bcR]
+        ["xp_transactions", xpR], ["broadcasts", bcR],
+        ["ide_connections", ideConnR], ["ide_devices", ideDevR], ["ide_heartbeats", ideHbR],
+        ["ide_working_sessions", ideSessR], ["ide_activity_events", ideEvR],
+        ["ide_project_task_associations", ideAssocR], ["ide_working_hour_summaries", ideSumR],
+        ["ide_time_corrections", ideCorrR], ["ide_audit_logs", ideAuditR]
       ];
       rawSets.forEach(([name, arr]) => {
         trackedIds[name] = new Set(arr.map(x => String(x.id)));
       });
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
-      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0;
+      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0 || ideSetR.length > 0;
       const localHasCore = Boolean(localDb && (
         (localDb.employees && localDb.employees.length) ||
         (localDb.projects && localDb.projects.length) ||
@@ -686,6 +933,16 @@
           shift_policy: (cs && cs.shift_policy) || base.shift_policy || "09:00 AM",
           company_settings: (cs && cs.extra && Object.keys(cs.extra).length) ? cs.extra : (base.company_settings || {}),
           ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
+          ide_connections: ideResults[0].ok ? ideConnR : (base.ide_connections || []),
+          ide_devices: ideResults[1].ok ? ideDevR : (base.ide_devices || []),
+          ide_heartbeats: ideResults[2].ok ? ideHbR : (base.ide_heartbeats || []),
+          ide_working_sessions: ideResults[3].ok ? ideSessR : (base.ide_working_sessions || []),
+          ide_activity_events: ideResults[4].ok ? ideEvR : (base.ide_activity_events || []),
+          ide_project_task_associations: ideResults[5].ok ? ideAssocR : (base.ide_project_task_associations || []),
+          ide_working_hour_summaries: ideResults[6].ok ? ideSumR : (base.ide_working_hour_summaries || []),
+          ide_time_corrections: ideResults[7].ok ? ideCorrR : (base.ide_time_corrections || []),
+          ide_settings: (ideResults[8].ok && ideSetR[0]) ? ideSetR[0] : (base.ide_settings || null),
+          ide_audit_logs: ideResults[9].ok ? ideAuditR : (base.ide_audit_logs || []),
           seed_purged_v5: true,
           seed_purged_v6: true
         });
@@ -763,6 +1020,47 @@
       });
       localDb.employees = Object.values(byEmail);
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+    },
+
+    async refreshIdeData() {
+      const ideTables = [
+        "ide_connections?select=*&order=updated_at.desc",
+        "ide_devices?select=*&order=last_seen_at.desc",
+        "ide_heartbeats?select=*&order=recorded_at.desc&limit=400",
+        "ide_working_sessions?select=*&order=started_at.desc&limit=400",
+        "ide_activity_events?select=*&order=occurred_at.desc&limit=400",
+        "ide_project_task_associations?select=*",
+        "ide_working_hour_summaries?select=*",
+        "ide_time_corrections?select=*&order=requested_at.desc",
+        "ide_settings?select=*",
+        "ide_audit_logs?select=*&order=created_at.desc&limit=250"
+      ];
+      const ideResults = await Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })));
+      const anyMissing = ideResults.some(r => r.missingTable);
+      HynaSupabase.ideSchemaReady = !anyMissing && ideResults.every(r => r.ok);
+      if (anyMissing) return { ok: false, missingSchema: true };
+      const localDb = safeParse(localStorage.getItem(DB_KEY), {});
+      const [ideConnR, ideDevR, ideHbR, ideSessR, ideEvR, ideAssocR, ideSumR, ideCorrR, ideSetR, ideAuditR] =
+        ideResults.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+      const names = [
+        ["ide_connections", ideConnR], ["ide_devices", ideDevR], ["ide_heartbeats", ideHbR],
+        ["ide_working_sessions", ideSessR], ["ide_activity_events", ideEvR],
+        ["ide_project_task_associations", ideAssocR], ["ide_working_hour_summaries", ideSumR],
+        ["ide_time_corrections", ideCorrR], ["ide_audit_logs", ideAuditR]
+      ];
+      names.forEach(([n, arr]) => { trackedIds[n] = new Set(arr.map(x => String(x.id))); });
+      if (ideResults[0].ok) localDb.ide_connections = ideConnR;
+      if (ideResults[1].ok) localDb.ide_devices = ideDevR;
+      if (ideResults[2].ok) localDb.ide_heartbeats = ideHbR;
+      if (ideResults[3].ok) localDb.ide_working_sessions = ideSessR;
+      if (ideResults[4].ok) localDb.ide_activity_events = ideEvR;
+      if (ideResults[5].ok) localDb.ide_project_task_associations = ideAssocR;
+      if (ideResults[6].ok) localDb.ide_working_hour_summaries = ideSumR;
+      if (ideResults[7].ok) localDb.ide_time_corrections = ideCorrR;
+      if (ideResults[8].ok && ideSetR[0]) localDb.ide_settings = ideSetR[0];
+      if (ideResults[9].ok) localDb.ide_audit_logs = ideAuditR;
+      localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+      return { ok: true, db: localDb };
     },
 
     init(opts) {
