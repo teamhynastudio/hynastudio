@@ -16,21 +16,25 @@
   let syncingNow = false;
 
   function headers(extra) {
-    return Object.assign({
+    const h = {
       "apikey": SUPABASE_KEY,
-      "Authorization": "Bearer " + SUPABASE_KEY,
       "Content-Type": "application/json"
-    }, extra || {});
+    };
+    // Legacy JWT anon keys (eyJ...) also work as Bearer tokens; new sb_publishable_* keys are NOT JWTs.
+    if (/^eyJ[A-Za-z0-9_-]+\./.test(SUPABASE_KEY)) {
+      h["Authorization"] = "Bearer " + SUPABASE_KEY;
+    }
+    return Object.assign(h, extra || {});
   }
 
   function safeParse(raw, fallback) {
     try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
   }
 
-  function notifyError(errMsg) {
+  function notifyError(errMsg, meta) {
     HynaSupabase.lastError = errMsg;
-    if (typeof console !== "undefined" && console.warn) {
-      console.warn("[HynaSupabase]", errMsg);
+    if (typeof console !== "undefined" && console.error) {
+      console.error("[HynaSupabase Error]", errMsg, meta || {});
     }
     if (!errorNotified && typeof errorHandler === "function") {
       errorNotified = true;
@@ -39,20 +43,33 @@
   }
 
   async function supaReq(path, opts) {
-    if (typeof fetch !== "function") return { ok: false, status: 0, data: null, error: "fetch unavailable" };
+    if (typeof fetch !== "function") {
+      console.error("[HynaSupabase Error]", "fetch unavailable", { path });
+      return { ok: false, status: 0, data: null, error: "fetch unavailable" };
+    }
+    const reqOpts = Object.assign({ method: "GET", cache: "no-store", headers: headers() }, opts || {});
     try {
-      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, opts || { headers: headers() });
+      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, reqOpts);
       const text = await res.text();
       let parsed = null;
       try { parsed = text ? JSON.parse(text) : null; } catch (e) { parsed = text; }
       if (!res.ok) {
         const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
-        notifyError(msg + (parsed && parsed.code ? " (" + parsed.code + ")" : ""));
-        return { ok: false, status: res.status, data: parsed, error: msg };
+        const fullErr = msg + (parsed && parsed.code ? " (" + parsed.code + ")" : "");
+        notifyError(fullErr, {
+          method: reqOpts.method,
+          path,
+          status: res.status,
+          code: parsed && parsed.code,
+          details: parsed && parsed.details,
+          hint: parsed && parsed.hint
+        });
+        return { ok: false, status: res.status, data: parsed, error: fullErr };
       }
       return { ok: true, status: res.status, data: parsed, error: null };
     } catch (err) {
-      notifyError(err && err.message ? err.message : "Network error");
+      const msg = err && err.message ? err.message : "Network error";
+      notifyError(msg, { method: reqOpts.method, path, exception: err });
       return { ok: false, status: 0, data: null, error: String(err) };
     }
   }
@@ -440,7 +457,16 @@
       ];
 
       const results = await Promise.all(tables.map(t => supaReq(t)));
-      if (!results[0].ok || !results[1].ok) return { ok: false, error: results[0].error || results[1].error };
+      const failed = [];
+      results.forEach((r, idx) => {
+        if (!r.ok) failed.push({ table: tables[idx].split("?")[0], status: r.status, error: r.error });
+      });
+      if (failed.length) {
+        console.error("[HynaSupabase pullFromCloud] Failed table queries:", failed);
+      }
+      if (!results[0].ok && !results[1].ok && failed.length === tables.length) {
+        return { ok: false, error: failed[0].error };
+      }
 
       const [
         empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
@@ -461,9 +487,10 @@
       });
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
-      const cloudHasCore = empR.length > 0 || projR.length > 0 || attR.length > 0 || lvR.length > 0;
+      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0);
+      const localHasCore = Boolean(localDb && ((localDb.employees && localDb.employees.length) || (localDb.projects && localDb.projects.length)));
 
-      if (!cloudHasCore && localDb && ((localDb.employees && localDb.employees.length) || (localDb.projects && localDb.projects.length))) {
+      if (!cloudHasAny && localHasCore) {
         await pushFullDBImmediate(localDb);
         const f = safeParse(localStorage.getItem(FILES_KEY), []);
         const m = safeParse(localStorage.getItem(MEETINGS_KEY), []);
@@ -474,7 +501,7 @@
         return { ok: true, direction: "pushed_initial_local" };
       }
 
-      if (cloudHasCore || empR.length || projR.length) {
+      if (cloudHasAny) {
         const mappedEmps = empR.map(e => ({
           id: e.id,
           initials: e.initials || "HS",

@@ -11,5 +11,13 @@
     { "source": "/office/admin/", "destination": "/office/admin.html" },
     { "source": "/hynabiz", "destination": "/hynabiz.html" },
     { "source": "/hynabiz/", "destination": "/hynabiz.html" }
+  ],
+  "headers": [
+    {
+      "source": "/office/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }
+      ]
+    }
   ]
 }
