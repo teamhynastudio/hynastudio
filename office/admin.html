@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>HynaStudio – Admin Console</title>
+  <title>HynaStudio</title>
   <script>
     (function () {
       try {
@@ -269,6 +269,7 @@
       color: #0f1230;
       background: rgba(47, 91, 255, 0.06);
     }
+
     .nav.on {
       color: #2f5bff;
       background: #eef2ff;
@@ -4643,8 +4644,17 @@
     }
 
     @keyframes idePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(1.25); }
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.45;
+        transform: scale(1.25);
+      }
     }
 
     .ide-privacy-pill {
@@ -4790,10 +4800,21 @@
       color: #64748b;
     }
 
-    .ide-kpi-card.cyan b { color: #2f5bff; }
-    .ide-kpi-card.ok b { color: #059669; }
-    .ide-kpi-card.wr b { color: #d97706; }
-    .ide-kpi-card.mu b { color: #475569; }
+    .ide-kpi-card.cyan b {
+      color: #2f5bff;
+    }
+
+    .ide-kpi-card.ok b {
+      color: #059669;
+    }
+
+    .ide-kpi-card.wr b {
+      color: #d97706;
+    }
+
+    .ide-kpi-card.mu b {
+      color: #475569;
+    }
 
     .ide-status-pill {
       display: inline-flex;
@@ -4813,14 +4834,47 @@
       flex-shrink: 0;
     }
 
-    .ide-status-pill.online { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
-    .ide-status-pill.online .ide-status-dot { background: #16a34a; box-shadow: 0 0 6px rgba(22, 163, 74, 0.4); }
-    .ide-status-pill.idle { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
-    .ide-status-pill.idle .ide-status-dot { background: #d97706; box-shadow: 0 0 6px rgba(217, 119, 6, 0.35); }
-    .ide-status-pill.offline { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
-    .ide-status-pill.offline .ide-status-dot { background: #dc2626; }
-    .ide-status-pill.disconnected { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-    .ide-status-pill.disconnected .ide-status-dot { background: #64748b; }
+    .ide-status-pill.online {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+
+    .ide-status-pill.online .ide-status-dot {
+      background: #16a34a;
+      box-shadow: 0 0 6px rgba(22, 163, 74, 0.4);
+    }
+
+    .ide-status-pill.idle {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+
+    .ide-status-pill.idle .ide-status-dot {
+      background: #d97706;
+      box-shadow: 0 0 6px rgba(217, 119, 6, 0.35);
+    }
+
+    .ide-status-pill.offline {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .ide-status-pill.offline .ide-status-dot {
+      background: #dc2626;
+    }
+
+    .ide-status-pill.disconnected {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .ide-status-pill.disconnected .ide-status-dot {
+      background: #64748b;
+    }
 
     .ide-tag {
       display: inline-flex;
@@ -4958,9 +5012,14 @@
     }
 
     @media (max-width: 900px) {
-      #v-ide { padding: 4px 0 18px; }
+      #v-ide {
+        padding: 4px 0 18px;
+      }
+
       .ide-charts-grid,
-      .ide-ops-grid { grid-template-columns: 1fr; }
+      .ide-ops-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -8346,7 +8405,7 @@
         if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.refreshIdeData === "function") {
           HynaSupabase.refreshIdeData().then(updated => {
             if (updated) renderIdeIntegrationSection();
-          }).catch(() => {});
+          }).catch(() => { });
         } else {
           renderIdeIntegrationSection();
         }
@@ -8429,7 +8488,7 @@
     function triggerIdeSchemaSqlCopy() {
       const msg = "Open /Users/mac/hynastudio/office/supabase_ide_schema.sql and run it in Supabase SQL Editor.";
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg).catch(() => {});
+        navigator.clipboard.writeText(msg).catch(() => { });
       }
       toast("Run office/supabase_ide_schema.sql in Supabase SQL Editor to activate cloud telemetry.", "wr");
     }
@@ -8647,7 +8706,7 @@
         <p class="ide-sub" style="margin-bottom:12px">Immutable record of token generation, configuration edits, session flags, privacy sanitization, and manual time correction approvals.</p>
         <div style="max-height:420px;overflow-y:auto">
           ${!logs.length ? `<div class="ide-empty-box"><b>No audit entries yet</b>Administrative actions and privacy guard blocks appear here.</div>` :
-            logs.slice(0, 80).map(l => `
+          logs.slice(0, 80).map(l => `
               <div class="ide-row-box">
                 <div>
                   <span class="ide-tag">${esc(l.action)}</span>
@@ -8758,9 +8817,9 @@
         <h3 style="font-size:14px;margin:16px 0 8px">Connection &amp; Activity History</h3>
         <div style="max-height:220px;overflow-y:auto">
           ${!empEvents.length ? `<div class="ide-empty-box" style="padding:16px">No connection events recorded yet.</div>` : empEvents.map(ev => {
-            const meta = IDE_EVENT_LABELS[ev.event_type] || { label: ev.event_type, dot: "#13d4ff" };
-            return `<div class="ide-timeline-item"><span class="ide-status-dot" style="margin-top:5px;background:${meta.dot}"></span><div style="flex:1"><b>${esc(meta.label)}</b> · <span class="ide-sub">${esc(ev.ide_name || "")}</span><div class="ide-sub">${esc(ev.details || "")}</div></div><div class="ide-sub">${esc(HynaIdeEngine.formatShortTime(ev.occurred_at, tz))}</div></div>`;
-          }).join("")}
+        const meta = IDE_EVENT_LABELS[ev.event_type] || { label: ev.event_type, dot: "#13d4ff" };
+        return `<div class="ide-timeline-item"><span class="ide-status-dot" style="margin-top:5px;background:${meta.dot}"></span><div style="flex:1"><b>${esc(meta.label)}</b> · <span class="ide-sub">${esc(ev.ide_name || "")}</span><div class="ide-sub">${esc(ev.details || "")}</div></div><div class="ide-sub">${esc(HynaIdeEngine.formatShortTime(ev.occurred_at, tz))}</div></div>`;
+      }).join("")}
         </div>`;
 
       const hoursTabHtml = `
@@ -9057,7 +9116,7 @@
               </thead>
               <tbody>
                 ${!filteredRows.length ? `<tr><td colspan="14"><div class="ide-empty-box"><b>No matching employee IDE records</b>Issue pairing tokens and connect VS Code, Cursor, or Antigravity using <code>office/hyna-ide-extension</code>.</div></td></tr>` :
-                  filteredRows.map(r => `
+          filteredRows.map(r => `
                     <tr>
                       <td><b>${esc(r.emp.name)}</b><br><span class="ide-sub">${esc(r.emp.email || "")}</span></td>
                       <td><code>${esc(r.emp.id)}</code></td>
@@ -9126,9 +9185,9 @@
             </div>
             <div style="max-height:360px;overflow-y:auto">
               ${!timelineEvents.length ? `<div class="ide-empty-box"><b>No matching timeline events</b>Real IDE connects, idle transitions, project switches, and disconnects appear chronologically.</div>` :
-                timelineEvents.slice(0, 60).map(ev => {
-                  const meta = IDE_EVENT_LABELS[ev.event_type] || { label: ev.event_type, dot: "#13d4ff" };
-                  return `
+          timelineEvents.slice(0, 60).map(ev => {
+            const meta = IDE_EVENT_LABELS[ev.event_type] || { label: ev.event_type, dot: "#13d4ff" };
+            return `
                     <div class="ide-timeline-item">
                       <span class="ide-status-dot" style="margin-top:5px;background:${meta.dot}"></span>
                       <div style="flex:1">
@@ -9141,7 +9200,7 @@
                       </div>
                       <div class="ide-sub" style="white-space:nowrap">${esc(HynaIdeEngine.formatShortTime(ev.occurred_at, snap.tz))}</div>
                     </div>`;
-                }).join("")}
+          }).join("")}
             </div>
           </div>
 
@@ -9156,7 +9215,7 @@
               </div>
               <div style="max-height:200px;overflow-y:auto">
                 ${!pendingCorrs.length ? `<div class="ide-empty-box" style="padding:16px">No manual time correction requests queued.</div>` :
-                  pendingCorrs.map(c => `
+          pendingCorrs.map(c => `
                     <div class="ide-row-box">
                       <div>
                         <b>${esc(c.employee_name || c.employee_id)}</b> · <span style="color:#2f5bff;font-weight:700">${c.delta_minutes >= 0 ? "+" : ""}${esc(c.delta_minutes)}m</span> <span class="ide-sub">(${esc(c.target_date)})</span>
@@ -9181,7 +9240,7 @@
               </div>
               <div style="max-height:200px;overflow-y:auto">
                 ${!reviewSessions.length ? `<div class="ide-empty-box" style="padding:16px">No active or flagged anomaly sessions right now.</div>` :
-                  reviewSessions.map(s => `
+          reviewSessions.map(s => `
                     <div class="ide-row-box">
                       <div>
                         <b>${esc(s.employee_name || s.employee_id)}</b> · <span class="ide-tag">${esc(s.ide_name)}</span>
@@ -9229,7 +9288,7 @@
           ideUiState.search = sInp.value;
           renderIdeIntegrationSection();
           const re = $("#ide-search-inp");
-          if (re) { re.focus(); try { re.setSelectionRange(pos, pos); } catch (e) {} }
+          if (re) { re.focus(); try { re.setSelectionRange(pos, pos); } catch (e) { } }
         };
       }
       const stSel = $("#ide-status-sel");
