@@ -5029,6 +5029,143 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* White-Theme Team Directory Cards & Modal */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .team-card {
+      background: linear-gradient(180deg, #f3f6fc 0%, #ffffff 100%);
+      border: 1px solid #dbe4f5;
+      border-radius: 26px;
+      padding: 10px;
+      box-shadow: 0 14px 30px -10px rgba(15, 18, 48, 0.08), 0 4px 10px rgba(15, 18, 48, 0.04);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .team-card:hover {
+      transform: translateY(-2px);
+      border-color: #c7d5f0;
+      box-shadow: 0 20px 36px -10px rgba(15, 18, 48, 0.12), 0 6px 14px rgba(15, 18, 48, 0.06);
+    }
+
+    .team-card-top {
+      background: #ffffff;
+      border: 1px solid #e6ecf8;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 6px rgba(15, 18, 48, 0.03);
+    }
+
+    .team-avatar-sq {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid #e2e8f5;
+    }
+
+    .team-avatar-sq img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .team-card-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0f1230;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-card-role {
+      color: #5b6275;
+      font-size: 12.5px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-card-xp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f1230;
+    }
+
+    .team-card-xp span.team-xp-muted {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .team-verified {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f472b6;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .team-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 6px 2px;
+      flex-wrap: wrap;
+    }
+
+    .team-skill-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #dce4f4;
+      color: #3b4259;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .team-view-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: transparent;
+      border: 0;
+      color: #4f46e5;
+      font-size: 12px;
+      font-weight: 800;
+    }
   </style>
 </head>
 
@@ -5587,6 +5724,7 @@
         label: 'STAFF MANAGEMENT',
         items: [
           ["employees", "", "Employees"],
+          ["team", "", "Team"],
           ["attendance", "", "Attendance"],
           ["department", "", "Department"],
           ["payroll", "", "Payroll"],
@@ -5737,6 +5875,7 @@
               parsed.attendance = parsed.attendance || [];
               parsed.shift_policy = parsed.shift_policy || "09:00 AM";
               parsed.leave_requests = parsed.leave_requests || [];
+              parsed.employee_profiles = (parsed.employee_profiles && typeof parsed.employee_profiles === "object") ? parsed.employee_profiles : {};
               if (!parsed.seed_purged_v5) {
                 const dummyEmpIds = new Set([
                   "emp_abishake", "emp_deepshika", "emp_algin", "emp_muneer",
@@ -7025,6 +7164,35 @@
       getCeoProfile() {
         const db = this.load();
         return JSON.parse(JSON.stringify(db.ceo_profile || this.getDefaultCeoProfile()));
+      },
+
+      getEmployeeProfile(db, emp) {
+        const store = (db && db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
+        const eId = (emp && emp.id) || "";
+        const eMail = (emp && emp.email ? String(emp.email).trim().toLowerCase() : "");
+        const saved = store[eId] || (eMail ? store[eMail] : null) || {};
+        return Object.assign({
+          employeeId: eId,
+          fullName: (emp && emp.name) || "Team Member",
+          designation: (emp && emp.designation) || "Employee",
+          department: (emp && emp.department) || "Engineering",
+          email: (emp && emp.email) || "",
+          phone: "",
+          location: "",
+          bio: "",
+          photoDataUrl: "",
+          institution: "",
+          degree: "",
+          batchYear: "",
+          academicStatus: "",
+          skills: "",
+          experience: "",
+          certifications: "",
+          linkedin: "",
+          github: "",
+          portfolio: "",
+          updatedAt: ""
+        }, saved);
       },
 
       validateCeoProfile(input) {
@@ -9665,6 +9833,7 @@
         files: "Files & Workspace Documents",
         meeting: "Meetings & Schedule",
         message: "Team Messages",
+        team: "Team Directory",
         department: "Department Directory",
         performance: "Performance & XP",
         helpdesk: "Helpdesk & Leave Queue",
@@ -10906,6 +11075,65 @@
         return;
       }
 
+      if (k === "team") {
+        const employees = Array.isArray(db.employees) ? db.employees : [];
+        root.innerHTML = `
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Complete team directory — click any employee card to view their details saved in Settings.</div>
+            </div>
+            <span class="tag">${employees.length} Team Member${employees.length === 1 ? "" : "s"}</span>
+          </div>
+          ${employees.length ? `
+            <div class="team-grid">
+              ${employees.map(emp => {
+                const prof = HynaDB.getEmployeeProfile(db, emp);
+                const hasPhoto = HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
+                const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+                const projCount = (db.project_members || []).filter(pm => pm.employee_id === emp.id).length;
+                const empXp = typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0;
+                const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
+                return `
+                  <div class="team-card" onclick="openAdminTeamMemberModal('${esc(emp.id)}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminTeamMemberModal('${esc(emp.id)}');}">
+                    <div class="team-card-top">
+                      <div class="team-avatar-sq" style="background:${emp.avatarBg || '#eef2ff'};color:${emp.avatarColor || '#4f46e5'}">
+                        ${hasPhoto ? `<img src="${prof.photoDataUrl}" alt="${esc(prof.fullName)}">` : esc(initials)}
+                      </div>
+                      <div style="flex:1;min-width:0">
+                        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                          <span class="team-card-name">${esc(prof.fullName)}</span>
+                          <span class="team-verified" title="Verified Team Member">✓</span>
+                        </div>
+                        <div class="team-card-role">${esc(prof.designation || "Employee")} · ${esc(prof.department || "Engineering")}</div>
+                        <div class="team-card-xp">
+                          <span style="color:#f59e0b">★</span>
+                          <span>${empXp} XP</span>
+                          <span class="team-xp-muted">(${projCount} project${projCount === 1 ? "" : "s"})</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="team-card-foot">
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
+                        ${skillList.length ? skillList.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="team-skill-pill">${esc(prof.location || prof.department || "Staff")}</span>`}
+                      </div>
+                      <span class="team-view-pill">View Profile →</span>
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="card">
+              <div class="empty">
+                <b>No team members found</b>
+                Add employees inside the Employees directory to populate the Team page.
+              </div>
+            </div>
+          `}
+        `;
+        return;
+      }
+
       if (k === "settings") {
         renderSettingsWorkspace(root, pageTitle);
         return;
@@ -10917,6 +11145,73 @@
           <div class="sub">Module configured and ready in HynaStudio Admin Console.</div>
           <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
         </div>`;
+    }
+
+    function openAdminTeamMemberModal(empId) {
+      const db = HynaDB.load();
+      const emp = (db.employees || []).find(e => e.id === empId);
+      if (!emp) { toast("Team member profile not found"); return; }
+      const p = HynaDB.getEmployeeProfile(db, emp);
+      const hasPhoto = HynaDB.isSafeImageDataUrl(p.photoDataUrl);
+      const initials = (p.fullName || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+      const skills = String(p.skills || "").split(",").map(s => s.trim()).filter(Boolean);
+      const projCount = (db.project_members || []).filter(pm => pm.employee_id === emp.id).length;
+      const empXp = typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0;
+      const box = $("#modal-box");
+      if (!box) return;
+      box.classList.add("wide");
+      box.innerHTML = `
+        <div class="hd">
+          <h2>Team Member Profile</h2>
+          <button class="pill" onclick="closeModal()">✕</button>
+        </div>
+        <div class="team-card-top" style="margin-bottom:16px">
+          <div class="team-avatar-sq" style="width:82px;height:82px;font-size:26px;background:${emp.avatarBg || '#eef2ff'};color:${emp.avatarColor || '#4f46e5'}">
+            ${hasPhoto ? `<img src="${p.photoDataUrl}" alt="${esc(p.fullName)}">` : esc(initials)}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:20px;font-weight:800;color:#0f1230">${esc(p.fullName)}</span>
+              <span class="team-verified">✓</span>
+              <span class="tag">${esc(p.department || "Engineering")}</span>
+            </div>
+            <div class="team-card-role" style="font-size:13.5px;margin-top:3px">${esc(p.designation || "Employee")} • <span style="color:#f59e0b">★</span> <span style="color:#0f1230;font-weight:700">${empXp} XP</span> (${projCount} project${projCount === 1 ? "" : "s"})</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              ${p.email ? `<span class="team-skill-pill">✉ ${esc(p.email)}</span>` : ""}
+              ${p.phone ? `<span class="team-skill-pill">☎ ${esc(p.phone)}</span>` : ""}
+              ${p.location ? `<span class="team-skill-pill">📍 ${esc(p.location)}</span>` : ""}
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px">
+          <div class="card" style="padding:14px 16px">
+            <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">About / Bio</div>
+            <div class="sub" style="line-height:1.6">${p.bio ? esc(p.bio) : "Not yet added in Settings."}</div>
+            <div style="font-weight:800;font-size:13px;margin:14px 0 6px;color:var(--tx)">Education</div>
+            <div class="sub" style="line-height:1.6">
+              ${(p.degree || p.institution) ? `<b>${esc(p.degree || "")}</b>${p.institution ? ` · ${esc(p.institution)}` : ""}${p.batchYear ? ` (${esc(p.batchYear)})` : ""}${p.academicStatus ? ` • ${esc(p.academicStatus)}` : ""}` : "Not yet added in Settings."}
+            </div>
+          </div>
+          <div class="card" style="padding:14px 16px">
+            <div style="font-weight:800;font-size:13px;margin-bottom:8px;color:var(--tx)">Skills &amp; Expertise</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+              ${skills.length ? skills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="sub">No skills entered yet.</span>`}
+            </div>
+            <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">Experience &amp; Certifications</div>
+            <div class="sub" style="line-height:1.6">${p.experience ? esc(p.experience) : "No prior experience notes."}${p.certifications ? `<br><b>Certifications:</b> ${esc(p.certifications)}` : ""}</div>
+            ${(HynaDB.isValidHttpUrl(p.linkedin) || HynaDB.isValidHttpUrl(p.github) || HynaDB.isValidHttpUrl(p.portfolio)) ? `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                ${HynaDB.isValidHttpUrl(p.linkedin) ? `<a class="pill" href="${esc(p.linkedin)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">LinkedIn ↗</a>` : ""}
+                ${HynaDB.isValidHttpUrl(p.github) ? `<a class="pill" href="${esc(p.github)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">GitHub ↗</a>` : ""}
+                ${HynaDB.isValidHttpUrl(p.portfolio) ? `<a class="pill" href="${esc(p.portfolio)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Portfolio ↗</a>` : ""}
+              </div>` : ""}
+          </div>
+        </div>
+        <div class="top" style="margin-top:16px;justify-content:flex-end">
+          <button class="pill" onclick="closeModal()">Close</button>
+        </div>
+      `;
+      $("#modal-layer").classList.remove("hide");
     }
 
     /* ============================================================

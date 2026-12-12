@@ -331,12 +331,13 @@
     }));
 
     const cs = db.company_settings || {};
+    const empProfiles = (db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
     const settingsRow = [{
       id: "default",
       company_name: cs.companyName || "Hyna Studio",
       tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
       shift_policy: db.shift_policy || "09:00 AM",
-      extra: cs
+      extra: Object.assign({}, cs, { _employee_profiles: empProfiles })
     }];
 
     const ceoRow = [{
@@ -903,6 +904,9 @@
         const cs = csR[0];
         const ceo = ceoR[0];
         const base = localDb || {};
+        const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
+        const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
+        if (rawCsExtra) delete rawCsExtra._employee_profiles;
         const hydratedDb = Object.assign({}, base, {
           employees: results[0].ok ? mappedEmps : (base.employees || []),
           projects: results[1].ok ? mappedProjs : (base.projects || []),
@@ -931,7 +935,8 @@
             created_at: b.created_at
           })) : (base.broadcasts || []),
           shift_policy: (cs && cs.shift_policy) || base.shift_policy || "09:00 AM",
-          company_settings: (cs && cs.extra && Object.keys(cs.extra).length) ? cs.extra : (base.company_settings || {}),
+          company_settings: (rawCsExtra && Object.keys(rawCsExtra).length) ? rawCsExtra : (base.company_settings || {}),
+          employee_profiles: cloudEmpProfiles || base.employee_profiles || {},
           ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
           ide_connections: ideResults[0].ok ? ideConnR : (base.ide_connections || []),
           ide_devices: ideResults[1].ok ? ideDevR : (base.ide_devices || []),
