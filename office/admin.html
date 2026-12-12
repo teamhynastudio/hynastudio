@@ -317,6 +317,14 @@
       gap: 10px;
     }
 
+    .side-footer .nm {
+      color: #000000;
+    }
+
+    .side-footer .nm small {
+      color: #000000 !important;
+    }
+
     .logout-btn {
       width: 32px;
       height: 32px;
@@ -3919,7 +3927,7 @@
     .ceo-hero-name {
       font-size: 24px;
       font-weight: 800;
-      color: var(--tx);
+      color: #000000;
       letter-spacing: -0.02em;
       line-height: 1.15;
     }
@@ -3927,7 +3935,7 @@
     .ceo-hero-sub {
       font-size: 14px;
       font-weight: 600;
-      color: #334155;
+      color: #000000;
       margin-top: 3px;
     }
 
@@ -5057,7 +5065,7 @@
             alt="HynaStudio"></div>
         <div class="nm" style="font-size:12px;flex:1">
           HynaStudio
-          <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Enterprise Core</small>
+          <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Enterprise Core</small>
         </div>
         <button class="logout-btn" onclick="window.location.href='/office'" title="Logout">⏻</button>
       </div>
@@ -5605,7 +5613,7 @@
     const sideNmEl = document.querySelector('.side-footer .nm');
     if (sideNmEl) {
       const adminLabel = sessionStorage.getItem('hyna_user_name') || 'Vignesh';
-      sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">Admin Console</small>`;
+      sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Admin Console</small>`;
     }
     const tbUserNameEl = document.getElementById('tb-user-name');
     const tbUserEmailEl = document.getElementById('tb-user-email');
@@ -10974,7 +10982,7 @@
         if (sfAv) sfAv.src = avatarSrc;
         if (sideNmEl) {
           const shortName = profile.fullName || "Vignesh V L";
-          sideNmEl.innerHTML = `${esc(shortName)} <small id="side-role-label" style="font-size:10px;color:var(--ac);font-weight:700">${esc(profile.designation || "Founder & CEO")}</small>`;
+          sideNmEl.innerHTML = `${esc(shortName)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">${esc(profile.designation || "Founder & CEO")}</small>`;
         }
       } else {
         if (tbN && actor.name) tbN.textContent = actor.name;
