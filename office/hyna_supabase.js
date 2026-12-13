@@ -1,0 +1,1084 @@
+(function (global) {
+  "use strict";
+
+  const SUPABASE_URL = "https://dswfycotgaqcxmzhvfkg.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_uZXU9WKEoRkxk4VJRQ9Ibg_LiSsdiM3";
+  const DB_KEY = "hyna_office_db_v1";
+  const FILES_KEY = "hyna_admin_files";
+  const MEETINGS_KEY = "hyna_admin_meetings";
+  const MESSAGES_KEY = "hyna_admin_messages";
+
+  const trackedIds = {};
+  let pushTimer = null;
+  let errorNotified = false;
+  let errorHandler = null;
+  let hydrateHandler = null;
+  let syncingNow = false;
+  let queuedFullDb = null;
+  let initPromise = null;
+  let isInitializing = false;
+
+  function headers(extra) {
+    const h = {
+      "apikey": SUPABASE_KEY,
+      "Content-Type": "application/json"
+    };
+    // Legacy JWT anon keys (eyJ...) also work as Bearer tokens; new sb_publishable_* keys are NOT JWTs.
+    if (/^eyJ[A-Za-z0-9_-]+\./.test(SUPABASE_KEY)) {
+      h["Authorization"] = "Bearer " + SUPABASE_KEY;
+    }
+    return Object.assign(h, extra || {});
+  }
+
+  function safeParse(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+  }
+
+  function notifyError(errMsg, meta) {
+    HynaSupabase.lastError = errMsg;
+    if (typeof console !== "undefined" && console.error) {
+      console.error("[HynaSupabase Error]", errMsg, meta || {});
+    }
+    if (!errorNotified && typeof errorHandler === "function") {
+      errorNotified = true;
+      errorHandler(errMsg);
+    }
+  }
+
+  async function supaReq(path, opts) {
+    if (typeof fetch !== "function") {
+      console.error("[HynaSupabase Error]", "fetch unavailable", { path });
+      return { ok: false, status: 0, data: null, error: "fetch unavailable" };
+    }
+    const quietMissing = Boolean(opts && opts._quietMissing);
+    const cleanOpts = opts ? Object.assign({}, opts) : {};
+    delete cleanOpts._quietMissing;
+    const reqOpts = Object.assign({ method: "GET", cache: "no-store", headers: headers() }, cleanOpts);
+    try {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, reqOpts);
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = text ? JSON.parse(text) : null; } catch (e) { parsed = text; }
+      if (!res.ok) {
+        const isMissingTbl = res.status === 404 || (parsed && parsed.code === "PGRST205");
+        const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
+        const fullErr = msg + (parsed && parsed.code ? " (" + parsed.code + ")" : "");
+        if (!(quietMissing && isMissingTbl)) {
+          notifyError(fullErr, {
+            method: reqOpts.method,
+            path,
+            status: res.status,
+            code: parsed && parsed.code,
+            details: parsed && parsed.details,
+            hint: parsed && parsed.hint
+          });
+        }
+        return { ok: false, status: res.status, data: parsed, error: fullErr, missingTable: isMissingTbl };
+      }
+      return { ok: true, status: res.status, data: parsed, error: null };
+    } catch (err) {
+      const msg = err && err.message ? err.message : "Network error";
+      notifyError(msg, { method: reqOpts.method, path, exception: err });
+      return { ok: false, status: 0, data: null, error: String(err) };
+    }
+  }
+
+  async function upsertRows(table, rows, quietMissing) {
+    if (!rows || !rows.length) return { ok: true };
+    return await supaReq(table + "?on_conflict=id", {
+      method: "POST",
+      headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify(rows),
+      _quietMissing: Boolean(quietMissing)
+    });
+  }
+
+  async function deleteRemovedRows(table, rows) {
+    const cleanRows = (rows || []).filter(r => r && r.id);
+    const nextIds = new Set(cleanRows.map(r => String(r.id)));
+    const prevIds = trackedIds[table] || new Set();
+    const removed = Array.from(prevIds).filter(id => !nextIds.has(id));
+    if (removed.length) {
+      const inClause = removed.map(id => '"' + String(id).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(",");
+      const delRes = await supaReq(table + "?id=in.(" + encodeURIComponent(inClause) + ")", {
+        method: "DELETE",
+        headers: headers({ "Prefer": "return=minimal" })
+      });
+      if (!delRes.ok) return delRes;
+    }
+    trackedIds[table] = nextIds;
+    return { ok: true };
+  }
+
+  async function syncTable(table, rows) {
+    const cleanRows = (rows || []).filter(r => r && r.id);
+    if (cleanRows.length) {
+      const res = await upsertRows(table, cleanRows);
+      if (!res.ok) return res;
+    }
+    return await deleteRemovedRows(table, cleanRows);
+  }
+
+  function toIsoDate(val) {
+    if (!val) return new Date().toISOString().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+    const m = String(val).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function buildPayloadsFromDB(db) {
+    const emps = Array.isArray(db.employees) ? db.employees : [];
+    const empIds = new Set(emps.map(e => e.id));
+    const projs = Array.isArray(db.projects) ? db.projects : [];
+    const projIds = new Set(projs.map(p => p.id));
+
+    const employeeRows = emps.map(e => ({
+      id: e.id,
+      initials: e.initials || "HS",
+      name: e.name || "Staff Member",
+      email: (e.email || (e.id + "@hynastudio.com")).toLowerCase(),
+      designation: e.designation || "Staff",
+      department: e.department || "Engineering",
+      role: e.role || (/intern/i.test(e.designation || "") ? "intern" : "employee"),
+      role_badge: e.roleBadge || e.role_badge || "Staff",
+      capacity: e.capacity || "40 hrs/wk",
+      availability: e.availability || "100%",
+      joined: e.joined || "",
+      badge: e.badge || "NEW",
+      ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
+      monthly_salary: e.monthly || e.monthly_salary || "₹0",
+      is_paid: Boolean(e.isPaid),
+      avatar_bg: e.avatarBg || "#e0e7ff",
+      avatar_color: e.avatarColor || "#4f46e5"
+    }));
+
+    const projectRows = projs.map(p => ({
+      id: p.id,
+      key: p.key || "PROJ",
+      name: p.name || "Untitled Project",
+      description: p.description || "",
+      icon: p.icon || "🚀",
+      start_date: p.start || "",
+      deadline: p.deadline || "",
+      amount: p.amount || "₹0",
+      status: p.status || "Planning",
+      project_type: p.project_type || "Application",
+      assignment_type: p.assignment_type || "Teams",
+      client_name: p.client_name || "",
+      health: p.health || "ON TRACK",
+      priority: p.priority || "Medium",
+      lead_id: p.lead_id && empIds.has(p.lead_id) ? p.lead_id : null,
+      lead_name: p.lead_name || "Unassigned",
+      allocated_count: Number(p.allocated_count) || 0,
+      progress: Number(p.progress) || 0,
+      total_modules: Number(p.total_modules) || 0,
+      completed_modules: Number(p.completed_modules) || 0,
+      docs: typeof p.docs === "string" ? p.docs : "",
+      completed_at: p.completed_at || null,
+      created_by: p.created_by || "ceo@hynastudio.com"
+    }));
+
+    const memberRows = (Array.isArray(db.project_members) ? db.project_members : [])
+      .filter(pm => projIds.has(pm.project_id) && empIds.has(pm.employee_id))
+      .map(pm => ({
+        id: pm.id || ("pm_" + pm.project_id + "_" + pm.employee_id),
+        project_id: pm.project_id,
+        employee_id: pm.employee_id,
+        role: pm.role || "member",
+        weekly_capacity: Number(pm.weekly_capacity) || 40,
+        assigned_by: pm.assigned_by || "admin",
+        assigned_at: pm.assigned_at || new Date().toISOString()
+      }));
+
+    const moduleRows = (Array.isArray(db.project_modules) ? db.project_modules : [])
+      .filter(m => projIds.has(m.project_id))
+      .map(m => ({
+        id: m.id,
+        project_id: m.project_id,
+        title: m.title || "Module",
+        description: m.description || "",
+        xp_reward: Number(m.xp_reward) || 0,
+        deadline: m.deadline || "",
+        sort_order: Number(m.sort_order) || 1
+      }));
+    const modIds = new Set(moduleRows.map(m => m.id));
+
+    const assignmentRows = (Array.isArray(db.module_assignments) ? db.module_assignments : [])
+      .filter(a => projIds.has(a.project_id) && modIds.has(a.module_id) && empIds.has(a.employee_id))
+      .map(a => ({
+        id: a.id || ("ma_" + a.module_id + "_" + a.employee_id),
+        project_id: a.project_id,
+        module_id: a.module_id,
+        employee_id: a.employee_id,
+        is_completed: Boolean(a.is_completed),
+        completed_at: a.completed_at || null,
+        completed_by: a.completed_by || null,
+        assigned_at: a.assigned_at || new Date().toISOString()
+      }));
+
+    const taskRows = [];
+    const milestoneRows = [];
+    const riskRows = [];
+    const auditRows = [];
+    const docFileRows = [];
+
+    projs.forEach(p => {
+      (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
+        const tid = String(t.id || (p.key + "-" + (101 + idx)));
+        taskRows.push({
+          id: tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid),
+          project_id: p.id,
+          summary: t.summary || t.title || "Task",
+          type: t.type || "Task",
+          priority: t.priority || "Medium",
+          assignee: t.assignee || "Unassigned",
+          status: t.status || "To Do"
+        });
+      });
+
+      (Array.isArray(p.milestones) ? p.milestones : []).forEach((ms, idx) => {
+        milestoneRows.push({
+          id: ms.id || ("ms_" + p.id + "_" + idx),
+          project_id: p.id,
+          title: ms.title || "Milestone",
+          due_date: ms.dueDate || ms.due_date || "",
+          status: ms.status || "Active",
+          created_by: ms.created_by || "Admin"
+        });
+      });
+
+      (Array.isArray(p.risks) ? p.risks : []).forEach((rk, idx) => {
+        riskRows.push({
+          id: rk.id || ("rsk_" + p.id + "_" + idx),
+          project_id: p.id,
+          title: rk.title || "Risk",
+          impact: rk.impact || "Medium",
+          likelihood: rk.likelihood || "Medium",
+          status: rk.status || "Logged",
+          created_by: rk.created_by || "Admin"
+        });
+      });
+
+      (Array.isArray(p.audit_trail) ? p.audit_trail : []).slice(0, 60).forEach((at, idx) => {
+        auditRows.push({
+          id: at.id || ("at_" + p.id + "_" + idx),
+          project_id: p.id,
+          actor_name: at.user || at.actor_name || "Admin",
+          action: at.action || "Updated workspace"
+        });
+      });
+
+      (Array.isArray(p.doc_files) ? p.doc_files : []).forEach((df, idx) => {
+        const cleanUrl = df.url && df.url.length <= 450000 ? df.url : "";
+        docFileRows.push({
+          id: df.id || ("pdoc_" + p.id + "_" + idx),
+          project_id: p.id,
+          name: df.name || "Document",
+          kind: df.kind || "pdf",
+          url: cleanUrl,
+          added_by: df.addedBy || df.added_by || "Admin",
+          size_label: df.sizeLabel || df.size_label || ""
+        });
+      });
+    });
+
+    const attRows = (Array.isArray(db.attendance) ? db.attendance : [])
+      .filter(a => empIds.has(a.employee_id))
+      .map(a => ({
+        id: a.id || ("att_" + a.employee_id + "_" + a.date),
+        employee_id: a.employee_id,
+        employee_name: a.employee_name || "Employee",
+        employee_email: a.employee_email || "",
+        att_date: toIsoDate(a.date),
+        check_in_time: a.time || "09:00 AM",
+        status: a.status || "On-Time",
+        is_late: Boolean(a.is_late),
+        shift_expected: a.shift_expected || db.shift_policy || "09:00 AM"
+      }));
+
+    const leaveRows = (Array.isArray(db.leave_requests) ? db.leave_requests : []).map(l => ({
+      id: l.id,
+      employee_id: l.employee_id && empIds.has(l.employee_id) ? l.employee_id : null,
+      employee_name: l.employee_name || "Employee",
+      employee_email: l.employee_email || "",
+      leave_type: l.leave_type || "Casual Leave (CL)",
+      start_date: toIsoDate(l.start_date),
+      end_date: toIsoDate(l.end_date || l.start_date),
+      days: Number(l.days) || 1,
+      reason: l.reason || "Personal Matter",
+      status: l.status || "Pending",
+      decided_at: l.decided_at || null,
+      decided_by: l.decided_by || null
+    }));
+
+    const xpRows = (Array.isArray(db.xp_transactions) ? db.xp_transactions : [])
+      .filter(x => empIds.has(x.employee_id))
+      .map(x => ({
+        id: x.id,
+        employee_id: x.employee_id,
+        project_id: x.project_id && projIds.has(x.project_id) ? x.project_id : null,
+        module_id: x.module_id && modIds.has(x.module_id) ? x.module_id : null,
+        amount: Number(x.amount) || 0,
+        reason: x.reason || ""
+      }));
+
+    const broadcastRows = (Array.isArray(db.broadcasts) ? db.broadcasts : []).map((b, idx) => ({
+      id: b.id || ("bc_" + idx),
+      title: b.title || "Announcement",
+      message: b.message || b.body || b.text || "",
+      author: b.author || "CEO"
+    }));
+
+    const cs = db.company_settings || {};
+    const empProfiles = (db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
+    const settingsRow = [{
+      id: "default",
+      company_name: cs.companyName || "Hyna Studio",
+      tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
+      shift_policy: db.shift_policy || "09:00 AM",
+      extra: Object.assign({}, cs, { _employee_profiles: empProfiles })
+    }];
+
+    const ceoRow = [{
+      id: "default",
+      profile: db.ceo_profile || {}
+    }];
+
+    const ideConnRows = (Array.isArray(db.ide_connections) ? db.ide_connections : []).map(c => ({
+      id: c.id,
+      employee_id: c.employee_id && empIds.has(c.employee_id) ? c.employee_id : null,
+      employee_name: c.employee_name || "Employee",
+      employee_email: c.employee_email || "",
+      employee_designation: c.employee_designation || "Staff",
+      api_token: c.api_token || "",
+      ide_name: c.ide_name || "VS Code",
+      device_id: c.device_id || "",
+      machine_label: c.machine_label || "",
+      os_name: c.os_name || "",
+      status: c.status || "disconnected",
+      activity_state: c.activity_state || "idle",
+      current_project_id: c.current_project_id && projIds.has(c.current_project_id) ? c.current_project_id : null,
+      current_project_name: c.current_project_name || "",
+      current_task_id: c.current_task_id || null,
+      current_task_title: c.current_task_title || "",
+      workspace_name: c.workspace_name || "",
+      git_branch: c.git_branch || "",
+      first_connected_at: c.first_connected_at || null,
+      last_connected_at: c.last_connected_at || null,
+      last_heartbeat_at: c.last_heartbeat_at || null,
+      last_active_at: c.last_active_at || null,
+      disconnected_at: c.disconnected_at || null,
+      metadata_only_consent: c.metadata_only_consent !== false,
+      updated_at: c.updated_at || new Date().toISOString()
+    }));
+
+    const ideConnIds = new Set(ideConnRows.map(c => c.id));
+
+    const ideDeviceRows = (Array.isArray(db.ide_devices) ? db.ide_devices : []).map(d => ({
+      id: d.id,
+      employee_id: d.employee_id && empIds.has(d.employee_id) ? d.employee_id : null,
+      device_identifier: d.device_identifier || d.device_id || d.id,
+      device_label: d.device_label || "",
+      ide_name: d.ide_name || "VS Code",
+      os_platform: d.os_platform || "",
+      extension_version: d.extension_version || "1.0.0",
+      is_revoked: Boolean(d.is_revoked),
+      first_seen_at: d.first_seen_at || new Date().toISOString(),
+      last_seen_at: d.last_seen_at || new Date().toISOString()
+    }));
+
+    const ideHbRows = (Array.isArray(db.ide_heartbeats) ? db.ide_heartbeats : []).slice(0, 400).map(h => ({
+      id: h.id,
+      connection_id: h.connection_id && ideConnIds.has(h.connection_id) ? h.connection_id : null,
+      employee_id: h.employee_id && empIds.has(h.employee_id) ? h.employee_id : null,
+      device_id: h.device_id || "",
+      ide_name: h.ide_name || "VS Code",
+      activity_state: h.activity_state || "active",
+      project_id: h.project_id && projIds.has(h.project_id) ? h.project_id : null,
+      project_name: h.project_name || "",
+      task_id: h.task_id || null,
+      task_title: h.task_title || "",
+      workspace_name: h.workspace_name || "",
+      git_branch: h.git_branch || "",
+      client_seq: Number(h.client_seq) || 0,
+      recorded_at: h.recorded_at || new Date().toISOString()
+    }));
+
+    const ideSessRows = (Array.isArray(db.ide_working_sessions) ? db.ide_working_sessions : []).map(s => ({
+      id: s.id,
+      employee_id: s.employee_id && empIds.has(s.employee_id) ? s.employee_id : null,
+      connection_id: s.connection_id || null,
+      device_id: s.device_id || "",
+      ide_name: s.ide_name || "VS Code",
+      project_id: s.project_id && projIds.has(s.project_id) ? s.project_id : null,
+      project_name: s.project_name || "",
+      task_id: s.task_id || null,
+      task_title: s.task_title || "",
+      workspace_name: s.workspace_name || "",
+      git_branch: s.git_branch || "",
+      started_at: s.started_at || new Date().toISOString(),
+      last_heartbeat_at: s.last_heartbeat_at || s.started_at || new Date().toISOString(),
+      ended_at: s.ended_at || null,
+      connection_seconds: Math.max(0, Math.round(Number(s.connection_seconds) || 0)),
+      active_seconds: Math.max(0, Math.round(Number(s.active_seconds) || 0)),
+      idle_seconds: Math.max(0, Math.round(Number(s.idle_seconds) || 0)),
+      status: s.status || "active",
+      flag_reason: s.flag_reason || "",
+      close_reason: s.close_reason || "",
+      timezone: s.timezone || "Asia/Kolkata"
+    }));
+
+    const ideEventRows = (Array.isArray(db.ide_activity_events) ? db.ide_activity_events : []).slice(0, 400).map(ev => ({
+      id: ev.id,
+      employee_id: ev.employee_id && empIds.has(ev.employee_id) ? ev.employee_id : null,
+      employee_name: ev.employee_name || "",
+      connection_id: ev.connection_id || null,
+      device_id: ev.device_id || "",
+      event_type: ev.event_type || "session_started",
+      ide_name: ev.ide_name || "VS Code",
+      project_name: ev.project_name || "",
+      task_title: ev.task_title || "",
+      details: ev.details || "",
+      metadata: ev.metadata && typeof ev.metadata === "object" ? ev.metadata : {},
+      occurred_at: ev.occurred_at || new Date().toISOString()
+    }));
+
+    const ideAssocRows = (Array.isArray(db.ide_project_task_associations) ? db.ide_project_task_associations : []).map(a => ({
+      id: a.id,
+      employee_id: a.employee_id && empIds.has(a.employee_id) ? a.employee_id : null,
+      workspace_name: a.workspace_name || "",
+      git_branch: a.git_branch || "",
+      project_id: a.project_id && projIds.has(a.project_id) ? a.project_id : null,
+      project_name: a.project_name || "",
+      task_id: a.task_id || null,
+      task_title: a.task_title || "",
+      updated_at: a.updated_at || new Date().toISOString()
+    }));
+
+    const ideSummaryRows = (Array.isArray(db.ide_working_hour_summaries) ? db.ide_working_hour_summaries : []).map(sm => ({
+      id: sm.id,
+      employee_id: sm.employee_id && empIds.has(sm.employee_id) ? sm.employee_id : null,
+      period_type: sm.period_type || "daily",
+      period_key: sm.period_key || toIsoDate(),
+      project_id: sm.project_id || null,
+      ide_name: sm.ide_name || "All",
+      verified_active_seconds: Math.max(0, Math.round(Number(sm.verified_active_seconds) || 0)),
+      connection_seconds: Math.max(0, Math.round(Number(sm.connection_seconds) || 0)),
+      idle_seconds: Math.max(0, Math.round(Number(sm.idle_seconds) || 0)),
+      session_count: Math.max(0, Math.round(Number(sm.session_count) || 0)),
+      updated_at: sm.updated_at || new Date().toISOString()
+    }));
+
+    const ideCorrRows = (Array.isArray(db.ide_time_corrections) ? db.ide_time_corrections : []).map(cr => ({
+      id: cr.id,
+      employee_id: cr.employee_id && empIds.has(cr.employee_id) ? cr.employee_id : null,
+      employee_name: cr.employee_name || "",
+      session_id: cr.session_id || null,
+      target_date: toIsoDate(cr.target_date),
+      requested_minutes: Math.round(Number(cr.requested_minutes) || 0),
+      delta_minutes: Math.round(Number(cr.delta_minutes) || 0),
+      project_id: cr.project_id || null,
+      project_name: cr.project_name || "",
+      reason: cr.reason || "",
+      status: cr.status || "Pending",
+      requested_at: cr.requested_at || new Date().toISOString(),
+      reviewed_by: cr.reviewed_by || null,
+      reviewed_at: cr.reviewed_at || null,
+      review_note: cr.review_note || ""
+    }));
+
+    const iset = db.ide_settings || {};
+    const ideSettingsRow = [{
+      id: "default",
+      idle_timeout_seconds: Math.max(30, Math.round(Number(iset.idle_timeout_seconds) || 300)),
+      offline_timeout_seconds: Math.max(60, Math.round(Number(iset.offline_timeout_seconds) || 600)),
+      daily_target_hours: Number(iset.daily_target_hours) || 8,
+      weekly_target_hours: Number(iset.weekly_target_hours) || 40,
+      monthly_target_hours: Number(iset.monthly_target_hours) || 160,
+      timezone: iset.timezone || (cs && cs.timezone) || "Asia/Kolkata",
+      strict_privacy_mode: true,
+      updated_by: iset.updated_by || "ceo@hynastudio.com",
+      updated_at: iset.updated_at || new Date().toISOString()
+    }];
+
+    const ideAuditRows = (Array.isArray(db.ide_audit_logs) ? db.ide_audit_logs : []).slice(0, 250).map(lg => ({
+      id: lg.id,
+      actor_email: lg.actor_email || "",
+      actor_role: lg.actor_role || "ceo",
+      action: lg.action || "",
+      target_id: lg.target_id || "",
+      details: lg.details || "",
+      created_at: lg.created_at || new Date().toISOString()
+    }));
+
+    return {
+      employees: employeeRows,
+      projects: projectRows,
+      project_members: memberRows,
+      project_modules: moduleRows,
+      module_assignments: assignmentRows,
+      project_tasks: taskRows,
+      project_milestones: milestoneRows,
+      project_risks: riskRows,
+      project_audit_trail: auditRows,
+      project_doc_files: docFileRows,
+      attendance: attRows,
+      leave_requests: leaveRows,
+      xp_transactions: xpRows,
+      broadcasts: broadcastRows,
+      company_settings: settingsRow,
+      ceo_profile: ceoRow,
+      ide_connections: ideConnRows,
+      ide_devices: ideDeviceRows,
+      ide_heartbeats: ideHbRows,
+      ide_working_sessions: ideSessRows,
+      ide_activity_events: ideEventRows,
+      ide_project_task_associations: ideAssocRows,
+      ide_working_hour_summaries: ideSummaryRows,
+      ide_time_corrections: ideCorrRows,
+      ide_settings: ideSettingsRow,
+      ide_audit_logs: ideAuditRows
+    };
+  }
+
+  async function pushSingleSnapshot(db) {
+    const p = buildPayloadsFromDB(db);
+    // 1. Upsert parents before children so FK constraints never reject new child rows
+    const upsertOrder = [
+      ["employees", p.employees],
+      ["projects", p.projects],
+      ["project_members", p.project_members],
+      ["project_modules", p.project_modules],
+      ["module_assignments", p.module_assignments],
+      ["project_tasks", p.project_tasks],
+      ["project_milestones", p.project_milestones],
+      ["project_risks", p.project_risks],
+      ["project_audit_trail", p.project_audit_trail],
+      ["project_doc_files", p.project_doc_files],
+      ["attendance", p.attendance],
+      ["leave_requests", p.leave_requests],
+      ["xp_transactions", p.xp_transactions],
+      ["broadcasts", p.broadcasts],
+      ["company_settings", p.company_settings],
+      ["ceo_profile", p.ceo_profile]
+    ];
+    const ideUpsertOrder = [
+      ["ide_settings", p.ide_settings],
+      ["ide_connections", p.ide_connections],
+      ["ide_devices", p.ide_devices],
+      ["ide_working_sessions", p.ide_working_sessions],
+      ["ide_heartbeats", p.ide_heartbeats],
+      ["ide_activity_events", p.ide_activity_events],
+      ["ide_project_task_associations", p.ide_project_task_associations],
+      ["ide_working_hour_summaries", p.ide_working_hour_summaries],
+      ["ide_time_corrections", p.ide_time_corrections],
+      ["ide_audit_logs", p.ide_audit_logs]
+    ];
+    const upsertOk = {};
+    for (const [table, rows] of upsertOrder) {
+      const cleanRows = (rows || []).filter(r => r && r.id);
+      if (!cleanRows.length) {
+        upsertOk[table] = true;
+        continue;
+      }
+      const res = await upsertRows(table, cleanRows, false);
+      upsertOk[table] = res.ok;
+    }
+    if (HynaSupabase.ideSchemaReady !== false) {
+      for (const [table, rows] of ideUpsertOrder) {
+        const cleanRows = (rows || []).filter(r => r && r.id);
+        if (!cleanRows.length) {
+          upsertOk[table] = true;
+          continue;
+        }
+        const res = await upsertRows(table, cleanRows, true);
+        if (res.missingTable) {
+          HynaSupabase.ideSchemaReady = false;
+          break;
+        }
+        upsertOk[table] = res.ok;
+      }
+    }
+
+    // 2. Delete removed rows children-first so parent deletions succeed cleanly
+    const deleteOrder = [
+      "ide_audit_logs",
+      "ide_time_corrections",
+      "ide_working_hour_summaries",
+      "ide_project_task_associations",
+      "ide_activity_events",
+      "ide_heartbeats",
+      "ide_working_sessions",
+      "ide_devices",
+      "ide_connections",
+      "module_assignments",
+      "xp_transactions",
+      "project_tasks",
+      "project_milestones",
+      "project_risks",
+      "project_audit_trail",
+      "project_doc_files",
+      "project_modules",
+      "project_members",
+      "attendance",
+      "leave_requests",
+      "broadcasts",
+      "projects",
+      "employees"
+    ];
+    for (const table of deleteOrder) {
+      if (upsertOk[table]) {
+        await deleteRemovedRows(table, p[table]);
+      }
+    }
+  }
+
+  async function pushFullDBImmediate(db) {
+    if (!db) return;
+    if (isInitializing && initPromise) {
+      queuedFullDb = db;
+      try { await initPromise; } catch (e) { }
+    }
+    if (syncingNow) {
+      queuedFullDb = db;
+      return;
+    }
+    syncingNow = true;
+    try {
+      let current = db;
+      while (current) {
+        queuedFullDb = null;
+        await pushSingleSnapshot(current);
+        current = queuedFullDb;
+      }
+    } finally {
+      syncingNow = false;
+    }
+  }
+
+  const HynaSupabase = {
+    url: SUPABASE_URL,
+    key: SUPABASE_KEY,
+    lastError: null,
+    ideSchemaReady: null,
+
+    pushFullDB(db, immediate) {
+      if (pushTimer) clearTimeout(pushTimer);
+      if (immediate) return pushFullDBImmediate(db);
+      pushTimer = setTimeout(() => { pushFullDBImmediate(db); }, 220);
+    },
+
+    async syncFiles(filesArray) {
+      const list = Array.isArray(filesArray) ? filesArray : [];
+      const rows = list.map((f, idx) => ({
+        id: f.id || ("file_" + idx),
+        name: f.name || "Document",
+        folder: f.category || f.folder || "Designs",
+        project_name: f.projectName || f.project_name || "General Workspace",
+        url: f.url && f.url.length <= 450000 ? f.url : "",
+        size_label: f.sizeLabel || f.size_label || "Uploaded File",
+        uploaded_by: f.uploaded_by || "Admin"
+      }));
+      return await syncTable("workspace_files", rows);
+    },
+
+    async syncMeetings(meetingsArray) {
+      const list = Array.isArray(meetingsArray) ? meetingsArray : [];
+      const rows = list.map((mt, idx) => ({
+        id: mt.id || ("mt_" + idx + "_" + String(mt.title || "m").replace(/\W+/g, "")),
+        title: mt.title || "Meeting",
+        mode: mt.mode || "video",
+        meeting_date: toIsoDate(mt.date),
+        category: mt.category || mt.badge || "Team Meeting",
+        start_time: mt.startTime || "10:00 AM",
+        end_time: mt.endTime || "11:00 AM",
+        when_label: mt.when || "",
+        participant_ids: Array.isArray(mt.participantIds) ? mt.participantIds : [],
+        participants_count: Number(mt.participants) || 1,
+        host: mt.host || "Admin",
+        status: mt.status || "Upcoming"
+      }));
+      return await syncTable("meetings", rows);
+    },
+
+    async syncMessages(msgsArray) {
+      const list = Array.isArray(msgsArray) ? msgsArray : [];
+      const rows = list.map((m, idx) => ({
+        id: m.id || ("msg_" + idx + "_" + String(m.text || "").slice(0, 10).replace(/\W+/g, "")),
+        channel: m.channel || "globe",
+        sender_name: m.sender || m.from || "Admin",
+        body: m.text || "",
+        attachment_name: m.attachment || ""
+      }));
+      return await syncTable("messages", rows);
+    },
+
+    async pullFromCloud() {
+      const tables = [
+        "employees?select=*",
+        "projects?select=*&order=created_at.desc",
+        "project_members?select=*",
+        "project_modules?select=*&order=sort_order.asc",
+        "module_assignments?select=*",
+        "project_tasks?select=*",
+        "project_milestones?select=*",
+        "project_risks?select=*",
+        "project_audit_trail?select=*&order=logged_at.desc",
+        "project_doc_files?select=*&order=created_at.desc",
+        "workspace_files?select=*&order=created_at.desc",
+        "meetings?select=*&order=created_at.desc",
+        "messages?select=*&order=created_at.asc",
+        "attendance?select=*&order=att_date.desc",
+        "leave_requests?select=*&order=submitted_at.desc",
+        "xp_transactions?select=*",
+        "broadcasts?select=*&order=created_at.desc",
+        "company_settings?select=*",
+        "ceo_profile?select=*"
+      ];
+
+      const ideTables = [
+        "ide_connections?select=*&order=updated_at.desc",
+        "ide_devices?select=*&order=last_seen_at.desc",
+        "ide_heartbeats?select=*&order=recorded_at.desc&limit=400",
+        "ide_working_sessions?select=*&order=started_at.desc&limit=400",
+        "ide_activity_events?select=*&order=occurred_at.desc&limit=400",
+        "ide_project_task_associations?select=*",
+        "ide_working_hour_summaries?select=*",
+        "ide_time_corrections?select=*&order=requested_at.desc",
+        "ide_settings?select=*",
+        "ide_audit_logs?select=*&order=created_at.desc&limit=250"
+      ];
+
+      const [results, ideResults] = await Promise.all([
+        Promise.all(tables.map(t => supaReq(t))),
+        Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })))
+      ]);
+      const anyMissingIde = ideResults.some(r => r.missingTable);
+      HynaSupabase.ideSchemaReady = !anyMissingIde && ideResults.every(r => r.ok);
+
+      const failed = [];
+      results.forEach((r, idx) => {
+        if (!r.ok) failed.push({ table: tables[idx].split("?")[0], status: r.status, error: r.error });
+      });
+      if (failed.length) {
+        console.error("[HynaSupabase pullFromCloud] Failed table queries:", failed);
+      }
+      if (!results[0].ok && !results[1].ok && failed.length === tables.length) {
+        return { ok: false, error: failed[0].error };
+      }
+
+      const [
+        empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
+        wfileR, meetR, msgR, attR, lvR, xpR, bcR, csR, ceoR
+      ] = results.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+      const [
+        ideConnR, ideDevR, ideHbR, ideSessR, ideEvR, ideAssocR, ideSumR, ideCorrR, ideSetR, ideAuditR
+      ] = ideResults.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+
+      // Record tracked IDs from Supabase
+      const rawSets = [
+        ["employees", empR], ["projects", projR], ["project_members", memR],
+        ["project_modules", modR], ["module_assignments", maR], ["project_tasks", taskR],
+        ["project_milestones", msR], ["project_risks", rkR], ["project_audit_trail", atR],
+        ["project_doc_files", pdocR], ["workspace_files", wfileR], ["meetings", meetR],
+        ["messages", msgR], ["attendance", attR], ["leave_requests", lvR],
+        ["xp_transactions", xpR], ["broadcasts", bcR],
+        ["ide_connections", ideConnR], ["ide_devices", ideDevR], ["ide_heartbeats", ideHbR],
+        ["ide_working_sessions", ideSessR], ["ide_activity_events", ideEvR],
+        ["ide_project_task_associations", ideAssocR], ["ide_working_hour_summaries", ideSumR],
+        ["ide_time_corrections", ideCorrR], ["ide_audit_logs", ideAuditR]
+      ];
+      rawSets.forEach(([name, arr]) => {
+        trackedIds[name] = new Set(arr.map(x => String(x.id)));
+      });
+
+      const localDb = safeParse(localStorage.getItem(DB_KEY), null);
+      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0 || ideSetR.length > 0;
+      const localHasCore = Boolean(localDb && (
+        (localDb.employees && localDb.employees.length) ||
+        (localDb.projects && localDb.projects.length) ||
+        (localDb.attendance && localDb.attendance.length) ||
+        (localDb.leave_requests && localDb.leave_requests.length) ||
+        (localDb.broadcasts && localDb.broadcasts.length)
+      ));
+
+      if (!cloudHasAny && localHasCore) {
+        await pushSingleSnapshot(localDb);
+        const f = safeParse(localStorage.getItem(FILES_KEY), []);
+        const m = safeParse(localStorage.getItem(MEETINGS_KEY), []);
+        const msg = safeParse(localStorage.getItem(MESSAGES_KEY), []);
+        if (f.length) await this.syncFiles(f);
+        if (m.length) await this.syncMeetings(m);
+        if (msg.length) await this.syncMessages(msg);
+        return { ok: true, direction: "pushed_initial_local" };
+      }
+
+      if (cloudHasAny) {
+        const mappedEmps = empR.map(e => ({
+          id: e.id,
+          initials: e.initials || "HS",
+          name: e.name,
+          email: e.email,
+          designation: e.designation || "Staff",
+          department: e.department || "Engineering",
+          role: e.role || "employee",
+          roleBadge: e.role_badge || "Staff",
+          capacity: e.capacity || "40 hrs/wk",
+          availability: e.availability || "100%",
+          joined: e.joined || "",
+          badge: e.badge || "NEW",
+          ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
+          monthly: e.monthly_salary || "₹0",
+          isPaid: Boolean(e.is_paid),
+          avatarBg: e.avatar_bg || "#e0e7ff",
+          avatarColor: e.avatar_color || "#4f46e5"
+        }));
+
+        const mappedProjs = projR.map(p => ({
+          id: p.id,
+          key: p.key || "PROJ",
+          name: p.name,
+          description: p.description || "",
+          icon: p.icon || "🚀",
+          iconBg: "#eff6ff",
+          iconColor: "#2563eb",
+          start: p.start_date || "",
+          deadline: p.deadline || "",
+          amount: p.amount || "₹0",
+          status: p.status || "Planning",
+          project_type: p.project_type || "Application",
+          assignment_type: p.assignment_type || "Teams",
+          client_name: p.client_name || "",
+          health: p.health || "ON TRACK",
+          priority: p.priority || "Medium",
+          priorityColor: p.priority === "High" ? "#ef4444" : (p.priority === "Medium" ? "#f59e0b" : "#3b82f6"),
+          lead_id: p.lead_id || null,
+          lead_name: p.lead_name || "Unassigned",
+          allocated_count: Number(p.allocated_count) || 0,
+          progress: Number(p.progress) || 0,
+          total_modules: Number(p.total_modules) || 0,
+          completed_modules: Number(p.completed_modules) || 0,
+          docs: p.docs || "",
+          completed_at: p.completed_at || null,
+          created_by: p.created_by || "",
+          created_at: p.created_at || "",
+          tasks: taskR.filter(t => t.project_id === p.id).map(t => ({
+            id: String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id,
+            summary: t.summary,
+            type: t.type || "Task",
+            priority: t.priority || "Medium",
+            assignee: t.assignee || "Unassigned",
+            status: t.status || "To Do"
+          })),
+          milestones: msR.filter(m => m.project_id === p.id).map(m => ({
+            id: m.id,
+            title: m.title,
+            dueDate: m.due_date || "",
+            status: m.status || "Active"
+          })),
+          risks: rkR.filter(r => r.project_id === p.id).map(r => ({
+            id: r.id,
+            title: r.title,
+            impact: r.impact || "Medium",
+            likelihood: r.likelihood || "Medium",
+            status: r.status || "Logged"
+          })),
+          audit_trail: atR.filter(a => a.project_id === p.id).map(a => ({
+            id: a.id,
+            user: a.actor_name || "Admin",
+            action: a.action,
+            timestamp: a.logged_at ? new Date(a.logged_at).toLocaleString("en-GB") : ""
+          })),
+          doc_files: pdocR.filter(df => df.project_id === p.id).map(df => ({
+            id: df.id,
+            name: df.name,
+            kind: df.kind || "pdf",
+            url: df.url || "",
+            addedBy: df.added_by || "Admin",
+            addedAt: df.created_at ? String(df.created_at).slice(0, 10) : "",
+            sizeLabel: df.size_label || ""
+          }))
+        }));
+
+        const cs = csR[0];
+        const ceo = ceoR[0];
+        const base = localDb || {};
+        const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
+        const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
+        if (rawCsExtra) delete rawCsExtra._employee_profiles;
+        const hydratedDb = Object.assign({}, base, {
+          employees: results[0].ok ? mappedEmps : (base.employees || []),
+          projects: results[1].ok ? mappedProjs : (base.projects || []),
+          project_members: results[2].ok ? memR : (base.project_members || []),
+          project_modules: results[3].ok ? modR : (base.project_modules || []),
+          module_assignments: results[4].ok ? maR : (base.module_assignments || []),
+          attendance: results[13].ok ? attR.map(a => ({
+            id: a.id,
+            employee_id: a.employee_id,
+            employee_name: a.employee_name,
+            employee_email: a.employee_email || "",
+            date: a.att_date,
+            time: a.check_in_time,
+            status: a.status || "On-Time",
+            is_late: Boolean(a.is_late),
+            shift_expected: a.shift_expected || "09:00 AM",
+            timestamp: a.recorded_at || new Date().toISOString()
+          })) : (base.attendance || []),
+          leave_requests: results[14].ok ? lvR : (base.leave_requests || []),
+          xp_transactions: results[15].ok ? xpR : (base.xp_transactions || []),
+          broadcasts: results[16].ok ? bcR.map(b => ({
+            id: b.id,
+            title: b.title,
+            message: b.message,
+            author: b.author || "CEO",
+            created_at: b.created_at
+          })) : (base.broadcasts || []),
+          shift_policy: (cs && cs.shift_policy) || base.shift_policy || "09:00 AM",
+          company_settings: (rawCsExtra && Object.keys(rawCsExtra).length) ? rawCsExtra : (base.company_settings || {}),
+          employee_profiles: cloudEmpProfiles || base.employee_profiles || {},
+          ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
+          ide_connections: ideResults[0].ok ? ideConnR : (base.ide_connections || []),
+          ide_devices: ideResults[1].ok ? ideDevR : (base.ide_devices || []),
+          ide_heartbeats: ideResults[2].ok ? ideHbR : (base.ide_heartbeats || []),
+          ide_working_sessions: ideResults[3].ok ? ideSessR : (base.ide_working_sessions || []),
+          ide_activity_events: ideResults[4].ok ? ideEvR : (base.ide_activity_events || []),
+          ide_project_task_associations: ideResults[5].ok ? ideAssocR : (base.ide_project_task_associations || []),
+          ide_working_hour_summaries: ideResults[6].ok ? ideSumR : (base.ide_working_hour_summaries || []),
+          ide_time_corrections: ideResults[7].ok ? ideCorrR : (base.ide_time_corrections || []),
+          ide_settings: (ideResults[8].ok && ideSetR[0]) ? ideSetR[0] : (base.ide_settings || null),
+          ide_audit_logs: ideResults[9].ok ? ideAuditR : (base.ide_audit_logs || []),
+          seed_purged_v5: true,
+          seed_purged_v6: true
+        });
+        localStorage.setItem(DB_KEY, JSON.stringify(hydratedDb));
+      }
+
+      if (wfileR.length) {
+        const mappedFiles = wfileR.map(f => ({
+          id: f.id,
+          name: f.name,
+          category: f.folder || "Designs",
+          projectName: f.project_name || "General Workspace",
+          url: f.url || "",
+          sizeLabel: f.size_label || "Uploaded File",
+          addedAt: f.created_at ? new Date(f.created_at).toLocaleDateString("en-GB") : ""
+        }));
+        localStorage.setItem(FILES_KEY, JSON.stringify(mappedFiles));
+      }
+
+      if (meetR.length) {
+        const mappedMeets = meetR.map(m => ({
+          id: m.id,
+          title: m.title,
+          mode: m.mode || "video",
+          date: m.meeting_date,
+          category: m.category || "Team Meeting",
+          startTime: m.start_time || "10:00 AM",
+          endTime: m.end_time || "11:00 AM",
+          when: m.when_label || (m.meeting_date + ", " + (m.start_time || "10:00 AM")),
+          badge: m.category || "Team Meeting",
+          participantIds: Array.isArray(m.participant_ids) ? m.participant_ids : [],
+          participants: Number(m.participants_count) || 1,
+          host: m.host || "Admin",
+          status: m.status || "Upcoming"
+        }));
+        localStorage.setItem(MEETINGS_KEY, JSON.stringify(mappedMeets));
+      }
+
+      if (msgR.length) {
+        const mappedMsgs = msgR.map(m => ({
+          id: m.id,
+          channel: m.channel || "globe",
+          sender: m.sender_name || "Admin",
+          from: m.sender_name || "Admin",
+          text: m.body || "",
+          attachment: m.attachment_name || "",
+          at: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+        }));
+        localStorage.setItem(MESSAGES_KEY, JSON.stringify(mappedMsgs));
+      }
+
+      if (typeof hydrateHandler === "function") hydrateHandler();
+      return { ok: true, direction: "pulled_from_cloud" };
+    },
+
+    async syncLoginDirectory() {
+      const res = await supaReq("employees?select=id,initials,name,email,designation,department,role");
+      if (!res.ok || !Array.isArray(res.data) || !res.data.length) return;
+      const localDb = safeParse(localStorage.getItem(DB_KEY), { employees: [] });
+      const byEmail = {};
+      (localDb.employees || []).forEach(e => {
+        if (e && e.email) byEmail[String(e.email).toLowerCase()] = e;
+      });
+      res.data.forEach(cloudEmp => {
+        const em = String(cloudEmp.email || "").toLowerCase();
+        byEmail[em] = Object.assign({}, byEmail[em] || {}, {
+          id: cloudEmp.id,
+          initials: cloudEmp.initials || "HS",
+          name: cloudEmp.name,
+          email: em,
+          designation: cloudEmp.designation || "Staff",
+          department: cloudEmp.department || "Engineering",
+          role: cloudEmp.role || "employee"
+        });
+      });
+      localDb.employees = Object.values(byEmail);
+      localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+    },
+
+    async refreshIdeData() {
+      const ideTables = [
+        "ide_connections?select=*&order=updated_at.desc",
+        "ide_devices?select=*&order=last_seen_at.desc",
+        "ide_heartbeats?select=*&order=recorded_at.desc&limit=400",
+        "ide_working_sessions?select=*&order=started_at.desc&limit=400",
+        "ide_activity_events?select=*&order=occurred_at.desc&limit=400",
+        "ide_project_task_associations?select=*",
+        "ide_working_hour_summaries?select=*",
+        "ide_time_corrections?select=*&order=requested_at.desc",
+        "ide_settings?select=*",
+        "ide_audit_logs?select=*&order=created_at.desc&limit=250"
+      ];
+      const ideResults = await Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })));
+      const anyMissing = ideResults.some(r => r.missingTable);
+      HynaSupabase.ideSchemaReady = !anyMissing && ideResults.every(r => r.ok);
+      if (anyMissing) return { ok: false, missingSchema: true };
+      const localDb = safeParse(localStorage.getItem(DB_KEY), {});
+      const [ideConnR, ideDevR, ideHbR, ideSessR, ideEvR, ideAssocR, ideSumR, ideCorrR, ideSetR, ideAuditR] =
+        ideResults.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+      const names = [
+        ["ide_connections", ideConnR], ["ide_devices", ideDevR], ["ide_heartbeats", ideHbR],
+        ["ide_working_sessions", ideSessR], ["ide_activity_events", ideEvR],
+        ["ide_project_task_associations", ideAssocR], ["ide_working_hour_summaries", ideSumR],
+        ["ide_time_corrections", ideCorrR], ["ide_audit_logs", ideAuditR]
+      ];
+      names.forEach(([n, arr]) => { trackedIds[n] = new Set(arr.map(x => String(x.id))); });
+      if (ideResults[0].ok) localDb.ide_connections = ideConnR;
+      if (ideResults[1].ok) localDb.ide_devices = ideDevR;
+      if (ideResults[2].ok) localDb.ide_heartbeats = ideHbR;
+      if (ideResults[3].ok) localDb.ide_working_sessions = ideSessR;
+      if (ideResults[4].ok) localDb.ide_activity_events = ideEvR;
+      if (ideResults[5].ok) localDb.ide_project_task_associations = ideAssocR;
+      if (ideResults[6].ok) localDb.ide_working_hour_summaries = ideSumR;
+      if (ideResults[7].ok) localDb.ide_time_corrections = ideCorrR;
+      if (ideResults[8].ok && ideSetR[0]) localDb.ide_settings = ideSetR[0];
+      if (ideResults[9].ok) localDb.ide_audit_logs = ideAuditR;
+      localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+      return { ok: true, db: localDb };
+    },
+
+    init(opts) {
+      opts = opts || {};
+      hydrateHandler = opts.onHydrated || null;
+      errorHandler = opts.onError || null;
+      isInitializing = true;
+      initPromise = this.pullFromCloud().finally(() => {
+        isInitializing = false;
+      });
+      return initPromise;
+    }
+  };
+
+  global.HynaSupabase = HynaSupabase;
+})(typeof window !== "undefined" ? window : globalThis);

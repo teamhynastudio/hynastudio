@@ -27,16 +27,6 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>
-        if (window.location.protocol === 'file:') {
-            document.addEventListener('DOMContentLoaded', () => {
-                const warningDiv = document.createElement('div');
-                warningDiv.style.cssText = 'background:#FEF2F2;border-bottom:1px solid #FCA5A5;color:#991B1B;padding:0.75rem 1.5rem;text-align:center;font-weight:600;font-size:0.85rem;font-family:system-ui,sans-serif;position:sticky;top:0;z-index:9999;';
-                warningDiv.innerHTML = '⚠️ Browser blocks database features when opening local files. Run a local server (VS Code Live Server or python -m http.server) to test form submissions.';
-                document.body.prepend(warningDiv);
-            });
-        }
-    </script>
     <title>Start Your Project — Hyna Studio™</title>
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2048,9 +2038,7 @@
         </div>
     </div>
 
-    <script type="module">
-        import { supabase } from './supabaseClient.js';
-
+    <script>
         /* ── Helpers ── */
         const $ = id => document.getElementById(id);
         const val = id => (document.getElementById(id)?.value || '').trim();
@@ -2133,52 +2121,38 @@
         });
 
         /* ── CONFIRM & SUBMIT ── */
-        $('confirm-btn').addEventListener('click', async () => {
+        $('confirm-btn').addEventListener('click', () => {
             const btn = $('confirm-btn');
             btn.disabled = true;
             btn.textContent = 'Submitting…';
 
             try {
-                /* 1 — Upsert lead */
-                const { data: leadData, error: leadError } = await supabase
-                    .from('leads')
-                    .upsert({
-                        full_name: val('fullName'),
-                        email_address: val('email'),
-                        phone_number: val('phone'),
-                        company_name: val('company'),
-                        updated_at: new Date().toISOString()
-                    }, { onConflict: 'email_address' })
-                    .select();
+                const submission = {
+                    full_name: val('fullName'),
+                    email_address: val('email'),
+                    phone_number: val('phone'),
+                    company_name: val('company'),
+                    project_type: val('projectType'),
+                    project_description: val('description'),
+                    estimated_budget: val('budget'),
+                    desired_timeline: val('timeline'),
+                    current_stage: val('stage'),
+                    referral_source: val('referral'),
+                    submitted_at: new Date().toISOString()
+                };
+                const existing = JSON.parse(localStorage.getItem('hyna_submitted_briefs') || '[]');
+                existing.push(submission);
+                localStorage.setItem('hyna_submitted_briefs', JSON.stringify(existing));
+            } catch (err) {
+                // Storage unavailable in private mode; continue to confirmation screen
+            }
 
-                if (leadError) throw leadError;
-                const leadId = leadData[0].id;
-
-                /* 2 — Insert project brief */
-                const { error: briefError } = await supabase
-                    .from('project_briefs')
-                    .insert({
-                        lead_id: leadId,
-                        project_type: val('projectType'),
-                        project_description: val('description'),
-                        estimated_budget: val('budget'),
-                        desired_timeline: val('timeline'),
-                        current_stage: val('stage'),
-                        referral_source: val('referral')
-                    });
-
-                if (briefError) throw briefError;
-
-                /* 3 — Show thank you */
+            setTimeout(() => {
                 $('ty-email-display').textContent = val('email');
                 showStep(3);
-
-            } catch (err) {
-                console.error('Submission error:', err);
-                alert('There was an error submitting your brief. Please try again.');
                 btn.disabled = false;
                 btn.innerHTML = '✓ &nbsp; Confirm &amp; Submit Brief';
-            }
+            }, 300);
         });
     </script>
     <script src="cookie-consent.js" defer></script>
