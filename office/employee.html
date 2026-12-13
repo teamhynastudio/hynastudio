@@ -2354,6 +2354,15 @@
     }
 
     .adm-msg-inputbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8faff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+
     /* Frosted Emerald Attendance Confirmation Overlay */
     .att-done-overlay {
       position: fixed;
@@ -2363,10 +2372,8 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      background: #f8faff;
-      border: 1px solid #e2e8f0;
       justify-content: center;
       text-align: center;
       padding: 24px;
@@ -5025,23 +5032,6 @@
 
       if (k === "team") {
         const emps = Array.isArray(db.employees) ? db.employees : [];
-        const ceoProf = HynaDB.getCeoProfile(db);
-        const ceoInEmployees = emps.some(e =>
-          e.id === "ceo" ||
-          String(e.role || "").toLowerCase() === "ceo" ||
-          (e.email && ceoProf.email && e.email.toLowerCase() === ceoProf.email.toLowerCase())
-        );
-        const q = (window._hynaTeamSearch || "").trim().toLowerCase();
-        const deptFilter = window._hynaTeamDept || "All";
-        const depts = Array.from(new Set(emps.map(e => (e.department || "Engineering").trim()).filter(Boolean)));
-        const ceoSkillsAll = [...(Array.isArray(ceoProf.technicalSkills) ? ceoProf.technicalSkills : []), ...(Array.isArray(ceoProf.leadershipSkills) ? ceoProf.leadershipSkills : [])]
-          .map(s => String(s || "").trim()).filter(Boolean);
-        const ceoMatchesDept = deptFilter === "All" || ["executive", "leadership", "management"].includes(deptFilter.toLowerCase());
-        const ceoMatchesSearch = !q || [ceoProf.fullName, ceoProf.designation, ceoProf.organization, ceoProf.email, ceoProf.location, ceoProf.bio, ceoSkillsAll.join(", ")]
-          .some(v => String(v || "").toLowerCase().includes(q));
-        const showCeoCard = !ceoInEmployees && ceoMatchesDept && ceoMatchesSearch;
-        const filtered = emps.filter(emp => {
-          const prof = HynaDB.getEmployeeProfile(db, emp);
         const ceoRaw = (db.ceo_profile && typeof db.ceo_profile === "object") ? db.ceo_profile : {};
         const ceoName = (ceoRaw.fullName || "Vignesh V L").trim();
         const ceoDes = (ceoRaw.designation || "Founder & CEO").trim();
@@ -5093,40 +5083,6 @@
           return [prof.fullName, prof.designation, prof.department, prof.email, prof.skills, prof.location]
             .some(v => String(v || "").toLowerCase().includes(q));
         });
-        const totalMembersCount = emps.length + (ceoInEmployees ? 0 : 1);
-        const ceoPhoto = HynaDB.isSafeImageDataUrl(ceoProf.photoDataUrl);
-        const ceoInitials = (ceoProf.fullName || "VL").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-        const ceoProjectsCount = (db.projects || []).length;
-        const ceoCardHtml = showCeoCard ? `
-          <div class="team-card" data-team-emp="__ceo__" role="button" tabindex="0">
-            <div class="team-card-top">
-              <div class="team-avatar-sq" style="background:#eef2ff;color:#2f5bff">
-                ${ceoPhoto ? `<img src="${ceoProf.photoDataUrl}" alt="${esc(ceoProf.fullName)}">` : esc(ceoInitials)}
-              </div>
-              <div style="min-width:0;flex:1">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                    <span class="team-card-name">${esc(ceoProf.fullName || "Vignesh V L")}</span>
-                    <span class="team-verified" title="Founder & CEO">✓</span>
-                  </div>
-                  <span class="tag p" style="font-size:10px;padding:2px 8px">CEO</span>
-                </div>
-                <div class="team-card-role">${esc(ceoProf.designation || "Founder & CEO")}</div>
-                <div class="team-card-xp">
-                  <span style="color:#f59e0b">★</span>
-                  <span>Leadership</span>
-                  <span class="team-xp-muted">(${ceoProjectsCount} project${ceoProjectsCount === 1 ? "" : "s"})</span>
-                </div>
-              </div>
-            </div>
-            <div class="team-card-foot">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
-                ${ceoSkillsAll.length ? ceoSkillsAll.slice(0, 3).map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="team-skill-pill">${esc(ceoProf.organization || "Hyna Studio")}</span>`}
-              </div>
-              <span class="team-view-pill">View Profile →</span>
-            </div>https://github.com/teamhynastudio/hynastudio/pull/16/conflict?name=office%252Femployee.html&ancestor_oid=bf8c34a898289d431b228edeaa63abcc6b3e5193&base_oid=3b9df57be51a3ea5df29196f02c374ba2540085b&head_oid=de8d032a4219b9a27f3e692cac9cc942b480897d
-          </div>` : "";
-
         root.innerHTML = `
           <div class="hd">
             <div>
@@ -5134,7 +5090,6 @@
               <div class="sub">All Hyna Studio team members — click any profile card to view details saved in Settings.</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span class="tag">${totalMembersCount} Member${totalMembersCount === 1 ? "" : "s"}</span>
               <span class="tag">${allCards.length} Member${allCards.length === 1 ? "" : "s"}</span>
               <button class="pill p" onclick="go('settings','Setting')">Edit My Profile</button>
             </div>
@@ -5148,19 +5103,8 @@
             </select>
           </div>
 
-          ${(!filtered.length && !showCeoCard) ? `<div class="card empty"><b>No team members found</b>Registered employees will appear here automatically.</div>` : `
+          ${!filtered.length ? `<div class="card empty"><b>No team members found</b>Registered employees will appear here automatically.</div>` : `
             <div class="team-grid" id="team-cards-grid">
-              ${ceoCardHtml}
-              ${filtered.map(emp => {
-          const prof = HynaDB.getEmployeeProfile(db, emp);
-          const hasPhoto = HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
-          const projCount = (db.project_members || []).filter(pm => pm.employee_id === emp.id).length;
-          const empXp = typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0;
-          const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
-          const initials = (prof.fullName || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-          const isMe = emp.id === actor.id || (actor.email && emp.email && emp.email.toLowerCase() === actor.email.toLowerCase());
-          return `
-                  <div class="team-card" data-team-emp="${esc(emp.id)}" role="button" tabindex="0">
               ${filtered.map(card => {
                 const prof = card.prof;
                 const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
@@ -5487,14 +5431,6 @@
         const activeDm = dmContacts.find(c => c.key === activeChan) || null;
         const chanTitle = activeDm ? activeDm.name : "Globe Chat";
         const chanSub = activeDm ? activeDm.sub : "All workspace members";
-        const ceoProf = (db.ceo_profile && typeof db.ceo_profile === "object") ? db.ceo_profile : {};
-        const ceoChatName = ceoProf.fullName || "Vignesh V L";
-        const dmContacts = [{ id: "ceo", name: ceoChatName, designation: ceoProf.designation || "Founder & CEO", email: ceoProf.email || "ceo@hynastudio.com", avatarBg: "#eef2ff", avatarColor: "#2f5bff" }]
-          .concat(emps.filter(e => e.id !== actor.id && (!actor.email || (e.email || "").toLowerCase() !== actor.email.toLowerCase())));
-        const activeChan = window._hynaActiveChatChannel || "globe";
-        const dmTarget = activeChan.startsWith("dm:") ? dmContacts.find(e => e.id === activeChan.slice(3)) : null;
-        const chanTitle = dmTarget ? dmTarget.name : "Globe Chat";
-        const chanSub = dmTarget ? (dmTarget.designation || dmTarget.email || "Direct workspace message") : "All workspace members";
 
         const threadMsgs = msgs.filter(m => {
           const ch = m.channel || "globe";
@@ -5525,16 +5461,6 @@
                   <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span>
                 </button>
               `).join("")}
-              ${dmContacts.map(e => {
-                const key = "dm:" + e.id;
-                const init = (e.name || "U").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
-                return `
-                  <button type="button" class="adm-msg-chan ${activeChan === key ? 'active' : ''}" data-chat-chan="${esc(key)}">
-                    <span style="width:24px;height:24px;border-radius:50%;background:${e.avatarBg || '#eef2ff'};color:${e.avatarColor || '#2f5bff'};font-size:10px;font-weight:800;display:grid;place-items:center;flex-shrink:0">${esc(init)}</span>
-                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>
-                  </button>
-                `;
-              }).join("")}
             </aside>
 
             <section class="adm-msg-main">
@@ -5574,7 +5500,6 @@
               <div class="adm-msg-composer">
                 <div id="emp-msg-emoji-bar" style="display:none;gap:6px;margin-bottom:8px;flex-wrap:wrap">
                   ${['👋', '👍', '🎉', '🚀', '✅', '💡'].map(em => `<button type="button" class="pill" data-emp-msg-emoji="${em}" style="padding:4px 10px;font-size:14px">${em}</button>`).join("")}
-                  ${['👋', '👍', '🎉', '🚀', '✅', '💡'].map(em => `<button type="button" class="pill" data-msg-emoji="${em}" style="padding:4px 10px;font-size:14px">${em}</button>`).join("")}
                 </div>
                 <div class="adm-msg-inputbar">
                   <label for="emp-msg-file-inp" title="Attach file" style="color:#64748b;cursor:pointer;display:grid;place-items:center">${clipSvg}</label>
@@ -5597,7 +5522,6 @@
           const inpEl = document.getElementById("emp-msg-input");
           const text = (inpEl ? inpEl.value : "").trim();
           if (!text && !pendingAttachment) return;
-          const senderName = actor.name || sessionStorage.getItem('hyna_user_name') || 'Employee';
           const senderName = (actor && actor.name) || sessionStorage.getItem('hyna_user_name') || 'Employee';
           msgs.push({
             id: uid("msg"),
@@ -5643,50 +5567,6 @@
           eb.onclick = () => {
             if (inp) {
               inp.value = (inp.value || "") + eb.getAttribute("data-emp-msg-emoji");
-              inp.focus();
-            }
-          };
-        });
-
-        const msgFileInp = document.getElementById("emp-msg-file-inp");
-        if (msgFileInp) msgFileInp.onchange = ev => {
-          const f = ev.target.files && ev.target.files[0];
-          if (f) {
-            pendingAttachment = f.name;
-            sendCurrentMessage();
-          }
-        };
-
-        };
-
-        document.querySelectorAll("[data-chat-chan]").forEach(btn => {
-          btn.onclick = () => {
-            window._hynaActiveChatChannel = btn.getAttribute("data-chat-chan") || "globe";
-            renderEmployeeModule('message', 'Message');
-          };
-        });
-
-        const sendBtn = document.getElementById('emp-msg-send');
-        const inp = document.getElementById('emp-msg-input');
-        if (sendBtn) sendBtn.onclick = sendCurrentMessage;
-        if (inp) inp.addEventListener('keydown', ev => {
-          if (ev.key === 'Enter' && !ev.shiftKey) {
-            ev.preventDefault();
-            sendCurrentMessage();
-          }
-        });
-
-        const emojiToggle = document.getElementById("emp-msg-emoji-toggle");
-        const emojiBar = document.getElementById("emp-msg-emoji-bar");
-        if (emojiToggle && emojiBar) {
-          emojiToggle.onclick = () => {
-            emojiBar.style.display = emojiBar.style.display === "flex" ? "none" : "flex";
-          };
-        }
-        document.querySelectorAll("[data-msg-emoji]").forEach(eb => {
-          eb.onclick = () => {
-            if (inp) {
-              inp.value = (inp.value || "") + eb.getAttribute("data-msg-emoji");
               inp.focus();
             }
           };
