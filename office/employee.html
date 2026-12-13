@@ -5906,145 +5906,40 @@
         let tickets = [];
         try { tickets = JSON.parse(localStorage.getItem('hyna_helpdesk_tickets') || '[]'); } catch (e) { }
         const myTickets = tickets.filter(t => !t.email || t.email === (actor.email || '').toLowerCase());
-        const hdTab = window._hynaHdTab || "raise";
-        const hdArea = window._hynaHdArea || "IT Desk";
-        const areaMeta = {
-          "IT Desk": {
-            sub: "Hardware & VPN",
-            route: "Assigns ticket to Corporate Infrastructure & IT Tech Desk.",
-            cats: ["Workstation Hardware & Peripherals", "VPN & Network Access", "Software License & IDE", "Account & Email Access"]
-          },
-          "HR Desk": {
-            sub: "Benefits & Payroll",
-            route: "Assigns ticket to HR & People Operations Desk.",
-            cats: ["Leave & Attendance Policy", "Benefits & Onboarding", "Payroll & Payslip Query", "Policy & Compliance"]
-          },
-          "Finance Desk": {
-            sub: "Expense Vouchers",
-            route: "Assigns ticket to Finance & Expense Reimbursement Desk.",
-            cats: ["Expense Reimbursement", "Travel Voucher", "Invoice & Vendor Payment", "Tax & Form-16 Query"]
-          }
-        };
-        const curMeta = areaMeta[hdArea] || areaMeta["IT Desk"];
-
         root.innerHTML = `
-          <div class="hd" style="align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px">
-            <div style="display:flex;align-items:center;gap:12px">
-              <div style="width:36px;height:36px;border-radius:11px;background:#f5f3ff;border:1px solid #ddd6fe;color:#6d4de0;display:grid;place-items:center;font-weight:800;font-size:17px">🛟</div>
-              <div>
-                <h1 style="margin:0;font-size:21px">Helpdesk Support</h1>
-                <div class="sub" style="font-size:12.5px">Facing an issue or need assistance? Submit your request below to get help from IT, HR, or Finance.</div>
-              </div>
+          <div class="hd">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Raise IT, HR, or facility support requests and track resolution.</div>
             </div>
-            <div style="display:inline-flex;background:#f1f5f9;padding:4px;border-radius:12px;border:1px solid #e2e8f0;gap:4px">
-              <button type="button" class="pill ${hdTab === 'raise' ? 'on' : ''}" style="border-radius:9px;padding:7px 14px;font-size:12.5px;font-weight:700;${hdTab === 'raise' ? 'background:#ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.08);color:#0f1230' : 'border:none;background:transparent;color:#64748b'}" onclick="window._hynaHdTab='raise';renderEmployeeModule('helpdesk','Helpdesk')">⊕ Raise an Issue</button>
-              <button type="button" class="pill ${hdTab === 'list' ? 'on' : ''}" style="border-radius:9px;padding:7px 14px;font-size:12.5px;font-weight:700;${hdTab === 'list' ? 'background:#ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.08);color:#0f1230' : 'border:none;background:transparent;color:#64748b'}" onclick="window._hynaHdTab='list';renderEmployeeModule('helpdesk','Helpdesk')">☰ My Requests (${myTickets.length})</button>
-            </div>
+            <button class="pill p" id="emp-new-ticket-btn">+ New Ticket</button>
           </div>
-
-          ${hdTab === 'raise' ? `
-            <div style="max-width:760px;margin:0 auto">
-              <button type="button" onclick="window._hynaHdTab='list';renderEmployeeModule('helpdesk','Helpdesk')" style="background:none;border:none;color:#0f1230;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:14px;display:inline-flex;align-items:center;gap:6px">← View My Requests</button>
-              <div class="card" style="padding:24px;border-radius:18px;border:1px solid #e2e8f0;background:#ffffff">
-                <div style="font-size:16px;font-weight:800;color:#0f1230;margin-bottom:4px">+ Raise an Issue / Request Help</div>
-                <div class="sub" style="font-size:12.5px;margin-bottom:18px">Provide details about the issue or assistance you need. Our support team will review and resolve it.</div>
-
-                <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:8px">Select Department / Help Area</div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">
-                  ${Object.keys(areaMeta).map(areaKey => `
-                    <button type="button" onclick="window._hynaHdArea='${areaKey}';renderEmployeeModule('helpdesk','Helpdesk')" style="text-align:center;padding:13px 14px;border-radius:12px;cursor:pointer;border:${hdArea === areaKey ? '1.5px solid #6d4de0' : '1px solid #e2e8f0'};background:${hdArea === areaKey ? '#f5f3ff' : '#ffffff'};font:inherit">
-                      <div style="font-size:13px;font-weight:800;color:${hdArea === areaKey ? '#5b3ad6' : '#0f1230'}">${areaKey}</div>
-                      <div style="font-size:11px;color:#64748b;margin-top:2px">${areaMeta[areaKey].sub}</div>
-                    </button>
-                  `).join("")}
+          <div class="card">
+            ${myTickets.length ? myTickets.map(t => `
+              <div class="row" style="margin-top:0;margin-bottom:10px">
+                <div class="gr">
+                  <div>${esc(t.subject)}</div>
+                  <div class="sub">${esc(t.category || 'Support')} • ${esc(t.at || '')}</div>
                 </div>
-
-                <div style="font-size:11.5px;color:#64748b;margin-bottom:16px">👉 ${esc(curMeta.route)}</div>
-
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-                  <div>
-                    <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Concern Category</label>
-                    <select id="hd-cat-inp" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;background:#fff">
-                      ${curMeta.cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
-                    </select>
-                  </div>
-                  <div>
-                    <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Urgency Level</label>
-                    <select id="hd-urg-inp" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;background:#fff">
-                      <option value="Medium - Functional impediment detected">Medium - Functional impediment detected</option>
-                      <option value="Low - General inquiry">Low - General inquiry</option>
-                      <option value="High - Work blocked">High - Work blocked</option>
-                      <option value="Critical - System outage">Critical - System outage</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style="margin-bottom:14px">
-                  <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Subject / Issue Summary</label>
-                  <input id="hd-sum-inp" maxlength="90" oninput="const c=document.getElementById('hd-char-cnt');if(c)c.textContent=this.value.length+'/90 characters limit';" placeholder="E.g. VPN connection failing, need software license, payroll query..." style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;outline:none">
-                  <div id="hd-char-cnt" style="text-align:right;font-size:10.5px;color:#94a3b8;margin-top:4px">0/90 characters limit</div>
-                </div>
-
-                <div style="margin-bottom:16px">
-                  <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Description of the Issue</label>
-                  <textarea id="hd-desc-inp" rows="4" placeholder="Please describe what issue you are facing or what help you need in detail..." style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;resize:vertical;outline:none"></textarea>
-                </div>
-
-                <div style="display:flex;justify-content:flex-end;gap:10px;align-items:center">
-                  <button type="button" class="pill" id="hd-clear-btn">Clear Form</button>
-                  <button type="button" class="pill p" id="hd-submit-btn" style="background:#6d4de0;border-color:#6d4de0;color:#ffffff;padding:9px 18px;font-weight:700">+ Submit Request</button>
-                </div>
+                <span class="tag wr">${esc(t.status || 'Open')}</span>
               </div>
-            </div>
-          ` : `
-            <div class="card" style="max-width:760px;margin:0 auto;padding:20px;border-radius:18px">
-              ${myTickets.length ? myTickets.map(t => `
-                <div class="row" style="margin-top:0;margin-bottom:10px">
-                  <div class="gr">
-                    <div><b>${esc(t.subject)}</b> <span class="tag" style="margin-left:6px">${esc(t.department || 'IT Desk')}</span></div>
-                    <div class="sub" style="margin-top:3px">${esc(t.category || 'Support')} • ${esc(t.urgency || 'Medium')} • ${esc(t.at || '')}</div>
-                    ${t.description ? `<div class="sub" style="margin-top:4px;color:#334155">${esc(t.description)}</div>` : ''}
-                  </div>
-                  <span class="tag ${t.status === 'Resolved' ? 'ok' : 'wr'}">${esc(t.status || 'Open')}</span>
-                </div>
-              `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ Raise an Issue" above to submit a request.</div>`}
-            </div>
-          `}
-        `;
-
-        const clrBtn = document.getElementById('hd-clear-btn');
-        if (clrBtn) clrBtn.onclick = () => {
-          const s = document.getElementById('hd-sum-inp');
-          const d = document.getElementById('hd-desc-inp');
-          const c = document.getElementById('hd-char-cnt');
-          if (s) s.value = '';
-          if (d) d.value = '';
-          if (c) c.textContent = '0/90 characters limit';
-        };
-
-        const subBtn = document.getElementById('hd-submit-btn');
-        if (subBtn) subBtn.onclick = () => {
-          const subject = (document.getElementById('hd-sum-inp')?.value || '').trim();
-          if (!subject) { toast('Subject / Issue Summary is required'); return; }
-          const category = document.getElementById('hd-cat-inp')?.value || 'Support';
-          const urgency = document.getElementById('hd-urg-inp')?.value || 'Medium';
-          const description = (document.getElementById('hd-desc-inp')?.value || '').trim();
+            `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ New Ticket" to submit a request.</div>`}
+          </div>`;
+        const tkBtn = document.getElementById('emp-new-ticket-btn');
+        if (tkBtn) tkBtn.onclick = () => {
+          const subject = prompt('Support request subject:');
+          if (!subject || !subject.trim()) return;
+          const category = prompt('Category (IT / HR / Facilities / Payroll):') || 'Support';
           tickets.unshift({
-            id: uid('tk'),
-            department: hdArea,
-            subject,
-            category,
-            urgency,
-            description,
-            employeeName: actor.name || 'Employee',
+            subject: subject.trim(),
+            category: category.trim(),
             email: (actor.email || '').toLowerCase(),
             status: 'Open',
             at: new Date().toLocaleDateString()
           });
           localStorage.setItem('hyna_helpdesk_tickets', JSON.stringify(tickets));
-          window._hynaHdTab = 'list';
           renderEmployeeModule('helpdesk', 'Helpdesk');
-          toast('Helpdesk request submitted');
+          toast('Helpdesk ticket submitted');
         };
         return;
       }
