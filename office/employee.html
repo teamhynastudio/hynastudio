@@ -2269,6 +2269,315 @@
       min-height: 156px;
     }
 
+    /* Employee White-Theme Operations Dashboard */
+    .emp-dash-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .emp-hero-card {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(91, 58, 214, 0.12), transparent 46%),
+        linear-gradient(125deg, #ffffff 0%, #f3f6ff 56%, #ebefff 100%);
+      border: 1px solid #dce5f8;
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: var(--o);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .emp-hero-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .emp-ws-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: #ede9fe;
+      border: 1px solid #ddd6fe;
+      color: #5b3ad6;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .emp-clock-bar {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 20px;
+      box-shadow: var(--os);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .emp-clock-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #f1f5ff;
+      border: 1px solid #dfe7fa;
+      color: #5b3ad6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .emp-clock-time {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--tx);
+      line-height: 1.15;
+    }
+
+    .emp-punch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: none;
+      background: #10b981;
+      color: #ffffff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .emp-punch-btn:hover {
+      background: #059669;
+      transform: translateY(-1px);
+    }
+
+    .emp-kpi-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .emp-kpi-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: var(--os);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .emp-kpi-box small {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mu);
+      margin-bottom: 6px;
+    }
+
+    .emp-kpi-box b {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--tx);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .emp-kpi-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .emp-main-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .emp-card-panel {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--os);
+    }
+
+    @media (max-width: 1100px) {
+      .emp-kpi-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .emp-main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .emp-kpi-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Team Directory Cards (Two-tier Rounded Profile Card) */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .team-card {
+      background: linear-gradient(180deg, #f3f6fc 0%, #ffffff 100%);
+      border: 1px solid #dbe4f5;
+      border-radius: 26px;
+      padding: 10px;
+      box-shadow: 0 14px 30px -10px rgba(15, 18, 48, 0.08), 0 4px 10px rgba(15, 18, 48, 0.04);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .team-card:hover {
+      transform: translateY(-2px);
+      border-color: #c7d5f0;
+      box-shadow: 0 20px 36px -10px rgba(15, 18, 48, 0.12), 0 6px 14px rgba(15, 18, 48, 0.06);
+    }
+
+    .team-card-top {
+      background: #ffffff;
+      border: 1px solid #e6ecf8;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 6px rgba(15, 18, 48, 0.03);
+    }
+
+    .team-avatar-sq {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid #e2e8f5;
+    }
+
+    .team-avatar-sq img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .team-card-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0f1230;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-card-role {
+      color: #5b6275;
+      font-size: 12.5px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-card-xp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f1230;
+    }
+
+    .team-card-xp span.team-xp-muted {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .team-verified {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f472b6;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .team-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 6px 2px;
+      flex-wrap: wrap;
+    }
+
+    .team-skill-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #dce4f4;
+      color: #3b4259;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .team-view-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: transparent;
+      border: 0;
+      color: #4f46e5;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+
     /* Split Messages View (White Theme) */
     .adm-msg-shell {
       background: #ffffff;
