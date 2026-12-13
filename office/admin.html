@@ -11241,47 +11241,6 @@
 
       if (k === "team") {
         const employees = Array.isArray(db.employees) ? db.employees : [];
-        const ceoProf = HynaDB.getCeoProfile();
-        const ceoInEmployees = employees.some(e =>
-          e.id === "ceo" ||
-          String(e.role || "").toLowerCase() === "ceo" ||
-          (e.email && ceoProf.email && e.email.toLowerCase() === ceoProf.email.toLowerCase())
-        );
-        const totalTeamCount = employees.length + (ceoInEmployees ? 0 : 1);
-        const ceoPhoto = HynaDB.isSafeImageDataUrl(ceoProf.photoDataUrl);
-        const ceoInitials = (ceoProf.fullName || "VL").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-        const ceoSkills = [...(Array.isArray(ceoProf.technicalSkills) ? ceoProf.technicalSkills : []), ...(Array.isArray(ceoProf.leadershipSkills) ? ceoProf.leadershipSkills : [])]
-          .map(s => String(s || "").trim()).filter(Boolean).slice(0, 3);
-        const ceoProjectsCount = (db.projects || []).length;
-        const ceoCardHtml = ceoInEmployees ? "" : `
-          <div class="team-card" onclick="openAdminTeamMemberModal('__ceo__')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminTeamMemberModal('__ceo__');}">
-            <div class="team-card-top">
-              <div class="team-avatar-sq" style="background:#eef2ff;color:#2f5bff">
-                ${ceoPhoto ? `<img src="${ceoProf.photoDataUrl}" alt="${esc(ceoProf.fullName)}">` : esc(ceoInitials)}
-              </div>
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                    <span class="team-card-name">${esc(ceoProf.fullName || "Vignesh V L")}</span>
-                    <span class="team-verified" title="Founder & CEO">✓</span>
-                  </div>
-                  <span class="tag p" style="font-size:10px;padding:2px 8px">CEO</span>
-                </div>
-                <div class="team-card-role">${esc(ceoProf.designation || "Founder & CEO")}</div>
-                <div class="team-card-xp">
-                  <span style="color:#f59e0b">★</span>
-                  <span>Leadership</span>
-                  <span class="team-xp-muted">(${ceoProjectsCount} project${ceoProjectsCount === 1 ? "" : "s"})</span>
-                </div>
-              </div>
-            </div>
-            <div class="team-card-foot">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
-                ${ceoSkills.length ? ceoSkills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="team-skill-pill">${esc(ceoProf.organization || "Hyna Studio")}</span>`}
-              </div>
-              <span class="team-view-pill">View Profile →</span>
-            </div>
-          </div>`;
         const ceoRaw = (typeof HynaDB.getCeoProfile === "function") ? HynaDB.getCeoProfile() : ((db.ceo_profile && typeof db.ceo_profile === "object") ? db.ceo_profile : {});
         const ceoName = (ceoRaw.fullName || "Vignesh V L").trim();
         const ceoDes = (ceoRaw.designation || "Founder & CEO").trim();
@@ -11325,29 +11284,12 @@
           <div class="hd">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Complete team directory — click any employee card to view their details saved in Settings.</div>
-              <div class="sub">Complete team directory — click any team card to view their details saved in Settings.</div>
-            </div>
-            <span class="tag">${employees.length} Team Member${employees.length === 1 ? "" : "s"}</span>
-            <span class="tag">${totalTeamCount} Team Member${totalTeamCount === 1 ? "" : "s"}</span>
               <div class="sub">Complete team directory — click any card to view their details saved in Settings.</div>
             </div>
             <span class="tag">${allCards.length} Team Member${allCards.length === 1 ? "" : "s"}</span>
           </div>
           ${allCards.length ? `
             <div class="team-grid">
-              ${employees.map(emp => {
-          <div class="team-grid">
-            ${ceoCardHtml}
-            ${employees.map(emp => {
-              const prof = HynaDB.getEmployeeProfile(db, emp);
-              const hasPhoto = HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
-              const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-              const projCount = (db.project_members || []).filter(pm => pm.employee_id === emp.id).length;
-              const empXp = typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0;
-              const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
-              return `
-                  <div class="team-card" onclick="openAdminTeamMemberModal('${esc(emp.id)}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAdminTeamMemberModal('${esc(emp.id)}');}">
               ${allCards.map(card => {
                 const prof = card.prof;
                 const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
@@ -11367,7 +11309,6 @@
                           </div>
                           ${card.isCeo ? `<span class="tag ok" style="font-size:10px;padding:2px 8px">You</span>` : ""}
                         </div>
-                        <div class="team-card-role">${esc(prof.designation || "Employee")} · ${esc(prof.department || "Engineering")}</div>
                         <div class="team-card-role">${esc(prof.designation || "Employee")}</div>
                         <div class="team-card-xp">
                           <span style="color:#f59e0b">★</span>
@@ -11383,179 +11324,113 @@
                       <span class="team-view-pill">View Profile →</span>
                     </div>
                   </div>`;
-            }).join("")}
-          </div>
+              }).join("")}
+            </div>
           ` : `
-            < div class="card" >
+            <div class="card">
               <div class="empty">
                 <b>No team members found</b>
                 Add employees inside the Employees directory to populate the Team page.
               </div>
-            </div >
-            `}
-          </div>
+            </div>
+          `}
         `;
-          return;
-        }
+        return;
+      }
 
       if (k === "settings") {
-          renderSettingsWorkspace(root, pageTitle);
-          return;
-        }
+        renderSettingsWorkspace(root, pageTitle);
+        return;
+      }
 
-        root.innerHTML = `
+      root.innerHTML = `
         <div class="card empty" style="margin-top:20px">
           <h1 style="margin-bottom:8px">${esc(pageTitle)}</h1>
           <div class="sub">Module configured and ready in HynaStudio Admin Console.</div>
           <button class="pill p" style="margin-top:16px" onclick="go('dashboard','Dashboard')">Return to Dashboard</button>
         </div>`;
-      }
+    }
 
-      function openAdminTeamMemberModal(empId) {
-        const db = HynaDB.load();
-        const box = $("#modal-box");
-        if (!box) return;
+    function openAdminTeamMemberModal(empId) {
+      const db = HynaDB.load();
+      const box = $("#modal-box");
+      if (!box) return;
 
-        if (empId === "__ceo__") {
-          const cp = HynaDB.getCeoProfile();
-          const hasPhoto = HynaDB.isSafeImageDataUrl(cp.photoDataUrl);
-          const initials = (cp.fullName || "VL").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-          const allSkills = [...(Array.isArray(cp.technicalSkills) ? cp.technicalSkills : []), ...(Array.isArray(cp.leadershipSkills) ? cp.leadershipSkills : [])].filter(Boolean);
-          const edus = Array.isArray(cp.educations) ? cp.educations : [];
-          const certs = Array.isArray(cp.certifications) ? cp.certifications : [];
-          const exps = Array.isArray(cp.previousExperience) ? cp.previousExperience : [];
-          const links = cp.links || {};
-          box.classList.add("wide");
-          box.innerHTML = `
+      if (empId === "__ceo__") {
+        const cp = (typeof HynaDB.getCeoProfile === "function") ? HynaDB.getCeoProfile() : ((db.ceo_profile && typeof db.ceo_profile === "object") ? db.ceo_profile : {});
+        const fullName = cp.fullName || "Vignesh V L";
+        const designation = cp.designation || "Founder & CEO";
+        const hasPhoto = Boolean(cp.photoDataUrl) && HynaDB.isSafeImageDataUrl(cp.photoDataUrl);
+        const initials = fullName.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+        const allSkills = []
+          .concat(Array.isArray(cp.technicalSkills) ? cp.technicalSkills : [])
+          .concat(Array.isArray(cp.leadershipSkills) ? cp.leadershipSkills : [])
+          .filter(Boolean);
+        const edus = Array.isArray(cp.educations) ? cp.educations : (Array.isArray(cp.education) ? cp.education : []);
+        const exps = Array.isArray(cp.previousExperience) ? cp.previousExperience : [];
+        const certs = []
+          .concat(Array.isArray(cp.certifications) ? cp.certifications : [])
+          .concat(Array.isArray(cp.achievements) ? cp.achievements : [])
+          .filter(Boolean);
+        const links = cp.links || {};
+        const linkedin = links.linkedin || cp.linkedinUrl || "";
+        const github = links.github || cp.githubUrl || "";
+        const portfolio = links.portfolio || cp.portfolioUrl || "";
+        const projCount = (db.projects || []).length;
+        box.classList.add("wide");
+        box.innerHTML = `
           <div class="hd">
             <h2>Founder &amp; CEO Profile</h2>
             <button class="pill" onclick="closeModal()">✕</button>
           </div>
           <div class="team-card-top" style="margin-bottom:16px">
-            <div class="team-avatar-sq" style="width:82px;height:82px;font-size:26px;background:#eef2ff;color:#2f5bff">
-              ${hasPhoto ? `<img src="${cp.photoDataUrl}" alt="${esc(cp.fullName)}">` : esc(initials)}
-            </div>
-            <div style="flex:1;min-width:0">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                <span style="font-size:20px;font-weight:800;color:#0f1230">${esc(cp.fullName || "Vignesh V L")}</span>
-                <span class="team-verified">✓</span>
-                <span class="tag p">${esc(cp.organization || "Hyna Studio")}</span>
-              </div>
-              <div class="team-card-role" style="font-size:13.5px;margin-top:3px">${esc(cp.designation || "Founder & CEO")}</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-                ${cp.email ? `<span class="team-skill-pill">✉ ${esc(cp.email)}</span>` : ""}
-                ${cp.phone ? `<span class="team-skill-pill">☎ ${esc(cp.phone)}</span>` : ""}
-                ${cp.location ? `<span class="team-skill-pill">📍 ${esc(cp.location)}</span>` : ""}
-    function openAdminTeamMemberModal(empId) {
-      const db = HynaDB.load();
-      if (empId === "__ceo__") {
-        const c = (typeof HynaDB.getCeoProfile === "function") ? HynaDB.getCeoProfile() : ((db.ceo_profile && typeof db.ceo_profile === "object") ? db.ceo_profile : {});
-        const fullName = c.fullName || "Vignesh V L";
-        const designation = c.designation || "Founder & CEO";
-        const hasPhoto = Boolean(c.photoDataUrl) && HynaDB.isSafeImageDataUrl(c.photoDataUrl);
-        const initials = fullName.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-        const skills = []
-          .concat(Array.isArray(c.technicalSkills) ? c.technicalSkills : [])
-          .concat(Array.isArray(c.leadershipSkills) ? c.leadershipSkills : [])
-          .filter(Boolean);
-        const eduList = Array.isArray(c.education) ? c.education : [];
-        const certList = []
-          .concat(Array.isArray(c.certifications) ? c.certifications : [])
-          .concat(Array.isArray(c.achievements) ? c.achievements : [])
-          .filter(Boolean);
-        const projCount = (db.projects || []).length;
-        const box = $("#modal-box");
-        if (!box) return;
-        box.classList.add("wide");
-        box.innerHTML = `
-          <div class="hd">
-            <h2>Executive Profile</h2>
-            <button class="pill" onclick="closeModal()">✕</button>
-          </div>
-          <div class="team-card-top" style="margin-bottom:16px">
             <div class="team-avatar-sq" style="width:82px;height:82px;font-size:26px;background:#eef2ff;color:#4f46e5">
-              ${hasPhoto ? `<img src="${c.photoDataUrl}" alt="${esc(fullName)}">` : esc(initials)}
+              ${hasPhoto ? `<img src="${cp.photoDataUrl}" alt="${esc(fullName)}">` : esc(initials)}
             </div>
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span style="font-size:20px;font-weight:800;color:#0f1230">${esc(fullName)}</span>
                 <span class="team-verified">✓</span>
-                <span class="tag">Founder &amp; CEO</span>
+                <span class="tag p">${esc(cp.organization || "Hyna Studio")}</span>
               </div>
               <div class="team-card-role" style="font-size:13.5px;margin-top:3px">${esc(designation)} • ${projCount} project${projCount === 1 ? "" : "s"}</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-                ${c.email ? `<span class="team-skill-pill">✉ ${esc(c.email)}</span>` : ""}
-                ${c.phone ? `<span class="team-skill-pill">☎ ${esc(c.phone)}</span>` : ""}
-                ${c.location ? `<span class="team-skill-pill">📍 ${esc(c.location)}</span>` : ""}
+                ${cp.email ? `<span class="team-skill-pill">✉ ${esc(cp.email)}</span>` : ""}
+                ${cp.phone ? `<span class="team-skill-pill">☎ ${esc(cp.phone)}</span>` : ""}
+                ${cp.location ? `<span class="team-skill-pill">📍 ${esc(cp.location)}</span>` : ""}
               </div>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px">
             <div class="card" style="padding:14px 16px">
               <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">About / Bio</div>
-              <div class="sub" style="line-height:1.6">${cp.bio ? esc(cp.bio) : "Not yet added in Settings."}</div>
+              <div class="sub" style="line-height:1.6">${cp.bio ? esc(cp.bio) : "Founder & CEO at Hyna Studio."}</div>
               <div style="font-weight:800;font-size:13px;margin:14px 0 6px;color:var(--tx)">Education</div>
               <div class="sub" style="line-height:1.6">
                 ${edus.length ? edus.map(ed => `<div><b>${esc(ed.degree || "")}</b>${ed.department ? ` (${esc(ed.department)})` : ""}${ed.institution ? ` · ${esc(ed.institution)}` : ""}${(ed.startYear || ed.endYear) ? ` (${esc(ed.startYear || "")}${ed.endYear ? "–" + esc(ed.endYear) : ""})` : ""}</div>`).join("") : "Not yet added in Settings."}
-              <div class="sub" style="line-height:1.6">${c.bio ? esc(c.bio) : "Founder & CEO at Hyna Studio."}</div>
-              <div style="font-weight:800;font-size:13px;margin:14px 0 6px;color:var(--tx)">Education</div>
-              <div class="sub" style="line-height:1.6">
-                ${eduList.length ? eduList.map(ed => `<div><b>${esc(ed.degree || "")}</b>${ed.department ? ` — ${esc(ed.department)}` : ""}${ed.institution ? `<br>${esc(ed.institution)}` : ""}${ed.startYear || ed.endYear ? ` (${esc(ed.startYear || "")}–${esc(ed.endYear || "")})` : ""}</div>`).join("") : "Not yet added in Settings."}
               </div>
             </div>
             <div class="card" style="padding:14px 16px">
               <div style="font-weight:800;font-size:13px;margin-bottom:8px;color:var(--tx)">Skills &amp; Expertise</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
-                ${allSkills.length ? allSkills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="sub">No skills entered yet.</span>`}
+                ${allSkills.length ? allSkills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="sub">Leadership &amp; Engineering</span>`}
               </div>
               <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">Experience &amp; Certifications</div>
               <div class="sub" style="line-height:1.6">
                 ${cp.currentPosition ? `<div><b>${esc(cp.currentPosition)}</b></div>` : ""}
-                ${exps.length ? exps.map(ex => `<div>${esc(ex.role || "")}${ex.company ? ` at ${esc(ex.company)}` : ""}</div>`).join("") : ""}
-                ${certs.length ? `<div style="margin-top:4px"><b>Certifications:</b> ${certs.map(c => esc(typeof c === "string" ? c : (c.name || c.title || ""))).filter(Boolean).join(", ")}</div>` : ""}
+                ${exps.length ? exps.map(ex => typeof ex === "string" ? `<div>${esc(ex)}</div>` : `<div>${esc(ex.role || "")}${ex.company ? ` at ${esc(ex.company)}` : ""}</div>`).join("") : (typeof cp.previousExperience === "string" && cp.previousExperience ? `<div>${esc(cp.previousExperience)}</div>` : "")}
+                ${certs.length ? `<div style="margin-top:4px"><b>Highlights:</b> ${certs.map(c => esc(typeof c === "string" ? c : (c.name || c.title || ""))).filter(Boolean).join(", ")}</div>` : ""}
               </div>
-              ${(HynaDB.isValidHttpUrl(links.linkedin) || HynaDB.isValidHttpUrl(links.github) || HynaDB.isValidHttpUrl(links.portfolio)) ? `
+              ${(HynaDB.isValidHttpUrl(linkedin) || HynaDB.isValidHttpUrl(github) || HynaDB.isValidHttpUrl(portfolio)) ? `
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                  ${HynaDB.isValidHttpUrl(links.linkedin) ? `<a class="pill" href="${esc(links.linkedin)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">LinkedIn ↗</a>` : ""}
-                  ${HynaDB.isValidHttpUrl(links.github) ? `<a class="pill" href="${esc(links.github)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">GitHub ↗</a>` : ""}
-                  ${HynaDB.isValidHttpUrl(links.portfolio) ? `<a class="pill" href="${esc(links.portfolio)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Portfolio ↗</a>` : ""}
+                  ${HynaDB.isValidHttpUrl(linkedin) ? `<a class="pill" href="${esc(linkedin)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">LinkedIn ↗</a>` : ""}
+                  ${HynaDB.isValidHttpUrl(github) ? `<a class="pill" href="${esc(github)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">GitHub ↗</a>` : ""}
+                  ${HynaDB.isValidHttpUrl(portfolio) ? `<a class="pill" href="${esc(portfolio)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Portfolio ↗</a>` : ""}
                 </div>` : ""}
             </div>
           </div>
           <div class="top" style="margin-top:16px;justify-content:flex-end;gap:8px">
             <button class="pill p" onclick="closeModal();go('settings','Settings')">Edit in Settings</button>
-            <button class="pill" onclick="closeModal()">Close</button>
-          </div>
-        `;
-          $("#modal-layer").classList.remove("hide");
-          return;
-        }
-
-        const emp = (db.employees || []).find(e => e.id === empId);
-        if (!emp) { toast("Team member profile not found"); return; }
-        const p = HynaDB.getEmployeeProfile(db, emp);
-        const hasPhoto = HynaDB.isSafeImageDataUrl(p.photoDataUrl);
-        const initials = (p.fullName || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-        const skills = String(p.skills || "").split(",").map(s => s.trim()).filter(Boolean);
-        const projCount = (db.project_members || []).filter(pm => pm.employee_id === emp.id).length;
-        const empXp = typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0;
-        const box = $("#modal-box");
-        if (!box) return;
-        box.classList.add("wide");
-        box.innerHTML = `
-                ${skills.length ? skills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="sub">Leadership &amp; Engineering</span>`}
-              </div>
-              <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">Experience &amp; Certifications</div>
-              <div class="sub" style="line-height:1.6">${c.currentPosition ? `<b>${esc(c.currentPosition)}</b><br>` : ""}${c.previousExperience ? esc(c.previousExperience) : ""}${certList.length ? `<br><b>Highlights:</b> ${esc(certList.join(", "))}` : ""}</div>
-              ${(HynaDB.isValidHttpUrl(c.linkedinUrl) || HynaDB.isValidHttpUrl(c.githubUrl) || HynaDB.isValidHttpUrl(c.portfolioUrl)) ? `
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                  ${HynaDB.isValidHttpUrl(c.linkedinUrl) ? `<a class="pill" href="${esc(c.linkedinUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">LinkedIn ↗</a>` : ""}
-                  ${HynaDB.isValidHttpUrl(c.githubUrl) ? `<a class="pill" href="${esc(c.githubUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">GitHub ↗</a>` : ""}
-                  ${HynaDB.isValidHttpUrl(c.portfolioUrl) ? `<a class="pill" href="${esc(c.portfolioUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Portfolio ↗</a>` : ""}
-                </div>` : ""}
-            </div>
-          </div>
-          <div class="top" style="margin-top:16px;justify-content:flex-end">
             <button class="pill" onclick="closeModal()">Close</button>
           </div>
         `;
@@ -11570,8 +11445,6 @@
       const skills = String(p.skills || "").split(",").map(s => s.trim()).filter(Boolean);
       const projCount = (db.project_members || []).filter(pm => pm.employee_id === emp.id).length;
       const empXp = typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0;
-      const box = $("#modal-box");
-      if (!box) return;
       box.classList.add("wide");
       box.innerHTML = `
         <div class="hd">
@@ -13094,36 +12967,6 @@
           if (isCeo) {
             const awayNames = activeTodayReqs.map(r => (r.employee_name || "").split(" ")[0]).filter(Boolean);
             kpiGrid.innerHTML = `
-      if (isCeo) {
-        if (pageTitle) pageTitle.textContent = "Leave Management & Monitoring";
-        if (pageSub) pageSub.textContent = "Monitor employee leave availability, track active & upcoming absences, and adjudicate team leave requests.";
-        if (feedTitle) feedTitle.textContent = "Leave Application Feed";
-        if (feedSub) feedSub.textContent = "Submissions from team members across all divisions.";
-      } else {
-        if (pageTitle) pageTitle.textContent = "My Leave Requests";
-        if (pageSub) pageSub.textContent = "Track your leave balance and submit time-off applications.";
-        if (feedTitle) feedTitle.textContent = "My Leave Applications";
-        if (feedSub) feedSub.textContent = "Your submitted leave history and approval status.";
-      }
-
-      const rosterBase = db.employees || [];
-      const activeTodayReqs = allRequests.filter(r => r.status === "Approved" && r.start_date <= todayStr && (r.end_date || r.start_date) >= todayStr);
-      const upcomingReqs = allRequests.filter(r => r.status === "Approved" && r.start_date > todayStr);
-      const pendingCount = userRequests.filter(r => r.status === "Pending").length;
-      const approvedReqs = userRequests.filter(r => r.status === "Approved");
-      const approvedCount = approvedReqs.length;
-      const rejectedCount = userRequests.filter(r => r.status === "Rejected").length;
-      const approvedDaysTotal = approvedReqs.reduce((s, r) => s + (Number(r.days) || 1), 0);
-      const totalStaff = rosterBase.length;
-      const awayStaffCount = new Set(activeTodayReqs.map(r => r.employee_id || r.employee_email || r.employee_name)).size;
-      const availableStaffCount = Math.max(0, totalStaff - awayStaffCount);
-      const availabilityPct = totalStaff > 0 ? Math.round((availableStaffCount / totalStaff) * 100) : 100;
-
-      const kpiGrid = $("#leave-kpis");
-      if (kpiGrid) {
-        if (isCeo) {
-          const awayNames = activeTodayReqs.map(r => (r.employee_name || "").split(" ")[0]).filter(Boolean);
-          kpiGrid.innerHTML = `
             <div class="card stat"><small>ON LEAVE TODAY</small><b class="${awayStaffCount ? 'wr' : 'ok'}" id="lv-active-count">${awayStaffCount}</b><span class="sub">${awayNames.length ? esc(awayNames.slice(0, 3).join(", ")) + (awayNames.length > 3 ? ` +${awayNames.length - 3}` : '') : 'Full team available'}</span></div>
             <div class="card stat"><small>PENDING APPROVALS</small><b class="wr" id="lv-pending-count">${pendingCount}</b><span class="sub">Awaiting executive review</span></div>
             <div class="card stat"><small>APPROVED REQUESTS</small><b class="ok" id="lv-approved-count">${approvedCount}</b><span class="sub">${approvedDaysTotal} total day${approvedDaysTotal === 1 ? '' : 's'} granted</span></div>
@@ -15296,7 +15139,6 @@ Chief Executive Officer | HynaStudio`;
             return `
                     <tr style="border-bottom:1px solid var(--border);transition:background .12s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
                       <td style="padding:12px 16px;text-align:center"><input type="checkbox" class="ws-mod-row-cb" data-module-id="${esc(t.id)}" ${selectedModuleIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectModuleRow('${p.id}', '${t.id}', this.checked)"></td>
-... [truncated for diff preview]
                       <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
                       <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
                         <div>${esc(t.summary)}</div>
@@ -16457,65 +16299,6 @@ Chief Executive Officer | HynaStudio`;
         }
       });
 
-      /* ============================================================
-         Neumorphic Bottom Sheet Swipe Popup System
-         ============================================================ */
-      let activeSwipeCallback = null;
-      let swipeDragging = false;
-      let swipeStartX = 0;
-      let swipeCurrentX = 0;
-      let swipeMaxDistance = 0;
-
-      function closeSwipeSheet() {
-        const overlay = $("#swipe-sheet-layer");
-        if (overlay) overlay.classList.remove("open");
-        resetSwipeKnob();
-        activeSwipeCallback = null;
-      }
-
-      function resetSwipeKnob() {
-        const knob = $("#swipe-knob");
-        const fill = $("#swipe-track-fill");
-        const label = $("#swipe-track-label");
-        if (knob) {
-          knob.style.transform = `translateX(0px)`;
-          knob.classList.remove("success");
-          knob.innerHTML = "→";
-        }
-        if (fill) fill.style.width = "0%";
-        if (label) label.style.opacity = "1";
-        swipeDragging = false;
-        swipeCurrentX = 0;
-      }
-
-      function initSwipeInteraction() {
-        const track = $("#swipe-track");
-        const knob = $("#swipe-knob");
-        const fill = $("#swipe-track-fill");
-        const label = $("#swipe-track-label");
-        if (!track || !knob || !fill || !label) return;
-
-        function onPointerDown(e) {
-          swipeDragging = true;
-          swipeStartX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
-          const trackRect = track.getBoundingClientRect();
-          const knobRect = knob.getBoundingClientRect();
-          swipeMaxDistance = trackRect.width - knobRect.width - 8;
-          knob.style.transition = "none";
-          fill.style.transition = "none";
-        }
-
-        function onPointerMove(e) {
-          if (!swipeDragging) return;
-          const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
-          let diff = clientX - swipeStartX;
-          if (diff < 0) diff = 0;
-          if (diff > swipeMaxDistance) diff = swipeMaxDistance;
-          swipeCurrentX = diff;
-          knob.style.transform = `translateX(${diff}px)`;
-          const pct = (diff / swipeMaxDistance) * 100;
-          fill.style.width = `${pct}%`;
-          label.style.opacity = `${Math.max(0, 1 - (pct / 70))}`;
     /* ============================================================
        Neumorphic Bottom Sheet Swipe Popup System
        ============================================================ */
@@ -16632,38 +16415,7 @@ Chief Executive Officer | HynaStudio`;
         } else {
           resetSwipeKnob();
         }
-
-        function onPointerUp() {
-          if (!swipeDragging) return;
-          swipeDragging = false;
-          knob.style.transition = "transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)";
-          fill.style.transition = "width 0.22s cubic-bezier(0.16, 1, 0.3, 1)";
-          label.style.transition = "opacity 0.2s ease";
-
-          // Threshold: 85% drag considered a full successful swipe
-          if (swipeCurrentX >= swipeMaxDistance * 0.85) {
-            // Snap to end
-            knob.style.transform = `translateX(${swipeMaxDistance}px)`;
-            fill.style.width = "100%";
-            knob.classList.add("success");
-            knob.innerHTML = "✓";
-
-            setTimeout(() => {
-              if (typeof activeSwipeCallback === "function") {
-                activeSwipeCallback();
-              }
-              closeSwipeSheet();
-            }, 350);
-          } else {
-            // Snap back
-            resetSwipeKnob();
-          }
-        }
-
-        // Pointer events (handles both mouse and touch)
-        knob.addEventListener("mousedown", onPointerDown);
-        window.addEventListener("mousemove", onPointerMove);
-        window.addEventListener("mouseup", onPointerUp);
+      }
 
       if (typeof window !== "undefined" && "PointerEvent" in window) {
         knob.addEventListener("pointerdown", onPointerDown);
@@ -16683,21 +16435,21 @@ Chief Executive Officer | HynaStudio`;
       });
     }
 
-      // 1. Pay in Full Swipe Popup (Exact structure matching user reference image)
-      function openPayrollSwipe(idx) {
-        const emp = E[idx];
-        if (!emp) return;
+    // 1. Pay in Full Swipe Popup (Exact structure matching user reference image)
+    function openPayrollSwipe(idx) {
+      const emp = E[idx];
+      if (!emp) return;
 
-        const monthAmt = emp[8] || "₹99,000";
-        const todayStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+      const monthAmt = emp[8] || "₹99,000";
+      const todayStr = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
 
-        $("#sheet-icon").textContent = "💳";
-        $("#sheet-title").textContent = "Pay in full";
-        $("#sheet-total-label").textContent = "Total";
-        $("#sheet-total-val").textContent = monthAmt;
-        $("#swipe-track-label").textContent = "Pay in full";
+      $("#sheet-icon").textContent = "💳";
+      $("#sheet-title").textContent = "Pay in full";
+      $("#sheet-total-label").textContent = "Total";
+      $("#sheet-total-val").textContent = monthAmt;
+      $("#swipe-track-label").textContent = "Pay in full";
 
-        $("#sheet-details-box").innerHTML = `
+      $("#sheet-details-box").innerHTML = `
     <div class="sheet-row">
       <span class="sheet-label">To</span>
       <span class="sheet-badge-pill dot-green">${emp[1]}</span>
@@ -16716,36 +16468,36 @@ Chief Executive Officer | HynaStudio`;
     </div>
   `;
 
-        resetSwipeKnob();
-        activeSwipeCallback = () => {
-          E[idx][9] = 1;
-          renderPayroll();
-          toast(`Payment of ${monthAmt} cleared for ${emp[1]}`);
-        };
+      resetSwipeKnob();
+      activeSwipeCallback = () => {
+        E[idx][9] = 1;
+        renderPayroll();
+        toast(`Payment of ${monthAmt} cleared for ${emp[1]}`);
+      };
 
-        $("#swipe-sheet-layer").classList.add("open");
+      $("#swipe-sheet-layer").classList.add("open");
+    }
+
+    // 2. Verify Attendance Swipe Popup
+    function openVerifyAttendanceSwipe(empIdx = 0) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!actor) return;
+      if (HynaDB.isAdmin(actor)) {
+        toast("CEO / Super Admin is exempt from daily employee shift clock-in.");
+        return;
       }
+      const policyStr = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const dateStr = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-      // 2. Verify Attendance Swipe Popup
-      function openVerifyAttendanceSwipe(empIdx = 0) {
-        const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
-        if (!actor) return;
-        if (HynaDB.isAdmin(actor)) {
-          toast("CEO / Super Admin is exempt from daily employee shift clock-in.");
-          return;
-        }
-        const policyStr = typeof HynaDB !== "undefined" ? HynaDB.getShiftPolicy() : "09:00 AM";
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const dateStr = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      $("#sheet-icon").textContent = "◷";
+      $("#sheet-title").textContent = "Verify Attendance";
+      $("#sheet-total-label").textContent = "Check-in Status";
+      $("#sheet-total-val").textContent = "Shift Attendance";
+      $("#swipe-track-label").textContent = "Swipe to Confirm Attendance";
 
-        $("#sheet-icon").textContent = "◷";
-        $("#sheet-title").textContent = "Verify Attendance";
-        $("#sheet-total-label").textContent = "Check-in Status";
-        $("#sheet-total-val").textContent = "Shift Attendance";
-        $("#swipe-track-label").textContent = "Swipe to Confirm Attendance";
-
-        $("#sheet-details-box").innerHTML = `
+      $("#sheet-details-box").innerHTML = `
     <div class="sheet-row">
       <span class="sheet-label">Employee</span>
       <span class="sheet-badge-pill dot-green">${esc(actor.name || 'Staff')}</span>
@@ -16764,21 +16516,6 @@ Chief Executive Officer | HynaStudio`;
     </div>
   `;
 
-        resetSwipeKnob();
-        activeSwipeCallback = () => {
-          try {
-            if (typeof HynaDB !== "undefined") {
-              const db = HynaDB.load();
-              let employee = db.employees.find(e => e.id === actor.id || (e.email && e.email.toLowerCase() === (actor.email || "").toLowerCase()));
-              if (!employee) {
-                employee = HynaDB.upsertEmployee({
-                  name: actor.name || "Employee",
-                  email: actor.email || "employee@hynastudio.com",
-                  designation: "Staff",
-                  department: "Operations"
-                });
-              }
-              HynaDB.recordAttendance(employee.id);
       resetSwipeKnob();
       activeSwipeMode = "attendance";
       activeSwipeCallback = () => {
@@ -16794,15 +16531,8 @@ Chief Executive Officer | HynaStudio`;
                 department: "Operations"
               });
             }
-            renderAttendance();
-            toast(`Attendance recorded for ${actor.name} at ${timeStr}`);
-          } catch (err) {
-            toast(err.message);
+            HynaDB.recordAttendance(employee.id);
           }
-        };
-
-        $("#swipe-sheet-layer").classList.add("open");
-      }
           showAttendanceDoneOverlay();
           try { renderAttendance(); } catch (e) {}
         } catch (err) {
@@ -16902,44 +16632,6 @@ Chief Executive Officer | HynaStudio`;
         }
       });
     }
-
-      /* Initialize Swipe Track Interactions */
-      initSwipeInteraction();
-
-      /* Initialize Application */
-      if (typeof syncCeoShellIdentity === "function") {
-        syncCeoShellIdentity();
-      } else if (typeof HynaDB !== "undefined") {
-        const topUser = HynaDB.resolveCurrentUser();
-        const tbN = document.getElementById('tb-user-name');
-        const tbE = document.getElementById('tb-user-email');
-        if (tbN && topUser.name) tbN.textContent = topUser.name;
-        if (tbE && topUser.email) tbE.textContent = topUser.email;
-      }
-      renderEmployees();
-
-      if (typeof HynaSupabase !== "undefined") {
-        HynaSupabase.init({
-          onHydrated: () => {
-            if (typeof syncEFromDB === "function") syncEFromDB();
-            if (typeof renderEmployees === "function") renderEmployees();
-            if (typeof syncCeoShellIdentity === "function") syncCeoShellIdentity();
-            const activeBtn = document.querySelector(".nav.on");
-            const curTab = (activeBtn && activeBtn.dataset && activeBtn.dataset.k) ? activeBtn.dataset.k : "dashboard";
-            if (curTab === "dashboard" && typeof initDashboardView === "function") initDashboardView();
-            else if (curTab === "projects" && typeof renderProjectsSection === "function") renderProjectsSection();
-            else if (curTab === "attendance" && typeof renderAttendance === "function") renderAttendance();
-            else if (curTab === "leaves" && typeof renderLeavesSection === "function") renderLeavesSection();
-            else if (curTab === "ide" && typeof renderIdeIntegrationSection === "function") renderIdeIntegrationSection();
-            else if (typeof renderAdminModule === "function") renderAdminModule(curTab, curTab);
-          },
-          onError: (msg) => {
-            if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
-              toast("Supabase blocked save (RLS 42501): enable anon write policies in Supabase SQL Editor", "er");
-            }
-          }
-        });
-      }
 
       /* Smooth Pure-GPU Crossfade Reveal + Staggered Entrance */
       (function () {
