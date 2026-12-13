@@ -5709,6 +5709,15 @@
       if (k === "message") {
         let msgs = [];
         try { msgs = JSON.parse(localStorage.getItem('hyna_admin_messages') || '[]'); } catch (e) { }
+        if (!localStorage.getItem('hyna_cleared_legacy_msgs_v1')) {
+          msgs = msgs.filter(m => {
+            const s = String(m.sender || m.from || '').trim();
+            const t = String(m.text || '').trim().toLowerCase();
+            return !((s === 'Vignesh (CEO)' && (t === 'hi' || t === 'hello')) || (s === 'Employee' && t === 'hi'));
+          });
+          localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
+          localStorage.setItem('hyna_cleared_legacy_msgs_v1', '1');
+        }
         const emps = db.employees || [];
         const empRec = emps.find(e => e.id === actor.id || (actor.email && e.email && e.email.toLowerCase() === actor.email.toLowerCase()));
         const myEmpId = (empRec && empRec.id) || actor.id || "emp";
