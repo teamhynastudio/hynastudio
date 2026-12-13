@@ -7644,6 +7644,99 @@ Chief Executive Officer | HynaStudio`;
       renderProjectsSection();
     }
 
+    function openEditModuleModal(projectId, taskId) {
+      if (typeof HynaDB === "undefined") return;
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!proj) return;
+      const task = (proj.tasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const emps = db.employees || [];
+      $("#modal-box").innerHTML = `
+        <div class="hd"><h2>Edit Module — ${esc(task.id)}</h2><button class="pill" onclick="closeModal()">✕</button></div>
+        <div class="field"><label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">SUMMARY</label><input id="em-summary" value="${esc(task.summary || '')}"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field"><label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">TYPE</label>
+            <select id="em-type" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font:inherit;background:#fff">
+              ${['Task', 'Bug', 'Feature'].map(tp => `<option value="${tp}" ${(task.type || 'Task') === tp ? 'selected' : ''}>${tp}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field"><label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">PRIORITY</label>
+            <select id="em-prio" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font:inherit;background:#fff">
+              ${['High', 'Medium', 'Low'].map(pr => `<option value="${pr}" ${(task.priority || 'Medium') === pr ? 'selected' : ''}>${pr}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field"><label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">ASSIGNEE</label>
+            <select id="em-assignee" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font:inherit;background:#fff">
+              <option value="Unassigned">Unassigned</option>
+              ${emps.map(e => `<option value="${esc(e.name)}" ${(task.assignee || '') === e.name ? 'selected' : ''}>${esc(e.name)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field"><label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:4px">STATUS</label>
+            <select id="em-status" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font:inherit;background:#fff">
+              ${['To Do', 'In Progress', 'In Review', 'Testing', 'Completed'].map(st => `<option value="${st}" ${(task.status || 'To Do') === st ? 'selected' : ''}>${st}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="top" style="margin-top:18px;justify-content:flex-end">
+          <button class="pill" onclick="closeModal()">Cancel</button>
+          <button class="pill p" onclick="saveModuleEdit('${esc(projectId)}', '${esc(taskId)}')">Save Module</button>
+        </div>`;
+      $("#modal-layer").classList.remove("hide");
+    }
+
+    function saveModuleEdit(projectId, taskId) {
+      if (typeof HynaDB === "undefined") return;
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!proj) return;
+      const task = (proj.tasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const summary = ($("#em-summary")?.value || "").trim();
+      if (!summary) { toast("Module summary is required"); return; }
+      task.summary = summary;
+      task.type = $("#em-type")?.value || "Task";
+      task.priority = $("#em-prio")?.value || "Medium";
+      task.assignee = $("#em-assignee")?.value || "Unassigned";
+      task.status = $("#em-status")?.value || "To Do";
+      const doneCnt = (proj.tasks || []).filter(t => t.status === "Completed").length;
+      proj.completed_tasks = doneCnt;
+      proj.total_tasks = (proj.tasks || []).length;
+      proj.progress = proj.total_tasks > 0 ? Math.round((doneCnt / proj.total_tasks) * 100) : 0;
+      HynaDB.save(db);
+      closeModal();
+      openProjectWorkspace(projectId);
+      toast(`Updated ${task.id}`);
+    }
+
+    function submitScrumSprint(projectId) {
+      if (typeof HynaDB === "undefined") return;
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!proj) return;
+      const title = (document.getElementById("scrum-sum-inp")?.value || "").trim();
+      if (!title) { toast("Sprint title / goal summary is required"); return; }
+      const area = window._hynaScrumArea || "Feature Sprint";
+      const category = document.getElementById("scrum-cat-inp")?.value || "Sprint Planning";
+      const priority = document.getElementById("scrum-prio-inp")?.value || "Medium";
+      const description = (document.getElementById("scrum-desc-inp")?.value || "").trim();
+      proj.sprints = Array.isArray(proj.sprints) ? proj.sprints : [];
+      proj.sprints.unshift({
+        id: uid("spr"),
+        area,
+        category,
+        priority,
+        title,
+        description,
+        createdAt: new Date().toISOString()
+      });
+      HynaDB.save(db);
+      toast("Sprint created");
+      openProjectWorkspace(projectId);
+    }
+
     function openProjectWorkspace(projectId) {
       activeProjectId = projectId;
       currentWorkspaceTab = "board";
@@ -8058,6 +8151,27 @@ Chief Executive Officer | HynaStudio`;
           ${projects.length ? projects.map(p => {
         const key = p.key || "PROJ";
         const tasks = p.tasks || [];
+      const isLead = Boolean(
+        (p.lead_id && actor.id && p.lead_id === actor.id) ||
+        (p.lead_name && actor.name && p.lead_name.trim().toLowerCase() === actor.name.trim().toLowerCase()) ||
+        (db.project_members || []).some(pm =>
+          pm.project_id === p.id &&
+          (pm.employee_id === actor.id || (actor.name && pm.employee_name && pm.employee_name.toLowerCase() === actor.name.toLowerCase())) &&
+          /lead/i.test(String(pm.role || pm.roleBadge || ""))
+        )
+      );
+      const canManageProject = isCeo || isLead;
+      const isAssignedToMe = (t) => {
+        const aName = String(actor.name || "").trim().toLowerCase();
+        const aEmail = String(actor.email || "").trim().toLowerCase();
+        const tAssignee = String(t.assignee || "").trim().toLowerCase();
+        const tRev = String(t.reviewer || "").trim().toLowerCase();
+        const tTest = String(t.tester || "").trim().toLowerCase();
+        if (t.assignee_id && actor.id && t.assignee_id === actor.id) return true;
+        if (aName && (tAssignee === aName || tAssignee.includes(aName) || tRev.includes(aName) || tTest.includes(aName))) return true;
+        if (aEmail && (tAssignee.includes(aEmail) || tRev.includes(aEmail) || tTest.includes(aEmail))) return true;
+        return false;
+      };
         const completedCount = tasks.filter(t => t.status === "Completed").length;
         const totalCount = tasks.length || 9;
         const doneTasks = tasks.length ? completedCount : (p.completed_modules || 2);
@@ -8133,6 +8247,27 @@ Chief Executive Officer | HynaStudio`;
       if (!shell) return;
 
       const tasks = p.tasks || [];
+      const isLead = Boolean(
+        (p.lead_id && actor.id && p.lead_id === actor.id) ||
+        (p.lead_name && actor.name && p.lead_name.trim().toLowerCase() === actor.name.trim().toLowerCase()) ||
+        (db.project_members || []).some(pm =>
+          pm.project_id === p.id &&
+          (pm.employee_id === actor.id || (actor.name && pm.employee_name && pm.employee_name.toLowerCase() === actor.name.toLowerCase())) &&
+          /lead/i.test(String(pm.role || pm.roleBadge || ""))
+        )
+      );
+      const canManageProject = isCeo || isLead;
+      const isAssignedToMe = (t) => {
+        const aName = String(actor.name || "").trim().toLowerCase();
+        const aEmail = String(actor.email || "").trim().toLowerCase();
+        const tAssignee = String(t.assignee || "").trim().toLowerCase();
+        const tRev = String(t.reviewer || "").trim().toLowerCase();
+        const tTest = String(t.tester || "").trim().toLowerCase();
+        if (t.assignee_id && actor.id && t.assignee_id === actor.id) return true;
+        if (aName && (tAssignee === aName || tAssignee.includes(aName) || tRev.includes(aName) || tTest.includes(aName))) return true;
+        if (aEmail && (tAssignee.includes(aEmail) || tRev.includes(aEmail) || tTest.includes(aEmail))) return true;
+        return false;
+      };
       const completedTasks = tasks.filter(t => t.status === "Completed");
       const inProgressTasks = tasks.filter(t => t.status === "In Progress");
       const inReviewTasks = tasks.filter(t => t.status === "In Review");
@@ -8395,11 +8530,14 @@ Chief Executive Officer | HynaStudio`;
                       <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
                       <td style="padding:12px 16px"><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${priBg};color:${priColor}">${esc(t.priority || "Medium")}</span></td>
                       <td style="padding:12px 16px;font-size:12px;font-weight:600;color:var(--tx)">${esc(t.assignee || "Unassigned")}</td>
-                      <td style="padding:12px 16px;text-align:right">
-                        <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                          Delete
-                        </button>
+                      <td style="padding:12px 16px;text-align:right;white-space:nowrap">
+                        ${canManageProject ? `
+                          <button type="button" class="pill" style="padding:5px 10px;font-size:11.5px;font-weight:700;margin-right:6px" onclick="event.stopPropagation(); openEditModuleModal('${p.id}', '${t.id}')" title="Edit Module">Edit</button>
+                          <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                            Delete
+                          </button>
+                        ` : `<span class="sub" style="font-size:11px;font-weight:600">View Only</span>`}
                       </td>
                     </tr>
                   `;
@@ -8409,6 +8547,12 @@ Chief Executive Officer | HynaStudio`;
           </div>
         `;
       } else if (currentWorkspaceTab === "board") {
+        const boardTasks = canManageProject ? tasks : tasks.filter(isAssignedToMe);
+        const bDone = boardTasks.filter(t => t.status === "Completed");
+        const bInProg = boardTasks.filter(t => t.status === "In Progress");
+        const bInRev = boardTasks.filter(t => t.status === "In Review");
+        const bTest = boardTasks.filter(t => t.status === "Testing");
+        const bToDo = boardTasks.filter(t => !t.status || t.status === "To Do");
         function renderKanbanCard(t) {
           const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
           const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
@@ -8467,63 +8611,132 @@ Chief Executive Officer | HynaStudio`;
           `;
         }
 
+        const boardSubMode = window._hynaBoardSubMode || "kanban";
+        const scrumArea = window._hynaScrumArea || "Feature Sprint";
+        const scrumList = Array.isArray(p.sprints) ? p.sprints : [];
+
         tabContentHtml = `
           <!-- Board Controls -->
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
             <div style="display:flex;gap:6px">
-              <button class="pill on" style="border-radius:8px;padding:6px 14px;font-weight:700">Kanban Board</button>
-              <button class="pill" style="border:none;box-shadow:none;padding:6px 14px" onclick="toast('Scrum Board active sprint empty')">Scrum Board</button>
+              <button class="pill ${boardSubMode === 'kanban' ? 'on' : ''}" style="border-radius:8px;padding:6px 14px;font-weight:700" onclick="window._hynaBoardSubMode='kanban';openProjectWorkspace('${p.id}')">Kanban Board</button>
+              <button class="pill ${boardSubMode === 'scrum' ? 'on' : ''}" style="border-radius:8px;padding:6px 14px;font-weight:700" onclick="window._hynaBoardSubMode='scrum';openProjectWorkspace('${p.id}')">Scrum Board</button>
             </div>
-            <div class="sub" style="font-size:12px">ⓘ Move states inside issue panels directly.</div>
+            <div class="sub" style="font-size:12px">ⓘ ${canManageProject ? 'Viewing all project tasks.' : 'Showing only tasks assigned to you.'}</div>
           </div>
 
+          ${boardSubMode === 'scrum' ? `
+            ${canManageProject ? `
+              <div class="card" style="max-width:760px;margin:0 auto 20px;padding:22px 24px;border-radius:18px;border:1px solid #e2e8f0;background:#ffffff">
+                <div style="font-size:16px;font-weight:800;color:#0f1230;margin-bottom:4px">+ Create Sprint / Raise Sprint Item</div>
+                <div class="sub" style="font-size:12.5px;margin-bottom:18px">Provide details about the sprint goal or deliverable.</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">
+                  ${[
+                    { id: 'Feature Sprint', sub: 'Core Modules & UI' },
+                    { id: 'Bug & QA Sprint', sub: 'Fixes & Testing' },
+                    { id: 'Release Sprint', sub: 'Deployment & Docs' }
+                  ].map(opt => `
+                    <button type="button" onclick="window._hynaScrumArea='${opt.id}';openProjectWorkspace('${p.id}')" style="text-align:center;padding:12px 14px;border-radius:12px;cursor:pointer;border:${scrumArea === opt.id ? '1.5px solid #6d4de0' : '1px solid #e2e8f0'};background:${scrumArea === opt.id ? '#f5f3ff' : '#ffffff'};font:inherit">
+                      <div style="font-size:13px;font-weight:800;color:${scrumArea === opt.id ? '#5b3ad6' : '#0f1230'}">${opt.id}</div>
+                      <div style="font-size:11px;color:#64748b;margin-top:2px">${opt.sub}</div>
+                    </button>
+                  `).join("")}
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+                  <div>
+                    <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Sprint Category</label>
+                    <select id="scrum-cat-inp" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;background:#fff">
+                      <option value="Sprint Planning">Sprint Planning</option>
+                      <option value="Backend & API">Backend & API</option>
+                      <option value="Frontend & UI">Frontend & UI</option>
+                      <option value="QA & Verification">QA & Verification</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Urgency Level</label>
+                    <select id="scrum-prio-inp" style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;background:#fff">
+                      <option value="Medium">Medium - Standard sprint target</option>
+                      <option value="High">High - Priority deliverable</option>
+                      <option value="Critical">Critical - Immediate blocker</option>
+                      <option value="Low">Low - Backlog item</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="margin-bottom:14px">
+                  <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Sprint Title / Goal Summary</label>
+                  <input id="scrum-sum-inp" maxlength="90" oninput="const c=document.getElementById('scrum-char-cnt');if(c)c.textContent=this.value.length+'/90 characters limit';" placeholder="E.g. Sprint 1 – Auth & Employee Portal Polish..." style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;outline:none">
+                  <div id="scrum-char-cnt" style="text-align:right;font-size:10.5px;color:#94a3b8;margin-top:4px">0/90 characters limit</div>
+                </div>
+                <div style="margin-bottom:16px">
+                  <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Description of the Sprint / Scope</label>
+                  <textarea id="scrum-desc-inp" rows="3" placeholder="Please describe the sprint deliverables..." style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font:inherit;font-size:13px;resize:vertical;outline:none"></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;align-items:center">
+                  <button type="button" class="pill" onclick="const s=document.getElementById('scrum-sum-inp'),d=document.getElementById('scrum-desc-inp'),c=document.getElementById('scrum-char-cnt');if(s)s.value='';if(d)d.value='';if(c)c.textContent='0/90 characters limit';">Clear Form</button>
+                  <button type="button" class="pill p" style="background:#6d4de0;border-color:#6d4de0;color:#ffffff;padding:9px 18px;font-weight:700" onclick="submitScrumSprint('${p.id}')">+ Create Sprint</button>
+                </div>
+              </div>
+            ` : ''}
+            <div style="max-width:760px;margin:0 auto;display:grid;gap:10px">
+              ${scrumList.length ? scrumList.map(sp => `
+                <div class="card" style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                  <div>
+                    <strong style="font-size:14px;color:#0f1230">${esc(sp.title)}</strong>
+                    <span class="tag ok" style="margin-left:8px">${esc(sp.area || 'Feature Sprint')}</span>
+                    <div class="sub" style="font-size:12px;margin-top:4px">${esc(sp.category || 'Sprint Planning')}${sp.description ? ' • ' + esc(sp.description) : ''}</div>
+                  </div>
+                </div>
+              `).join("") : `<div class="card empty"><b>No sprints created yet</b>${canManageProject ? 'Use the form above to create a sprint.' : 'Sprints created by your Project Lead will appear here.'}</div>`}
+            </div>
+          ` : `
           <!-- 5 Columns Kanban Grid -->
           <div class="ws-kanban-grid">
             <!-- TO DO -->
             <div class="ws-kanban-col">
               <div class="ws-kanban-col-hd">
                 <span>TO DO</span>
-                <span class="tag">${toDoTasks.length}</span>
+                <span class="tag">${bToDo.length}</span>
               </div>
-              ${toDoTasks.length ? toDoTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in To Do</div>`}
+              ${bToDo.length ? bToDo.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in To Do</div>`}
             </div>
 
             <!-- IN PROGRESS -->
             <div class="ws-kanban-col">
               <div class="ws-kanban-col-hd">
                 <span>IN PROGRESS</span>
-                <span class="tag">${inProgressTasks.length}</span>
+                <span class="tag">${bInProg.length}</span>
               </div>
-              ${inProgressTasks.length ? inProgressTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Progress</div>`}
+              ${bInProg.length ? bInProg.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Progress</div>`}
             </div>
 
             <!-- IN REVIEW -->
             <div class="ws-kanban-col">
               <div class="ws-kanban-col-hd">
                 <span>IN REVIEW</span>
-                <span class="tag">${inReviewTasks.length}</span>
+                <span class="tag">${bInRev.length}</span>
               </div>
-              ${inReviewTasks.length ? inReviewTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Review</div>`}
+              ${bInRev.length ? bInRev.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Review</div>`}
             </div>
 
             <!-- TESTING -->
             <div class="ws-kanban-col">
               <div class="ws-kanban-col-hd">
                 <span>TESTING</span>
-                <span class="tag">${testingTasks.length}</span>
+                <span class="tag">${bTest.length}</span>
               </div>
-              ${testingTasks.length ? testingTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Testing</div>`}
+              ${bTest.length ? bTest.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Testing</div>`}
             </div>
 
             <!-- COMPLETED -->
             <div class="ws-kanban-col">
               <div class="ws-kanban-col-hd">
                 <span>COMPLETED</span>
-                <span class="tag ok">${completedTasks.length}</span>
+                <span class="tag ok">${bDone.length}</span>
               </div>
-              ${completedTasks.length ? completedTasks.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Completed</div>`}
+              ${bDone.length ? bDone.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Completed</div>`}
             </div>
           </div>
+          `}
         `;
       } else if (currentWorkspaceTab === "team") {
         tabContentHtml = `
