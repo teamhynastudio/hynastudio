@@ -13486,13 +13486,13 @@
         if (box) box.classList.add("hide");
       }
 
-      async function sendAutoEmailIfConfigured(recipientEmail, recipientName, tempPass) {
+      async function sendAutoEmailIfConfigured(recipientEmail, recipientName, tempPass, htmlBody) {
         try {
           const cfg = getEmailConfig();
           if (!cfg || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
             return { sent: false, reason: 'not_configured' };
           }
-          const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+          const portalUrl = "https://www.hynastudio.com/office";
           const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -13505,7 +13505,8 @@
                 to_name: recipientName,
                 temp_password: tempPass,
                 portal_url: portalUrl,
-                from_name: 'Vignesh Velappan (CEO)'
+                html_body: htmlBody || '',
+                from_name: 'Hyna Studio Technologies'
               }
             })
           });
@@ -13556,7 +13557,131 @@ We're excited to have you as part of our team and look forward to building innov
 Best Regards,
 Hyna Studio Technologies
 Enterprise Administration Team`;
-        return { subject, body };
+        return { subject, body, html: buildInviteHtmlTemplate({ name, corpEmail, personalEmail: personalEmail || corpEmail, tempPassword, portalUrl }) };
+      }
+
+      function buildInviteHtmlTemplate({ name, corpEmail, personalEmail, tempPassword, portalUrl }) {
+        const sName = esc(name);
+        const sCorp = esc(corpEmail);
+        const sPers = esc(personalEmail);
+        const sPass = esc(tempPassword);
+        const sUrl = esc(portalUrl || "https://www.hynastudio.com/office");
+        return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Welcome to Hyna Studio</title></head>
+<body style="margin:0;padding:0;background-color:#EEF2F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#EEF2F7;">
+    <tr>
+      <td align="center" style="padding:32px 12px 44px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;box-shadow:0 20px 45px rgba(15,23,42,0.10);">
+          <tr>
+            <td align="center" style="padding:40px 32px 34px 32px;background-color:#0F172A;background-image:linear-gradient(135deg,#0F172A 0%,#1E3A8A 55%,#2563EB 100%);">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 18px auto;">
+                <tr>
+                  <td align="center" style="width:58px;height:58px;border-radius:14px;background-color:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);padding:4px;">
+                    <img src="https://www.hynastudio.com/office/assets/hyna_logo.jpg" width="50" height="50" alt="Hyna Studio" style="display:block;width:50px;height:50px;border-radius:10px;border:0;">
+                  </td>
+                </tr>
+              </table>
+              <h1 style="margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.4px;color:#FFFFFF;">Welcome to Hyna Studio</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 32px 24px 32px;background-color:#FFFFFF;">
+              <h2 style="margin:0 0 10px 0;font-size:21px;line-height:28px;font-weight:700;color:#0F172A;">Welcome aboard ${sName}</h2>
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:24px;color:#475569;">Your Enterprise Portal account has been successfully created.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#F8FAFC;border:1px solid #DBEAFE;border-radius:14px;box-shadow:0 8px 24px rgba(37,99,235,0.06);">
+                <tr>
+                  <td style="padding:18px 22px 12px 22px;border-bottom:1px solid #E2E8F0;">
+                    <p style="margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#1D4ED8;">Portal Credentials</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 22px 16px 22px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                      <tr>
+                        <td style="padding:12px 8px 12px 0;border-bottom:1px solid #E2E8F0;font-size:13px;line-height:20px;font-weight:600;color:#64748B;width:38%;">Portal</td>
+                        <td align="right" style="padding:12px 0;border-bottom:1px solid #E2E8F0;font-size:14px;line-height:20px;font-weight:600;color:#2563EB;word-break:break-all;"><a href="${sUrl}" target="_blank" style="color:#2563EB;text-decoration:none;">${sUrl}</a></td>
+                      </tr>
+                      <tr>
+                        <td style="padding:12px 8px 12px 0;border-bottom:1px solid #E2E8F0;font-size:13px;line-height:20px;font-weight:600;color:#64748B;width:38%;">Corporate Email</td>
+                        <td align="right" style="padding:12px 0;border-bottom:1px solid #E2E8F0;font-size:14px;line-height:20px;font-weight:600;color:#0F172A;word-break:break-all;">${sCorp}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:12px 8px 12px 0;border-bottom:1px solid #E2E8F0;font-size:13px;line-height:20px;font-weight:600;color:#64748B;width:38%;">Personal Email</td>
+                        <td align="right" style="padding:12px 0;border-bottom:1px solid #E2E8F0;font-size:14px;line-height:20px;font-weight:600;color:#334155;word-break:break-all;">${sPers}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:14px 8px 6px 0;font-size:13px;line-height:20px;font-weight:600;color:#64748B;width:38%;">Temporary Password</td>
+                        <td align="right" style="padding:14px 0 6px 0;"><span style="display:inline-block;padding:6px 12px;border-radius:8px;background-color:#FFFFFF;border:1px solid #BFDBFE;font-family:Consolas,Menlo,monospace;font-size:14px;line-height:20px;font-weight:700;letter-spacing:0.6px;color:#0F172A;">${sPass}</span></td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                <tr>
+                  <td align="center" style="padding:28px 0 26px 0;">
+                    <a href="${sUrl}" target="_blank" style="display:inline-block;padding:15px 36px;border-radius:10px;background-color:#2563EB;background-image:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%);color:#FFFFFF;font-size:15px;line-height:20px;font-weight:700;text-decoration:none;box-shadow:0 10px 24px rgba(37,99,235,0.28);">Access Enterprise Portal</a>
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#EFF6FF;border:1px solid #BFDBFE;border-left:4px solid #2563EB;border-radius:12px;">
+                <tr>
+                  <td style="padding:18px 20px;">
+                    <p style="margin:0 0 8px 0;font-size:14px;line-height:20px;font-weight:700;color:#1E3A8A;">Security Notice</p>
+                    <p style="margin:0;font-size:13px;line-height:21px;color:#334155;">Sign in using your Corporate Email and Temporary Password, then create a new permanent password immediately. Keep your credentials confidential and never share them with anyone.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:24px 32px 28px 32px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:13px;line-height:20px;font-weight:600;color:#334155;">Need Help?</p>
+              <p style="margin:0 0 14px 0;font-size:13px;line-height:20px;"><a href="mailto:support@hynastudio.com" style="color:#2563EB;text-decoration:none;font-weight:600;">support@hynastudio.com</a></p>
+              <p style="margin:0 0 4px 0;font-size:13px;line-height:20px;font-weight:700;color:#0F172A;">Hyna Studio Technologies</p>
+              <p style="margin:0;font-size:12px;line-height:18px;color:#64748B;">&copy; 2026 Hyna Studio Technologies</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+      }
+
+      async function copyRichInviteHtml(email) {
+        const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
+        const emp = (db.employees || []).find(e => (e.email || "").toLowerCase() === (email || "").toLowerCase());
+        if (!emp) { toast("Employee record not found"); return; }
+        const { body, html } = buildInviteEmailContent(emp);
+        try {
+          if (navigator.clipboard && typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                "text/html": new Blob([html], { type: "text/html" }),
+                "text/plain": new Blob([body], { type: "text/plain" })
+              })
+            ]);
+            toast("Rich HTML card copied! Paste (Cmd+V) in Gmail Compose.");
+            return;
+          }
+        } catch (_) { }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(html).then(() => toast("HTML template copied to clipboard!"));
+        }
+      }
+
+      function copyHtmlSourceInvite(email) {
+        const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
+        const emp = (db.employees || []).find(e => (e.email || "").toLowerCase() === (email || "").toLowerCase());
+        if (!emp) { toast("Employee record not found"); return; }
+        const { html } = buildInviteEmailContent(emp);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(html).then(() => toast("HTML source copied!"));
+        }
       }
 
       function copyFullInviteMessage(email) {
@@ -13585,16 +13710,16 @@ Enterprise Administration Team`;
           const res = HynaDB.sendEmployeeInvitation(email);
           renderEmployees();
 
-          const { subject: emailSubject, body: emailBody } = buildInviteEmailContent(res);
+          const { subject: emailSubject, body: emailBody, html: emailHtml } = buildInviteEmailContent(res);
 
           const recipientEmail = res.personalEmail || res.email;
-          const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipientEmail)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+          const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipientEmail)}&su=${encodeURIComponent(emailSubject)}`;
           const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
 
           // Attempt automated background dispatch if configured
           let autoSendResult = { sent: false, reason: 'not_configured' };
           try {
-            autoSendResult = await sendAutoEmailIfConfigured(recipientEmail, res.name, res.tempPassword);
+            autoSendResult = await sendAutoEmailIfConfigured(recipientEmail, res.name, res.tempPassword, emailHtml);
           } catch (_) { }
 
           const box = $("#modal-box");
@@ -13647,16 +13772,31 @@ Enterprise Administration Team`;
             <div style="border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--card-bg,#f8fafc);margin-bottom:16px">
               <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">DELIVER INVITATION TO INBOX:</div>
               <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-                <a href="${gmailComposeUrl}" target="_blank" class="pill p" style="background:#ea4335;color:#ffffff;border:none;box-shadow:0 2px 8px rgba(234,67,53,0.3);text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-weight:700;font-size:13px" onclick="toast('Gmail compose opened! Click Send to deliver email.')">
-                  <span>🚀 Open &amp; Send in Gmail</span>
+                <a href="${gmailComposeUrl}" target="_blank" class="pill p" style="background:#ea4335;color:#ffffff;border:none;box-shadow:0 2px 8px rgba(234,67,53,0.3);text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-weight:700;font-size:13px" onclick="copyRichInviteHtml('${esc(res.email)}')">
+                  <span>🚀 Open Gmail &amp; Copy Rich Card</span>
                 </a>
+                <button class="pill" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px" onclick="copyRichInviteHtml('${esc(res.email)}')">
+                  <span>✨ Copy Rich Email (Paste in Gmail)</span>
+                </button>
+                <button class="pill" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px" onclick="copyHtmlSourceInvite('${esc(res.email)}')">
+                  <span>&lt;/&gt; Copy HTML Source</span>
+                </button>
                 <a href="${mailtoUrl}" class="pill" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;text-decoration:none">
                   <span>✉️ Open in Mail Client</span>
                 </a>
                 <button class="pill" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px" onclick="copyFullInviteMessage('${esc(res.email)}')">
-                  <span>📋 Copy Full Email Draft</span>
+                  <span>📋 Copy Plain Text</span>
                 </button>
               </div>
+              <div class="sub" style="font-size:11px;margin-top:8px;color:#475569">
+                Gmail URL links only accept plain text — clicking <b>Open Gmail &amp; Copy Rich Card</b> copies the styled HTML card to your clipboard so you can just press <b>Cmd+V</b> inside Gmail Compose.
+              </div>
+            </div>
+
+            <!-- Live HTML Email Preview -->
+            <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;background:#eef2f7">
+              <div style="padding:8px 14px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu)">LIVE HTML EMAIL PREVIEW:</div>
+              <iframe title="HTML Email Preview" srcdoc="${esc(emailHtml)}" style="width:100%;height:320px;border:0;display:block;background:#eef2f7"></iframe>
             </div>
 
             <!-- Automated Email Config Collapsible -->
