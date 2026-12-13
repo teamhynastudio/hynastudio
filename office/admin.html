@@ -10056,27 +10056,6 @@
             <div class="tasks-proj-grid">
               ${visibleProjs.map(p => {
           const tasks = p.tasks || [];
-        const isLead = Boolean(
-          (p.lead_id && actor.id && p.lead_id === actor.id) ||
-          (p.lead_name && actor.name && p.lead_name.trim().toLowerCase() === actor.name.trim().toLowerCase()) ||
-          (db.project_members || []).some(pm =>
-            pm.project_id === p.id &&
-            (pm.employee_id === actor.id || (actor.name && pm.employee_name && pm.employee_name.toLowerCase() === actor.name.toLowerCase())) &&
-            /lead/i.test(String(pm.role || pm.roleBadge || ""))
-          )
-        );
-        const canManageProject = isCeo || isLead;
-        const isAssignedToMe = (t) => {
-          const aName = String(actor.name || "").trim().toLowerCase();
-          const aEmail = String(actor.email || "").trim().toLowerCase();
-          const tAssignee = String(t.assignee || "").trim().toLowerCase();
-          const tRev = String(t.reviewer || "").trim().toLowerCase();
-          const tTest = String(t.tester || "").trim().toLowerCase();
-          if (t.assignee_id && actor.id && t.assignee_id === actor.id) return true;
-          if (aName && (tAssignee === aName || tAssignee.includes(aName) || tRev.includes(aName) || tTest.includes(aName))) return true;
-          if (aEmail && (tAssignee.includes(aEmail) || tRev.includes(aEmail) || tTest.includes(aEmail))) return true;
-          return false;
-        };
           const completedCount = tasks.filter(t => t.status === "Completed").length;
           const totalCount = tasks.length || 0;
           const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
