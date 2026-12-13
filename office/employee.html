@@ -5860,36 +5860,6 @@
       if (!box) return;
 
       if (empId === "__ceo__") {
-        const cp = HynaDB.getCeoProfile(db);
-        const hasPhoto = HynaDB.isSafeImageDataUrl(cp.photoDataUrl);
-        const initials = (cp.fullName || "VL").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-        const allSkills = [...(Array.isArray(cp.technicalSkills) ? cp.technicalSkills : []), ...(Array.isArray(cp.leadershipSkills) ? cp.leadershipSkills : [])].filter(Boolean);
-        const edus = Array.isArray(cp.educations) ? cp.educations : [];
-        const certs = Array.isArray(cp.certifications) ? cp.certifications : [];
-        const exps = Array.isArray(cp.previousExperience) ? cp.previousExperience : [];
-        const links = cp.links || {};
-        box.classList.add("wide");
-        box.innerHTML = `
-          <div class="hd">
-            <h2>Founder &amp; CEO Profile</h2>
-            <button class="pill" onclick="closeModal()">✕</button>
-          </div>
-          <div class="team-card-top" style="margin-bottom:16px">
-            <div class="team-avatar-sq" style="width:82px;height:82px;font-size:26px;background:#eef2ff;color:#2f5bff">
-              ${hasPhoto ? `<img src="${cp.photoDataUrl}" alt="${esc(cp.fullName)}">` : esc(initials)}
-            </div>
-            <div style="flex:1;min-width:0">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                <span style="font-size:20px;font-weight:800;color:#0f1230">${esc(cp.fullName || "Vignesh V L")}</span>
-                <span class="team-verified">✓</span>
-                <span class="tag p">${esc(cp.organization || "Hyna Studio")}</span>
-              </div>
-              <div class="team-card-role" style="font-size:13.5px;margin-top:3px">${esc(cp.designation || "Founder & CEO")}</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-                ${cp.email ? `<span class="team-skill-pill">✉ ${esc(cp.email)}</span>` : ""}
-                ${cp.phone ? `<span class="team-skill-pill">☎ ${esc(cp.phone)}</span>` : ""}
-                ${cp.location ? `<span class="team-skill-pill">📍 ${esc(cp.location)}</span>` : ""}
-      if (empId === "__ceo__") {
         const c = (db.ceo_profile && typeof db.ceo_profile === "object") ? db.ceo_profile : {};
         const fullName = c.fullName || "Vignesh V L";
         const designation = c.designation || "Founder & CEO";
@@ -5946,19 +5916,6 @@
             <div class="card" style="padding:14px 16px">
               <div style="font-weight:800;font-size:13px;margin-bottom:8px;color:var(--tx)">Skills &amp; Expertise</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
-                ${allSkills.length ? allSkills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="sub">No skills entered yet.</span>`}
-              </div>
-              <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">Experience &amp; Certifications</div>
-              <div class="sub" style="line-height:1.6">
-                ${cp.currentPosition ? `<div><b>${esc(cp.currentPosition)}</b></div>` : ""}
-                ${exps.length ? exps.map(ex => `<div>${esc(ex.role || "")}${ex.company ? ` at ${esc(ex.company)}` : ""}</div>`).join("") : ""}
-                ${certs.length ? `<div style="margin-top:4px"><b>Certifications:</b> ${certs.map(c => esc(typeof c === "string" ? c : (c.name || c.title || ""))).filter(Boolean).join(", ")}</div>` : ""}
-              </div>
-              ${(HynaDB.safeExternalUrl(links.linkedin) || HynaDB.safeExternalUrl(links.github) || HynaDB.safeExternalUrl(links.portfolio)) ? `
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                  ${HynaDB.safeExternalUrl(links.linkedin) ? `<a class="pill" href="${esc(HynaDB.safeExternalUrl(links.linkedin))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">LinkedIn ↗</a>` : ""}
-                  ${HynaDB.safeExternalUrl(links.github) ? `<a class="pill" href="${esc(HynaDB.safeExternalUrl(links.github))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">GitHub ↗</a>` : ""}
-                  ${HynaDB.safeExternalUrl(links.portfolio) ? `<a class="pill" href="${esc(HynaDB.safeExternalUrl(links.portfolio))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Portfolio ↗</a>` : ""}
                 ${skills.length ? skills.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="sub">Leadership &amp; Engineering</span>`}
               </div>
               <div style="font-weight:800;font-size:13px;margin-bottom:6px;color:var(--tx)">Experience &amp; Certifications</div>

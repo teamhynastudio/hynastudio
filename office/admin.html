@@ -6610,6 +6610,8 @@
           designation: empInput.designation || "Staff",
           department: empInput.department || "Engineering",
           email,
+          personalEmail: (empInput.personalEmail || empInput.personal_email || "").trim().toLowerCase(),
+          personal_email: (empInput.personalEmail || empInput.personal_email || "").trim().toLowerCase(),
           joined: empInput.joined || new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
           badge: empInput.badge || "NEW",
           ctc: empInput.ctc || "—",
@@ -7741,6 +7743,7 @@
           employee: emp,
           tempPassword: tempPass,
           email: emp.email,
+          personalEmail: emp.personalEmail || emp.personal_email || "",
           name: emp.name
         };
       }
@@ -10928,10 +10931,6 @@
 
         document.querySelectorAll("#adm-meet-part-picker [data-part-id]").forEach(chip => {
           chip.onclick = () => {
-            const pid = chip.getAttribute("data-part-id");
-            if (modalSelParts.has(pid)) modalSelParts.delete(pid);
-            else modalSelParts.add(pid);
-            chip.classList.toggle("selected", modalSelParts.has(pid));
             const cnt = document.getElementById("adm-meet-part-count");
             if (cnt) cnt.textContent = String(modalSelParts.size);
           };
@@ -13521,28 +13520,50 @@
         }
       }
 
+      function buildInviteEmailContent(empData) {
+        const name = (empData && empData.name) || "Team Member";
+        const corpEmail = (empData && empData.email) || "";
+        const personalEmail = (empData && (empData.personalEmail || empData.personal_email)) || "";
+        const tempPassword = (empData && (empData.tempPassword || empData.temp_password)) || "Hyna@2026";
+        const portalUrl = "https://www.hynastudio.com/office";
+        const subject = `🚀 Welcome to Hyna Studio`;
+        const body = `🚀 Welcome to Hyna Studio
+
+Dear ${name},
+
+You have been invited to access the Hyna Studio Enterprise Portal.
+
+Your Account Details
+Portal: ${portalUrl}
+Corporate Email: ${corpEmail}
+Personal Email: ${personalEmail || corpEmail}
+Temporary Password: ${tempPassword}
+
+First-Time Login
+Visit the Enterprise Portal using the link above.
+Sign in using your Corporate Email and Temporary Password.
+Create a new secure password when prompted.
+Complete your profile setup and begin accessing your company workspace.
+
+Security Notice
+Your temporary password is valid only for your first login.
+Keep your new password confidential and do not share it with anyone.
+If you experience any login issues, please contact the Hyna Studio Administration Team.
+
+Welcome to Hyna Studio.
+We're excited to have you as part of our team and look forward to building innovative solutions together.
+
+Best Regards,
+Hyna Studio Technologies
+Enterprise Administration Team`;
+        return { subject, body };
+      }
+
       function copyFullInviteMessage(email) {
         const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
         const emp = (db.employees || []).find(e => (e.email || "").toLowerCase() === (email || "").toLowerCase());
         if (!emp) { toast("Employee record not found"); return; }
-        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
-        const text = `Dear ${emp.name},
-
-You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velappan (CEO).
-
-Here are your account access details:
-• Portal Link: ${portalUrl}
-• Corporate Email: ${emp.email}
-• Temporary Password: ${emp.temp_password || 'Hyna@2026'}
-
-FIRST-TIME LOGIN INSTRUCTIONS:
-1. Open the portal link above.
-2. Sign in with your corporate email (${emp.email}) and temporary password (${emp.temp_password || 'Hyna@2026'}).
-3. You will immediately be asked to create your own new permanent password to secure your account.
-
-Warm regards,
-Vignesh Velappan
-Chief Executive Officer | HynaStudio`;
+        const { body: text } = buildInviteEmailContent(emp);
 
         if (navigator.clipboard) {
           navigator.clipboard.writeText(text).then(() => {
@@ -13564,35 +13585,16 @@ Chief Executive Officer | HynaStudio`;
           const res = HynaDB.sendEmployeeInvitation(email);
           renderEmployees();
 
-          const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
-          const emailSubject = `Welcome to HynaStudio – Your Account Sign-In & Temporary Password`;
-          const emailBody = `Dear ${res.name},
+          const { subject: emailSubject, body: emailBody } = buildInviteEmailContent(res);
 
-You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velappan (CEO).
-
-Here are your account access details:
-• Portal Link: ${portalUrl}
-• Corporate Email: ${res.email}
-• Temporary Password: ${res.tempPassword}
-
-FIRST-TIME LOGIN INSTRUCTIONS:
-1. Open the portal link above.
-2. Sign in with your corporate email (${res.email}) and temporary password (${res.tempPassword}).
-3. You will immediately be asked to create your own new permanent password to secure your account.
-
-If you have any questions or require assistance, please contact the Office of the CEO.
-
-Warm regards,
-Vignesh Velappan
-Chief Executive Officer | HynaStudio`;
-
-          const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(res.email)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-          const mailtoUrl = `mailto:${encodeURIComponent(res.email)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+          const recipientEmail = res.personalEmail || res.email;
+          const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipientEmail)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+          const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
 
           // Attempt automated background dispatch if configured
           let autoSendResult = { sent: false, reason: 'not_configured' };
           try {
-            autoSendResult = await sendAutoEmailIfConfigured(res.email, res.name, res.tempPassword);
+            autoSendResult = await sendAutoEmailIfConfigured(recipientEmail, res.name, res.tempPassword);
           } catch (_) { }
 
           const box = $("#modal-box");
@@ -13768,6 +13770,7 @@ Chief Executive Officer | HynaStudio`;
     <div class="field"><input id="ne-role" placeholder="Job Title / Designation"></div>
     <div class="field"><input id="ne-dept" placeholder="Department" value="Engineering"></div>
     <div class="field"><input id="ne-email" placeholder="Corporate Email"></div>
+    <div class="field"><input id="ne-personal-email" type="email" placeholder="Personal Gmail"></div>
     <div class="top" style="margin-top:18px;justify-content:flex-end">
       <button class="pill" onclick="closeModal()">Cancel</button>
       <button class="pill p" onclick="addEmployee()">Add to Directory</button>
@@ -13786,6 +13789,7 @@ Chief Executive Officer | HynaStudio`;
         const role = $("#ne-role").value.trim();
         const dept = $("#ne-dept").value.trim() || "Operations";
         const email = $("#ne-email").value.trim();
+        const personalEmail = ($("#ne-personal-email") ? $("#ne-personal-email").value.trim().toLowerCase() : "");
         const ctcEl = $("#ne-ctc");
         const moEl = $("#ne-mo");
         const ctc = ctcEl ? (ctcEl.value.trim() || "—") : "—";
@@ -13805,6 +13809,8 @@ Chief Executive Officer | HynaStudio`;
             designation: role || "Staff",
             department: dept,
             email: cleanEmail,
+            personalEmail,
+            personal_email: personalEmail,
             joined: today,
             badge: "NEW",
             ctc,
