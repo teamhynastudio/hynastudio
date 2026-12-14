@@ -4911,10 +4911,31 @@
 
     function onDashboardAttendanceClick() {
       const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
-      if (actor && !HynaDB.isAdmin(actor)) {
-        openVerifyAttendanceSwipe();
-      } else {
+      if (!actor) {
+        toast("Unable to verify employee session. Please sign in again.");
+        return;
+      }
+      if (HynaDB.isAdmin(actor)) {
         go('attendance', 'Attendance');
+        return;
+      }
+      try {
+        const db = HynaDB.load();
+        let employee = db.employees.find(e => e.id === actor.id || (e.email && e.email.toLowerCase() === (actor.email || "").toLowerCase()));
+        if (!employee) {
+          employee = HynaDB.upsertEmployee({
+            name: actor.name || "Employee",
+            email: actor.email || "employee@hynastudio.com",
+            designation: actor.designation || "Staff",
+            department: actor.department || "Operations"
+          });
+        }
+        HynaDB.recordAttendance(employee.id);
+        try { renderAttendance(); } catch (e) { }
+        try { initDashboardView(); } catch (e) { }
+        setTimeout(() => showSuccess(), 800);
+      } catch (err) {
+        toast(err && err.message ? err.message : "Failed to record attendance");
       }
     }
 
