@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Office Portal</title>
+  <title>Office Admin Portal</title>
   <script>
     (function () {
       try {
@@ -5357,8 +5357,8 @@
         <div class="av" style="width:34px;height:34px"><img id="sf-user-av" src="/office/assets/hyna_logo.jpg"
             alt="HynaStudio"></div>
         <div class="nm" style="font-size:12px;flex:1">
-          Vignesh V L
-          <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Founder &amp; CEO</small>
+          Hyna Studio Admin
+          <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Admin</small>
         </div>
         <button class="logout-btn" onclick="window.location.href='/office'" title="Logout">⏻</button>
       </div>
@@ -5381,8 +5381,8 @@
           </div>
         </div>
         <div class="tb-right">
-          <button class="pill" id="switch-admin-portal-btn" title="Open Admin Page" onclick="window.location.href='/office/admin-portal.html'"
-            style="font-size:12px;font-weight:700;padding:7px 13px;white-space:nowrap">Admin Page ↗</button>
+          <button class="pill" id="switch-ceo-dashboard-btn" title="Open CEO Dashboard" onclick="window.location.href='/office/admin.html'"
+            style="font-size:12px;font-weight:700;padding:7px 13px;white-space:nowrap">CEO Dashboard ↗</button>
           <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')"
             aria-label="Messages">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -5403,8 +5403,8 @@
           <div class="tb-profile" onclick="go('settings','Setting')" title="Account Settings">
             <div class="av"><img id="tb-user-av" src="/office/assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
             <div class="tb-user-meta">
-              <div class="tb-user-name" id="tb-user-name">Vignesh (CEO)</div>
-              <div class="tb-user-email" id="tb-user-email">ceo@hynastudio.com</div>
+              <div class="tb-user-name" id="tb-user-name">Hyna Studio Admin</div>
+              <div class="tb-user-email" id="tb-user-email">admin@hynastudio.com</div>
             </div>
           </div>
         </div>
@@ -5865,8 +5865,10 @@
     if (!isCeoUser) {
       window.location.replace('/office/employee.html');
     }
-    const userRole = storedRoleRaw === 'admin' ? 'admin' : 'ceo';
+    const userRole = (storedRoleRaw === 'admin' || storedUserEmail === 'admin@hynastudio.com' || !storedUserEmail) ? 'admin' : 'ceo';
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
+    const switchCeoBtn = document.getElementById('switch-ceo-dashboard-btn');
+    if (switchCeoBtn) switchCeoBtn.style.display = (userRole === 'ceo') ? '' : 'none';
 
     // Admin Sidebar Structure: clean text-only grouped sections
     const adminNavSections = [
@@ -5918,13 +5920,13 @@
     if (sideRoleEl) sideRoleEl.textContent = initialRoleLabel;
     const sideNmEl = document.querySelector('.side-footer .nm');
     if (sideNmEl) {
-      const adminLabel = sessionStorage.getItem('hyna_user_name') || 'Vignesh V L';
+      const adminLabel = sessionStorage.getItem('hyna_user_name') || (userRole === 'admin' ? 'Hyna Studio Admin' : 'Vignesh V L');
       sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">${esc(initialRoleLabel)}</small>`;
     }
     const tbUserNameEl = document.getElementById('tb-user-name');
     const tbUserEmailEl = document.getElementById('tb-user-email');
-    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || 'Vignesh (CEO)';
-    if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || 'ceo@hynastudio.com';
+    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || (userRole === 'admin' ? 'Hyna Studio Admin' : 'Vignesh (CEO)');
+    if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || (userRole === 'admin' ? 'admin@hynastudio.com' : 'ceo@hynastudio.com');
 
     /* ============================================================
            Hyna Management – Persistent DB, Project Assignment,
@@ -11781,7 +11783,17 @@
       const sfAv = document.getElementById("sf-user-av");
       const sideNmEl = document.querySelector(".side-footer .nm");
 
-      if (isCeo && profile) {
+      if (userRole === 'admin') {
+        const adminDisplayName = sessionStorage.getItem('hyna_user_name') || 'Hyna Studio Admin';
+        const adminEmail = storedUserEmail || 'admin@hynastudio.com';
+        if (tbN) tbN.textContent = adminDisplayName;
+        if (tbE) tbE.textContent = adminEmail;
+        if (tbAv) tbAv.src = "/office/assets/hyna_logo.jpg";
+        if (sfAv) sfAv.src = "/office/assets/hyna_logo.jpg";
+        if (sideNmEl) {
+          sideNmEl.innerHTML = `${esc(adminDisplayName)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Admin</small>`;
+        }
+      } else if (isCeo && profile) {
         const displayName = profile.fullName ? `${profile.fullName} (CEO)` : (actor.name || "Vignesh (CEO)");
         if (tbN) tbN.textContent = displayName;
         if (tbE) tbE.textContent = profile.email || actor.email || "ceo@hynastudio.com";
