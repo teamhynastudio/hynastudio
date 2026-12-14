@@ -885,14 +885,14 @@
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
-            prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
-              password: prevRec.password || null,
-              temp_password: prevRec.temp_password || null,
-              has_temporary_password: Boolean(prevRec.has_temporary_password),
-              must_change_password: Boolean(prevRec.must_change_password),
-              personalEmail: prevRec.personalEmail || ""
-            } : {},
-            authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
+          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+            password: prevRec.password || null,
+            temp_password: prevRec.temp_password || null,
+            has_temporary_password: Boolean(prevRec.has_temporary_password),
+            must_change_password: Boolean(prevRec.must_change_password),
+            personalEmail: prevRec.personalEmail || ""
+          } : {},
+          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
         });
 
         const mappedProjs = projR.map(p => ({
