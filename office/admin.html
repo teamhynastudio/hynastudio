@@ -10919,6 +10919,29 @@
         if (closeX) closeX.onclick = closeMeetModal;
         const cancelModalBtn = document.getElementById("adm-meet-cancel-btn");
         if (cancelModalBtn) cancelModalBtn.onclick = closeMeetModal;
+        if (modalEl) modalEl.onclick = (ev) => { if (ev.target === modalEl) closeMeetModal(); };
+
+        const viewAllBtn = document.getElementById("adm-meet-view-all-btn");
+        if (viewAllBtn) viewAllBtn.onclick = () => {
+          window._hynaMeetFilter = "All";
+          renderAdminModule("meeting", "Meeting");
+        };
+
+        document.querySelectorAll("#adm-meet-tabs [data-meet-tab]").forEach(tb => {
+          tb.onclick = () => {
+            window._hynaMeetFilter = tb.getAttribute("data-meet-tab") || "Upcoming";
+            renderAdminModule("meeting", "Meeting");
+          };
+        });
+
+        const delAllBtn = document.getElementById("adm-meet-delete-all");
+        if (delAllBtn && allCount) delAllBtn.onclick = () => {
+          localStorage.setItem('hyna_admin_meetings', '[]');
+          if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMeetings([]);
+          renderAdminModule("meeting", "Meeting");
+          toast("All meetings deleted");
+        };
+
         document.querySelectorAll("[data-meet-status-toggle]").forEach(btn => {
           btn.onclick = () => {
             const idx = Number(btn.getAttribute("data-meet-status-toggle"));
