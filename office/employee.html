@@ -6484,6 +6484,10 @@
         renderAttendance();
       }
 
+      if ((id === "dashboard" || id === "attendance") && typeof refreshEmployeeCloudSync === "function") {
+        refreshEmployeeCloudSync();
+      }
+
       if (id === "leaves" && typeof renderLeavesSection === "function") {
         renderLeavesSection();
       }
@@ -9735,6 +9739,16 @@ Chief Executive Officer | HynaStudio`;
         }
       });
     }
+
+    let _hynaLastCloudPullAt = Date.now();
+    function refreshEmployeeCloudSync() {
+      if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.pullFromCloud !== "function") return;
+      const now = Date.now();
+      if (now - _hynaLastCloudPullAt < 4000) return;
+      _hynaLastCloudPullAt = now;
+      HynaSupabase.pullFromCloud().catch(() => { });
+    }
+    window.addEventListener("focus", refreshEmployeeCloudSync);
 
     /* Smooth Pure-GPU Crossfade Reveal + Lightweight Entrance */
     (function () {
