@@ -5780,9 +5780,6 @@
           </div>
         </section>
 
-        <!-- SECTION: Employee IDE Integration & Monitoring -->
-        <section id="v-ide" class="hide"></section>
-
         <!-- SECTION: Dynamic Admin Modules -->
         <section id="v-other" class="hide">
           <div id="admin-module-root">
@@ -5880,8 +5877,7 @@
           ["files", "", "Files"],
           ["meeting", "", "Meeting"],
           ["message", "", "Message"],
-          ["leaves", "", "Leave"],
-          ["ide", "", "IDE Integration"]
+          ["leaves", "", "Leave"]
         ]
       },
       {
@@ -9992,7 +9988,7 @@
       }
     }
 
-    const known = ["dashboard", "projects", "employees", "attendance", "leaves", "ide", "payroll"];
+    const known = ["dashboard", "projects", "employees", "attendance", "leaves", "payroll"];
 
     $("#nav").innerHTML = adminNavSections.map(sec => {
       const header = sec.label
