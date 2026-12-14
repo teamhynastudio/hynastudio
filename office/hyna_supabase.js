@@ -85,12 +85,30 @@
 
   async function upsertRows(table, rows, quietMissing) {
     if (!rows || !rows.length) return { ok: true };
-    return await supaReq(table + "?on_conflict=id", {
-      method: "POST",
-      headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
-      body: JSON.stringify(rows),
-      _quietMissing: Boolean(quietMissing)
-    });
+    let payload = rows.map(r => Object.assign({}, r));
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const res = await supaReq(table + "?on_conflict=id", {
+        method: "POST",
+        headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+        body: JSON.stringify(payload),
+        _quietMissing: Boolean(quietMissing)
+      });
+      if (res.ok) return res;
+      const errText = String(res.error || "");
+      const m = errText.match(/Could not find the '([a-zA-Z0-9_]+)' column/i) ||
+        errText.match(/column "([a-zA-Z0-9_]+)"(?: of relation)? .* does not exist/i);
+      if (m && m[1]) {
+        const badCol = m[1];
+        payload = payload.map(r => {
+          const copy = Object.assign({}, r);
+          delete copy[badCol];
+          return copy;
+        });
+        continue;
+      }
+      return res;
+    }
+    return { ok: false, error: "Upsert failed after stripping unknown columns" };
   }
 
   async function deleteRemovedRows(table, rows) {
