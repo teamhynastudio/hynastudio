@@ -6233,8 +6233,9 @@
             </div>
           ` : ''}
 
+          ${projectTasks.length ? `
           <div class="card">
-            ${projectTasks.length ? projectTasks.map(t => `
+            ${projectTasks.map(t => `
               <div class="row" style="margin-top:0;margin-bottom:10px;cursor:pointer" onclick="go('projects','Projects'); openProjectWorkspace('${esc(t.projectId)}')">
                 <div class="gr">
                   <div>${esc(t.title)}</div>
@@ -6242,8 +6243,8 @@
                 </div>
                 <span class="tag">${esc(t.status)}</span>
               </div>
-            `).join('') : `<div class="empty"><b>No tasks created yet</b>Open a project above to create or view modules and tasks.</div>`}
-          </div>`;
+            `).join('')}
+          </div>` : (!projs.length ? `<div class="card empty"><b>No projects added yet</b>Projects assigned to you will appear here.</div>` : '')}`;
         return;
       }
 
