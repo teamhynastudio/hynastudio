@@ -9613,22 +9613,42 @@ Chief Executive Officer | HynaStudio`;
       $("#swipe-sheet-layer").classList.add("open");
     }
 
+    function showSuccess(tickSrc) {
+      const embeddedTick = document.querySelector('#att-done-overlay img')?.getAttribute('src') || '/tick.png';
+      const src = tickSrc || embeddedTick;
+      if (!document.getElementById('as-css')) {
+        const css = document.createElement('style');
+        css.id = 'as-css';
+        css.textContent = `
+.as-wrap{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(8,20,12,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;font-family:inherit;animation:as-fade .35s both}
+.as-wrap img{width:min(320px,80vw,45vh);animation:as-pop .8s cubic-bezier(.2,1.6,.4,1) both}
+.as-wrap h1{margin:0;font-size:34px;color:#6dee8f;animation:as-rise .5s .45s both}
+.as-wrap p{margin:0;line-height:1.6;animation:as-rise .5s .6s both}
+.as-wrap button{margin-top:12px;padding:14px 48px;border:0;border-radius:30px;background:#15803d;color:#fff;font-weight:700;cursor:pointer}
+@keyframes as-fade{from{opacity:0}}
+@keyframes as-pop{from{transform:scale(.2) rotate(-60deg);opacity:0}}
+@keyframes as-rise{from{opacity:0;transform:translateY(18px)}}`;
+        document.head.appendChild(css);
+      }
+      document.querySelectorAll('.as-wrap').forEach(n => n.remove());
+      const el = document.createElement('div');
+      el.className = 'as-wrap';
+      el.innerHTML = `<img src="${src}" alt="Green tick"><h1>+5 points today</h1>
+<p>Maintain discipline.<br>Daily attendance is important.</p><button type="button">Done</button>`;
+      el.querySelector('button').onclick = () => {
+        el.remove();
+        closeSwipeSheet();
+      };
+      document.body.appendChild(el);
+    }
+    window.showSuccess = showSuccess;
+
     function showAttendanceDoneOverlay() {
-      const ov = document.getElementById("att-done-overlay");
-      if (!ov) return;
-      ov.classList.remove("show");
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          ov.classList.add("show");
-        });
-      });
-      setTimeout(() => {
-        const okBtn = document.getElementById("att-done-ok");
-        if (okBtn && typeof okBtn.focus === "function") okBtn.focus();
-      }, 450);
+      showSuccess();
     }
 
     function closeAttendanceDoneOverlay() {
+      document.querySelectorAll('.as-wrap').forEach(n => n.remove());
       const ov = document.getElementById("att-done-overlay");
       if (ov) ov.classList.remove("show");
       closeSwipeSheet();
