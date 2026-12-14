@@ -9640,6 +9640,60 @@ Chief Executive Officer | HynaStudio`;
             <div class="ws-kanban-col">
               <div class="ws-kanban-col-hd">
                 <span>COMPLETED</span>
+                <span class="tag ok">${bDone.length}</span>
+              </div>
+              ${bDone.length ? bDone.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Completed</div>`}
+            </div>
+          </div>
+          `}
+        `;
+      } else if (currentWorkspaceTab === "team") {
+        const allEmps = db.employees || [];
+        const isInternEmp = (e) => /intern/i.test(`${e.role || ""} ${e.roleBadge || ""} ${e.designation || ""}`);
+        const internEmps = allEmps.filter(isInternEmp);
+        const staffEmps = allEmps.filter(e => !isInternEmp(e));
+        const allocMode = window._hynaWsAllocMode || "bulk";
+        const roleFilter = window._hynaWsAllocFilter || "All";
+        const searchQ = (window._hynaWsAllocSearch || "").trim().toLowerCase();
+        if (!window._hynaWsSelectedEmpIds) window._hynaWsSelectedEmpIds = new Set();
+        const selSet = window._hynaWsSelectedEmpIds;
+        const memberRecordById = {};
+        (db.project_members || []).filter(pm => pm.project_id === p.id).forEach(pm => { memberRecordById[pm.employee_id] = pm; });
+
+        const filteredPool = allEmps.filter(e => {
+          const rOk = roleFilter === "All" || (roleFilter === "Interns" && isInternEmp(e)) || (roleFilter === "Staff" && !isInternEmp(e));
+          const sOk = !searchQ || (e.name || "").toLowerCase().includes(searchQ) || (e.designation || "").toLowerCase().includes(searchQ) || (e.email || "").toLowerCase().includes(searchQ);
+          return rOk && sOk;
+        });
+        const selectedCount = selSet.size;
+        const peopleIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+
+        const allocPanelHtml = canManageProject ? `
+          <div class="ws-alloc-panel">
+            <div class="ws-alloc-top">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.04em;color:#1e293b">
+                  <span style="color:#6d28d9">${peopleIcon}</span>
+                  <span>ALLOCATE TEAM CAPACITY &amp; ASSIGN ASSOCIATES (<span id="ws-alloc-sel-count">${selectedCount}</span> SELECTED)</span>
+                </div>
+                <div class="sub" style="margin-top:3px;font-size:12.5px">Onboard developers, engineers, design specialists, and interns directly onto this project workspace.</div>
+              </div>
+              <div class="ws-alloc-seg" id="ws-alloc-mode-seg">
+                <button type="button" class="${allocMode === 'bulk' ? 'active' : ''}" data-alloc-mode="bulk">Bulk Multi-Select</button>
+                <button type="button" class="${allocMode === 'single' ? 'active' : ''}" data-alloc-mode="single">Single Quick-Add</button>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" id="ws-select-all-interns" class="pill" style="background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9;font-size:12px;font-weight:700">+ Select All Interns (${internEmps.length})</button>
+                <button type="button" id="ws-select-all-staff" class="pill" style="background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9;font-size:12px;font-weight:700">+ Select All Staff (${staffEmps.length})</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input id="ws-alloc-search" class="search" style="max-width:230px;margin:0;padding:8px 12px" value="${esc(window._hynaWsAllocSearch || '')}" placeholder="Search associates...">
+                <div class="ws-alloc-seg" id="ws-alloc-role-filter">
+                  <button type="button" class="${roleFilter === 'All' ? 'active' : ''}" data-role-filter="All">All</button>
+                  <button type="button" class="${roleFilter === 'Interns' ? 'active' : ''}" data-role-filter="Interns">Interns</button>
                   <button type="button" class="${roleFilter === 'Staff' ? 'active' : ''}" data-role-filter="Staff">Staff</button>
                 </div>
               </div>
