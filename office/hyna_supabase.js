@@ -368,12 +368,27 @@
 
     const cs = db.company_settings || {};
     const empProfiles = (db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
+    const empAuth = {};
+    emps.forEach(e => {
+      const em = e && e.email ? String(e.email).trim().toLowerCase() : "";
+      if (!em) return;
+      if (e.password || e.temp_password || e.personalEmail || e.personal_email || e.has_temporary_password || e.must_change_password) {
+        empAuth[em] = {
+          password: e.password || null,
+          temp_password: e.temp_password || null,
+          has_temporary_password: Boolean(e.has_temporary_password || e.temp_password),
+          must_change_password: Boolean(e.must_change_password || e.temp_password),
+          personalEmail: e.personalEmail || e.personal_email || "",
+          password_updated_at: e.password_updated_at || null
+        };
+      }
+    });
     const settingsRow = [{
       id: "default",
       company_name: cs.companyName || "Hyna Studio",
       tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
       shift_policy: db.shift_policy || "09:00 AM",
-      extra: Object.assign({}, cs, { _employee_profiles: empProfiles })
+      extra: Object.assign({}, cs, { _employee_profiles: empProfiles, _employee_auth: empAuth })
     }];
 
     const ceoRow = [{
@@ -771,29 +786,17 @@
         "ceo_profile?select=*"
       ];
 
-      const ideTables = [
-        "ide_connections?select=*&order=updated_at.desc",
-        "ide_devices?select=*&order=last_seen_at.desc",
-        "ide_heartbeats?select=*&order=recorded_at.desc&limit=400",
-        "ide_working_sessions?select=*&order=started_at.desc&limit=400",
-        "ide_activity_events?select=*&order=occurred_at.desc&limit=400",
-        "ide_project_task_associations?select=*",
-        "ide_working_hour_summaries?select=*",
-        "ide_time_corrections?select=*&order=requested_at.desc",
-        "ide_settings?select=*",
-        "ide_audit_logs?select=*&order=created_at.desc&limit=250"
-      ];
+      const ideTables = [];
 
       const [results, ideResults] = await Promise.all([
         Promise.all(tables.map(t => supaReq(t))),
-        Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })))
+        Promise.resolve([])
       ]);
       if (!results[1].ok) {
         const projFallback = await supaReq("projects?select=*");
         if (projFallback.ok) results[1] = projFallback;
       }
-      const anyMissingIde = ideResults.some(r => r.missingTable);
-      HynaSupabase.ideSchemaReady = !anyMissingIde && ideResults.every(r => r.ok);
+      HynaSupabase.ideSchemaReady = false;
 
       const failed = [];
       results.forEach((r, idx) => {
@@ -853,25 +856,52 @@
       }
 
       if (cloudHasAny) {
-        const mappedEmps = empR.map(e => ({
-          id: e.id,
-          initials: e.initials || "HS",
-          name: e.name,
-          email: e.email,
-          designation: e.designation || "Staff",
-          department: e.department || "Engineering",
-          role: e.role || "employee",
-          roleBadge: e.role_badge || "Staff",
-          capacity: e.capacity || "40 hrs/wk",
-          availability: e.availability || "100%",
-          joined: e.joined || "",
-          badge: e.badge || "NEW",
-          ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
-          monthly: e.monthly_salary || "₹0",
-          isPaid: Boolean(e.is_paid),
-          avatarBg: e.avatar_bg || "#e0e7ff",
-          avatarColor: e.avatar_color || "#4f46e5"
-        }));
+        const cs = csR[0];
+        const ceo = ceoR[0];
+        const base = localDb || {};
+        const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
+        const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
+        const cloudEmpAuth = (rawCsExtra && rawCsExtra._employee_auth && typeof rawCsExtra._employee_auth === "object") ? rawCsExtra._employee_auth : {};
+        if (rawCsExtra) {
+          delete rawCsExtra._employee_profiles;
+          delete rawCsExtra._employee_auth;
+        }
+        const localEmpByEmail = {};
+        (base.employees || []).forEach(le => {
+          if (le && le.email) localEmpByEmail[String(le.email).trim().toLowerCase()] = le;
+        });
+        const mappedEmps = empR.map(e => {
+          const em = String(e.email || "").trim().toLowerCase();
+          const authRec = cloudEmpAuth[em] || {};
+          const prevRec = localEmpByEmail[em] || {};
+          return Object.assign({
+            id: e.id,
+            initials: e.initials || "HS",
+            name: e.name,
+            email: e.email,
+            designation: e.designation || "Staff",
+            department: e.department || "Engineering",
+            role: e.role || "employee",
+            roleBadge: e.role_badge || "Staff",
+            capacity: e.capacity || "40 hrs/wk",
+            availability: e.availability || "100%",
+            joined: e.joined || "",
+            badge: e.badge || "NEW",
+            ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
+            monthly: e.monthly_salary || "₹0",
+            isPaid: Boolean(e.is_paid),
+            avatarBg: e.avatar_bg || "#e0e7ff",
+            avatarColor: e.avatar_color || "#4f46e5"
+          },
+          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+            password: prevRec.password || null,
+            temp_password: prevRec.temp_password || null,
+            has_temporary_password: Boolean(prevRec.has_temporary_password),
+            must_change_password: Boolean(prevRec.must_change_password),
+            personalEmail: prevRec.personalEmail || ""
+          } : {},
+          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
+        });
 
         const mappedProjs = projR.map(p => ({
           id: p.id,
@@ -939,12 +969,6 @@
           }))
         }));
 
-        const cs = csR[0];
-        const ceo = ceoR[0];
-        const base = localDb || {};
-        const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
-        const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
-        if (rawCsExtra) delete rawCsExtra._employee_profiles;
         const hydratedDb = Object.assign({}, base, {
           employees: results[0].ok ? mappedEmps : (base.employees || []),
           projects: results[1].ok ? mappedProjs : (base.projects || []),
@@ -1042,8 +1066,15 @@
     },
 
     async syncLoginDirectory() {
-      const res = await supaReq("employees?select=id,initials,name,email,designation,department,role");
+      const [res, csRes] = await Promise.all([
+        supaReq("employees?select=id,initials,name,email,designation,department,role"),
+        supaReq("company_settings?select=extra&id=eq.default", { _quietMissing: true })
+      ]);
       if (!res.ok || !Array.isArray(res.data) || !res.data.length) return;
+      const csRow = (csRes.ok && Array.isArray(csRes.data) && csRes.data[0]) ? csRes.data[0] : null;
+      const cloudAuth = (csRow && csRow.extra && csRow.extra._employee_auth && typeof csRow.extra._employee_auth === "object")
+        ? csRow.extra._employee_auth
+        : {};
       const localDb = safeParse(localStorage.getItem(DB_KEY), { projects: [], employees: [] });
       if (!Array.isArray(localDb.projects)) localDb.projects = [];
       const byEmail = {};
@@ -1052,6 +1083,7 @@
       });
       res.data.forEach(cloudEmp => {
         const em = String(cloudEmp.email || "").toLowerCase();
+        const authRec = cloudAuth[em] || {};
         byEmail[em] = Object.assign({}, byEmail[em] || {}, {
           id: cloudEmp.id,
           initials: cloudEmp.initials || "HS",
@@ -1060,10 +1092,35 @@
           designation: cloudEmp.designation || "Staff",
           department: cloudEmp.department || "Engineering",
           role: cloudEmp.role || "employee"
-        });
+        }, authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
       });
       localDb.employees = Object.values(byEmail);
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+    },
+
+    async saveEmployeePassword(email, newPassword) {
+      const em = String(email || "").trim().toLowerCase();
+      if (!em || !newPassword) return { ok: false };
+      const csRes = await supaReq("company_settings?select=*&id=eq.default", { _quietMissing: true });
+      const row = (csRes.ok && Array.isArray(csRes.data) && csRes.data[0]) ? csRes.data[0] : { id: "default", extra: {} };
+      const extra = Object.assign({}, row.extra || {});
+      const authMap = Object.assign({}, extra._employee_auth || {});
+      const prev = authMap[em] || {};
+      authMap[em] = Object.assign({}, prev, {
+        password: newPassword,
+        temp_password: null,
+        has_temporary_password: false,
+        must_change_password: false,
+        password_updated_at: new Date().toISOString()
+      });
+      extra._employee_auth = authMap;
+      return await upsertRows("company_settings", [{
+        id: row.id || "default",
+        company_name: row.company_name || "Hyna Studio",
+        tagline: row.tagline || "Product Engineering, Cloud & Agentic AI Studio",
+        shift_policy: row.shift_policy || "09:00 AM",
+        extra
+      }], true);
     },
 
     async refreshIdeData() {
