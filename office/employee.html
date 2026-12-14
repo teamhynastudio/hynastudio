@@ -9082,7 +9082,7 @@ Chief Executive Officer | HynaStudio`;
         return `
                     <tr style="cursor:pointer" onclick="openProjectWorkspace('${p.id}')">
                       <td>
-                        <div class="nm">${esc(p.name)}<small>${esc(p.description || 'No description')}</small></div>
+                        <div class="nm">${esc(p.name)}<small style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:340px;line-height:1.4;margin-top:3px">${esc(p.description || 'No description')}</small></div>
                       </td>
                       <td><span class="tag">${esc(pType)}</span></td>
                       <td>${esc(p.client_name || '—')}</td>
@@ -9223,6 +9223,20 @@ Chief Executive Officer | HynaStudio`;
                 <div style="font-size:15px;font-weight:800;color:#0f1230;margin-top:2px">No Active Sprint</div>
               </div>
             </div>
+          </div>
+
+          <!-- Project Details Card -->
+          <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05);margin-bottom:18px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+              <span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275">PROJECT DETAILS</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="tag">${esc(p.project_type || 'Application')}</span>
+                ${p.client_name ? `<span class="pill" style="cursor:default;font-size:11.5px;padding:4px 10px;background:#f8fafc">Client: <b>${esc(p.client_name)}</b></span>` : ''}
+                <span class="pill" style="cursor:default;font-size:11.5px;padding:4px 10px;background:#f8fafc">${esc(p.start || '—')} → ${esc(p.deadline || '—')}</span>
+                <span class="pill" style="cursor:default;font-size:11.5px;padding:4px 10px;background:#f8fafc">Status: <b>${esc(p.status || 'Planning')}</b></span>
+              </div>
+            </div>
+            <div style="font-size:13.5px;color:#334155;line-height:1.65;white-space:pre-line">${esc(p.description || 'No project description provided.')}</div>
           </div>
 
           <!-- Two Column Grid: Milestones & Risks (Left) + Audit Trail (Right) -->
@@ -9607,40 +9621,6 @@ Chief Executive Officer | HynaStudio`;
                 <span>TO DO</span>
                 <span class="tag">${bToDo.length}</span>
               </div>
-              ${bToDo.length ? bToDo.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in To Do</div>`}
-            </div>
-
-            <!-- IN PROGRESS -->
-            <div class="ws-kanban-col">
-              <div class="ws-kanban-col-hd">
-                <span>IN PROGRESS</span>
-                <span class="tag">${bInProg.length}</span>
-              </div>
-              ${bInProg.length ? bInProg.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Progress</div>`}
-            </div>
-
-            <!-- IN REVIEW -->
-            <div class="ws-kanban-col">
-              <div class="ws-kanban-col-hd">
-                <span>IN REVIEW</span>
-                <span class="tag">${bInRev.length}</span>
-              </div>
-              ${bInRev.length ? bInRev.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Review</div>`}
-            </div>
-
-            <!-- TESTING -->
-            <div class="ws-kanban-col">
-              <div class="ws-kanban-col-hd">
-                <span>TESTING</span>
-                <span class="tag">${bTest.length}</span>
-              </div>
-              ${bTest.length ? bTest.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Testing</div>`}
-            </div>
-
-            <!-- COMPLETED -->
-            <div class="ws-kanban-col">
-              <div class="ws-kanban-col-hd">
-                <span>COMPLETED</span>
                 <span class="tag ok">${bDone.length}</span>
               </div>
               ${bDone.length ? bDone.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Completed</div>`}
@@ -10009,7 +9989,7 @@ Chief Executive Officer | HynaStudio`;
             <span class="proj-key-pill">${esc(key)}</span>
             <div>
               <div style="font-size:20px;font-weight:800;color:var(--tx)">${esc(p.name)}</div>
-              <div class="sub" style="font-size:12px">${esc(p.description || "Research AI agents and Intelligent automation.")}</div>
+              <div class="sub" style="font-size:12px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;max-width:540px">${esc(p.description || "Research AI agents and Intelligent automation.")}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
