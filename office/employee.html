@@ -3215,25 +3215,38 @@
             </div>
             <div class="pt-toolbar">
               <div class="pt-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="pt-search-input" placeholder="Search projects or team..." oninput="filterProjectsByKeyword(this.value)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input type="text" id="pt-search-input" placeholder="Search projects or team..."
+                  oninput="filterProjectsByKeyword(this.value)">
               </div>
               <div class="pt-seg" role="group" aria-label="Project assignment type">
-                <button type="button" class="pt-pill-btn active" onclick="filterProjectsByType('all')">All Projects</button>
+                <button type="button" class="pt-pill-btn active" onclick="filterProjectsByType('all')">All
+                  Projects</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByType('Teams')">Teams</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByType('Solo')">Solo</button>
               </div>
               <div class="pt-seg" role="group" aria-label="Project status filter">
-                <button type="button" class="pt-pill-btn active-blue" onclick="filterProjectsByStatus('all')">All</button>
+                <button type="button" class="pt-pill-btn active-blue"
+                  onclick="filterProjectsByStatus('all')">All</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Active')">Active</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Planning')">Planning</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('On-Hold')">On-Hold</button>
-                <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Completed')">Completed</button>
+                <button type="button" class="pt-pill-btn"
+                  onclick="filterProjectsByStatus('Completed')">Completed</button>
               </div>
             </div>
             <div class="pt-empty">
               <div class="pt-empty-ico">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                  <path
+                    d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                </svg>
               </div>
               <h3>No projects found</h3>
               <p>Try adjusting your filters or wait for Admin to allocate a project.</p>
@@ -4118,7 +4131,9 @@
       },
 
       isProjectMember(db, projectId, employeeId) {
-        return db.project_members.some(pm => pm.project_id === projectId && pm.employee_id === employeeId);
+        if (!employeeId) return false;
+        if ((db.project_members || []).some(pm => pm.project_id === projectId && pm.employee_id === employeeId)) return true;
+        return (db.projects || []).some(p => p.id === projectId && p.lead_id === employeeId);
       },
 
       isModuleCompleted(db, moduleId) {
@@ -5159,12 +5174,17 @@
         const firstName = rawName.split(" ")[0] || rawName;
         const dept = (empRec && empRec.department) || (actor && actor.department) || "Engineering";
         const designation = (empRec && empRec.designation) || (actor && actor.designation) || "Employee";
-        const isLeadOrMgr = /manager|lead/i.test(`${designation} ${userRole}`);
-        const wsBadgeLabel = isLeadOrMgr ? "Manager Workspace" : "Employee Workspace";
-
         const myProjects = typeof HynaDB.getVisibleProjects === "function"
           ? HynaDB.getVisibleProjects({ ...actor, id: myId, role: userRole })
           : [];
+        const isAssignedProjectLead = myProjects.some(p =>
+          (p.lead_id && p.lead_id === myId) ||
+          (p.lead_name && rawName && p.lead_name.split(" (")[0].trim().toLowerCase() === rawName.trim().toLowerCase())
+        ) || (db.project_members || []).some(pm =>
+          pm.employee_id === myId && /lead/i.test(String(pm.role || pm.roleBadge || ""))
+        );
+        const isLeadOrMgr = /manager|lead/i.test(`${designation} ${userRole}`) || isAssignedProjectLead;
+        const wsBadgeLabel = isLeadOrMgr ? "Manager Workspace" : "Employee Workspace";
 
         // Unique teammates across employee's assigned projects
         const teamMap = new Map();
@@ -8498,12 +8518,14 @@ Chief Executive Officer | HynaStudio`;
       if (!shell) return;
 
       const tasks = p.tasks || [];
+      const actorNameNorm = (actor.name || "").trim().toLowerCase();
+      const projLeadBase = (p.lead_name || "").split(" (")[0].trim().toLowerCase();
       const isLead = Boolean(
         (p.lead_id && actor.id && p.lead_id === actor.id) ||
-        (p.lead_name && actor.name && p.lead_name.trim().toLowerCase() === actor.name.trim().toLowerCase()) ||
+        (projLeadBase && actorNameNorm && projLeadBase === actorNameNorm) ||
         (db.project_members || []).some(pm =>
           pm.project_id === p.id &&
-          (pm.employee_id === actor.id || (actor.name && pm.employee_name && pm.employee_name.toLowerCase() === actor.name.toLowerCase())) &&
+          (pm.employee_id === actor.id || (actorNameNorm && pm.employee_name && pm.employee_name.trim().toLowerCase() === actorNameNorm)) &&
           /lead/i.test(String(pm.role || pm.roleBadge || ""))
         )
       );
