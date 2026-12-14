@@ -3456,6 +3456,11 @@
           </div>
         </div>
         <div class="tb-right">
+          <div class="tb-xp-pill" id="tb-xp-pill" title="Earned XP Points"
+            style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;background:#fef9c3;border:1px solid #fde047;color:#854d0e;font-size:12px;font-weight:800;white-space:nowrap">
+            <span aria-hidden="true">⚡</span>
+            <span id="tb-xp-val">0 XP</span>
+          </div>
           <button class="tb-icon-btn" id="msg-btn" title="Messages" onclick="go('message','Message')"
             aria-label="Messages">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -5290,7 +5295,22 @@
           db.attendance.push(record);
         }
 
+        if (!Array.isArray(db.xp_transactions)) db.xp_transactions = [];
+        const attModuleKey = "att_" + todayStr;
+        if (!db.xp_transactions.some(t => t.employee_id === emp.id && t.module_id === attModuleKey)) {
+          db.xp_transactions.push({
+            id: uid("xp"),
+            employee_id: emp.id,
+            project_id: null,
+            module_id: attModuleKey,
+            amount: 5,
+            reason: "Daily Attendance Check-In (" + todayStr + ")",
+            created_at: now.toISOString()
+          });
+        }
+
         this.save(db);
+        if (typeof syncTopbarXp === "function") syncTopbarXp();
         return record;
       },
 
@@ -5544,6 +5564,7 @@
           });
         }
         HynaDB.recordAttendance(employee.id);
+        try { syncTopbarXp(); } catch (e) { }
         try { renderAttendance(); } catch (e) { }
         try { initDashboardView(); } catch (e) { }
         setTimeout(() => showSuccess(), 800);
@@ -9682,12 +9703,12 @@ Chief Executive Officer | HynaStudio`;
 
             <div class="ws-alloc-grid" id="ws-alloc-grid">
               ${filteredPool.length ? filteredPool.map(emp => {
-                const isInt = isInternEmp(emp);
-                const isAllocated = Boolean(memberRecordById[emp.id]);
-                const isSelected = selSet.has(emp.id);
-                const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
-                const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
-                return `
+          const isInt = isInternEmp(emp);
+          const isAllocated = Boolean(memberRecordById[emp.id]);
+          const isSelected = selSet.has(emp.id);
+          const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+          const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+          return `
                   <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
                     data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
                     <div style="display:flex;align-items:center;gap:12px;min-width:0">
@@ -9714,7 +9735,7 @@ Chief Executive Officer | HynaStudio`;
                     </div>
                   </div>
                 `;
-              }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+        }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
             </div>
 
             <div class="ws-alloc-foot">
@@ -10982,6 +11003,25 @@ Chief Executive Officer | HynaStudio`;
       if (sideNmEl) {
         sideNmEl.innerHTML = `${esc(displayName)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">${esc(displayRole)}</small>`;
       }
+      syncTopbarXp();
+    }
+
+    function syncTopbarXp() {
+      try {
+        const xpValEl = document.getElementById("tb-xp-val");
+        if (!xpValEl || typeof HynaDB === "undefined") return;
+        const db = HynaDB.load();
+        const actor = HynaDB.resolveCurrentUser();
+        const isAdm = HynaDB.isAdmin(actor);
+        let xp = 0;
+        if (isAdm) {
+          xp = (db.employees || []).reduce((sum, e) => sum + HynaDB.computeXP(db, e.id), 0);
+        } else if (actor) {
+          const emp = (db.employees || []).find(e => e.id === actor.id || (e.email && actor.email && e.email.toLowerCase() === actor.email.toLowerCase()));
+          xp = emp ? HynaDB.computeXP(db, emp.id) : HynaDB.computeXP(db, actor.id);
+        }
+        xpValEl.textContent = `${xp} XP`;
+      } catch (e) { }
     }
 
     function enforceAuthenticatedSession() {
