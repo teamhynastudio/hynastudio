@@ -5922,29 +5922,19 @@
           const activeInfo = deptInfo[hdDept] || deptInfo['IT Desk'];
 
           root.innerHTML = `
-          <div class="hd">
           <div class="hd" style="align-items:center;margin-bottom:20px">
             <div>
-              <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Raise IT, HR, or facility support requests and track resolution.</div>
               <h1 style="display:flex;align-items:center;gap:10px">
                 <span style="width:32px;height:32px;border-radius:10px;background:#f5f3ff;color:#6d4de0;display:grid;place-items:center;font-size:16px">🛟</span>
                 Helpdesk Support
               </h1>
               <div class="sub">Facing an issue or need assistance? Submit your request below to get help from IT, HR, or Finance.</div>
             </div>
-            <button class="pill p" id="emp-new-ticket-btn">+ New Ticket</button>
             <div style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#f1f5f9;border:1px solid #e2e8f0">
               <button type="button" class="pill ${hdTab === 'create' ? 'on' : ''}" data-hd-tab="create" style="border-radius:9px;padding:7px 14px;font-size:12.5px;font-weight:700;border:none;${hdTab === 'create' ? 'background:#ffffff;box-shadow:0 1px 4px rgba(15,23,42,0.08);color:#0f1230' : 'background:transparent;color:#64748b'}">⊕ Raise an Issue</button>
               <button type="button" class="pill ${hdTab === 'list' ? 'on' : ''}" data-hd-tab="list" style="border-radius:9px;padding:7px 14px;font-size:12.5px;font-weight:700;border:none;${hdTab === 'list' ? 'background:#ffffff;box-shadow:0 1px 4px rgba(15,23,42,0.08);color:#0f1230' : 'background:transparent;color:#64748b'}">☰ My Requests (${myTickets.length})</button>
             </div>
           </div>
-          <div class="card">
-            ${myTickets.length ? myTickets.map(t => `
-              <div class="row" style="margin-top:0;margin-bottom:10px">
-                <div class="gr">
-                  <div>${esc(t.subject)}</div>
-                  <div class="sub">${esc(t.category || 'Support')} • ${esc(t.at || '')}</div>
 
           ${hdTab === 'create' ? `
             <div style="max-width:760px;margin:0 auto">
@@ -6025,7 +6015,7 @@
                 </div>
               `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ Raise an Issue" to submit a request.</div>`
           }
-            </div >
+            </div>
             `}
         `;
 
