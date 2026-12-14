@@ -1557,7 +1557,7 @@
       var adminCreds = {
         'vigneshvelappan73051@gmail.com': { pass: 'ceo@2026', role: 'ceo', name: 'Vignesh (CEO)' },
         'ceo@hynastudio.com': { pass: 'ceo@2026', role: 'ceo', name: 'Vignesh (CEO)' },
-        'admin@hynastudio.com': { pass: 'admin@2026', role: 'admin', name: 'Admin' }
+        'admin@hynastudio.com': { pass: 'admin@2026', role: 'admin', name: 'Hyna Studio Admin' }
       };
 
       // Start with empty fields on page load
@@ -1814,13 +1814,14 @@
           sessionStorage.setItem('hyna_role', role);
           sessionStorage.setItem('hyna_user_email', cleanEmail);
           if (isAdminAccount) {
-            sessionStorage.setItem('hyna_user_id', 'ceo');
+            sessionStorage.setItem('hyna_user_id', role === 'admin' ? 'admin' : 'ceo');
             sessionStorage.setItem('hyna_user_name', adminAccount.name);
           } else {
             sessionStorage.setItem('hyna_user_id', matchedEmp.id);
             sessionStorage.setItem('hyna_user_name', matchedEmp.name);
           }
-          navigateWithSplash(cta, isAdminAccount ? '/office/admin.html' : '/office/employee.html');
+          var destPath = isAdminAccount ? (role === 'admin' ? '/office/admin-portal.html' : '/office/admin.html') : '/office/employee.html';
+          navigateWithSplash(cta, destPath);
         }, 450);
       });
 
