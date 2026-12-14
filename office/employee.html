@@ -3598,7 +3598,7 @@
             if (raw) {
               const parsed = JSON.parse(raw);
               if (parsed && Array.isArray(parsed.employees)) {
-                parsed.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
+              parsed.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
                 parsed.project_members = parsed.project_members || [];
                 parsed.project_modules = parsed.project_modules || [];
                 parsed.module_assignments = parsed.module_assignments || [];
@@ -6002,7 +6002,8 @@
                 <h2 style="margin:0;font-size:16px">My Helpdesk Requests</h2>
                 <button type="button" class="pill p" data-hd-tab="create">+ Raise an Issue</button>
               </div>
-              ${myTickets.length ? myTickets.map(t => `
+              ${
+            myTickets.length ? myTickets.map(t => `
                 <div class="row" style="margin-top:0;margin-bottom:10px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc">
                   <div class="gr">
                     <div style="font-weight:800;color:#0f1230">${esc(t.subject)}</div>
@@ -6012,7 +6013,7 @@
                   <span class="tag wr">${esc(t.status || 'Open')}</span>
                 </div>
               `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ Raise an Issue" to submit a request.</div>`
-            }
+          }
             </div>
             `}
         `;
@@ -7457,7 +7458,7 @@ Chief Executive Officer | HynaStudio`;
           const dEl = $("#att-delayed-count"); if (dEl) { dEl.textContent = policyStr; dEl.className = ""; }
         }
 
-        // Render rows (for CEO: all employees; for employee: ONLY THEIR PERSONAL ROW)
+      // Render rows (for CEO: all employees; for employee: ONLY THEIR PERSONAL ROW)
         const employeeRows = visibleEmployees.map((emp, i) => {
           const log = logMap.get(emp.id) || logMap.get((emp.email || "").toLowerCase());
           const hasClockedIn = !!log;
