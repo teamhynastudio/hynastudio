@@ -3215,25 +3215,38 @@
             </div>
             <div class="pt-toolbar">
               <div class="pt-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="pt-search-input" placeholder="Search projects or team..." oninput="filterProjectsByKeyword(this.value)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input type="text" id="pt-search-input" placeholder="Search projects or team..."
+                  oninput="filterProjectsByKeyword(this.value)">
               </div>
               <div class="pt-seg" role="group" aria-label="Project assignment type">
-                <button type="button" class="pt-pill-btn active" onclick="filterProjectsByType('all')">All Projects</button>
+                <button type="button" class="pt-pill-btn active" onclick="filterProjectsByType('all')">All
+                  Projects</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByType('Teams')">Teams</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByType('Solo')">Solo</button>
               </div>
               <div class="pt-seg" role="group" aria-label="Project status filter">
-                <button type="button" class="pt-pill-btn active-blue" onclick="filterProjectsByStatus('all')">All</button>
+                <button type="button" class="pt-pill-btn active-blue"
+                  onclick="filterProjectsByStatus('all')">All</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Active')">Active</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Planning')">Planning</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('On-Hold')">On-Hold</button>
-                <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Completed')">Completed</button>
+                <button type="button" class="pt-pill-btn"
+                  onclick="filterProjectsByStatus('Completed')">Completed</button>
               </div>
             </div>
             <div class="pt-empty">
               <div class="pt-empty-ico">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                  <path
+                    d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                </svg>
               </div>
               <h3>No projects found</h3>
               <p>Try adjusting your filters or wait for Admin to allocate a project.</p>
@@ -9894,7 +9907,7 @@ Chief Executive Officer | HynaStudio`;
     function refreshEmployeeCloudSync() {
       if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.pullFromCloud !== "function") return;
       const now = Date.now();
-      if (now - _hynaLastCloudPullAt < 4000) return;
+      if (now - _hynaLastCloudPullAt < 1000) return;
       _hynaLastCloudPullAt = now;
       HynaSupabase.pullFromCloud().catch(() => { });
     }

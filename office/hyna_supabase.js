@@ -770,6 +770,10 @@
         Promise.all(tables.map(t => supaReq(t))),
         Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })))
       ]);
+      if (!results[1].ok) {
+        const projFallback = await supaReq("projects?select=*");
+        if (projFallback.ok) results[1] = projFallback;
+      }
       const anyMissingIde = ideResults.some(r => r.missingTable);
       HynaSupabase.ideSchemaReady = !anyMissingIde && ideResults.every(r => r.ok);
 
