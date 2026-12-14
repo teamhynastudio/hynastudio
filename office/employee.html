@@ -6006,27 +6006,9 @@
                   <button type="button" id="hd-submit-btn" class="pill p" style="background:#6d4de0;border-color:#6d4de0;color:#ffffff;padding:9px 20px;font-weight:700">+ Submit Request</button>
                 </div>
               </div>
-            `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ New Ticket" to submit a request.</div>`}
-          </div>`;
-          const tkBtn = document.getElementById('emp-new-ticket-btn');
-          if (tkBtn) tkBtn.onclick = () => {
-            const subject = prompt('Support request subject:');
-            if (!subject || !subject.trim()) return;
-            const category = prompt('Category (IT / HR / Facilities / Payroll):') || 'Support';
-            tickets.unshift({
-              subject: subject.trim(),
-              category: category.trim(),
-              email: (actor.email || '').toLowerCase(),
-              status: 'Open',
-              at: new Date().toLocaleDateString()
-            });
-            localStorage.setItem('hyna_helpdesk_tickets', JSON.stringify(tickets));
-            renderEmployeeModule('helpdesk', 'Helpdesk');
-            toast('Helpdesk ticket submitted');
-          };
-            </div >
+            </div>
             ` : `
-            < div class="card" style = "max-width:860px;margin:0 auto;padding:20px 24px;border-radius:18px" >
+            <div class="card" style="max-width:860px;margin:0 auto;padding:20px 24px;border-radius:18px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
                 <h2 style="margin:0;font-size:16px">My Helpdesk Requests</h2>
                 <button type="button" class="pill p" data-hd-tab="create">+ Raise an Issue</button>
