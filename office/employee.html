@@ -2268,6 +2268,40 @@
       overflow: auto;
     }
 
+    .ws-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e6eaf4;
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: 0 4px 16px rgba(30, 40, 90, 0.05);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .ws-kpi-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .ws-two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1040px) {
+      .ws-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Company OS Project Hub & Workspace Styles */
     .proj-hub-header {
       display: flex;
@@ -9149,119 +9183,136 @@ Chief Executive Officer | HynaStudio`;
         const milestones = p.milestones || [];
         const risks = p.risks || [];
         const auditTrail = p.audit_trail || [];
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const icCheck = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`;
+        const icPlay = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+        const icAlert = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+        const icFlame = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+        const icSignpost = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6342f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h12l2 2.5-2 2.5H5z"/></svg>`;
+        const icWarnTri = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
 
         tabContentHtml = `
           <!-- 4 KPI Cards -->
           <div class="grid g4" style="margin-bottom:20px">
-            <div class="card stat">
-              <span class="ic ok" style="border-radius:50%">✓</span>
-              <small>TASKS COMPLETED</small>
-              <b class="ok">${completedCount} / ${totalCount}</b>
-              <span class="sub">${progressPct}% operational velocity</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#dcfce7;color:#10b981">${icCheck}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">TASKS COMPLETED</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${completedCount} / ${totalCount}</div>
+              </div>
             </div>
-            <div class="card stat">
-              <span class="ic" style="border-radius:50%">▶</span>
-              <small>ACTIVE IN PROGRESS</small>
-              <b>${inProgressTasks.length} Tasks</b>
-              <span class="sub">Currently undergoing sprints</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#ede9fe;color:#6342f5">${icPlay}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">ACTIVE IN PROGRESS</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${inProgressTasks.length} Tasks</div>
+              </div>
             </div>
-            <div class="card stat">
-              <span class="ic er" style="border-radius:50%">!</span>
-              <small>BLOCKED IMPEDIMENTS</small>
-              <b class="er">${risks.length} Issues</b>
-              <span class="sub">Requiring technical review</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#fee2e2;color:#ef4444">${icAlert}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">BLOCKED IMPEDIMENTS</div>
+                <div style="font-size:18px;font-weight:800;color:#0f1230;margin-top:2px">${risks.length} Issues</div>
+              </div>
             </div>
-            <div class="card stat">
-              <span class="ic wr" style="border-radius:50%">🔥</span>
-              <small>ACTIVE SPRINT</small>
-              <b style="font-size:18px">No Active Sprint</b>
-              <span class="sub">Module execution mode</span>
+            <div class="ws-kpi-card">
+              <div class="ws-kpi-ico" style="background:#fef3c7;color:#f59e0b">${icFlame}</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:#64748b">ACTIVE SPRINT</div>
+                <div style="font-size:15px;font-weight:800;color:#0f1230;margin-top:2px">No Active Sprint</div>
+              </div>
             </div>
           </div>
 
           <!-- Two Column Grid: Milestones & Risks (Left) + Audit Trail (Right) -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+          <div class="ws-two-col">
             <!-- Left Column -->
-            <div style="display:flex;flex-direction:column;gap:18px">
+            <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
               <!-- Milestones Card -->
-              <div class="card" style="padding:20px;border-radius:16px">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-                  <span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu)">TIMELINE MILESTONES</span>
-                  <span class="pill" style="font-size:11px;padding:3px 9px;background:#f3f4f6;color:var(--mu)">Manager Controls Active</span>
+              <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05)">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275">${icSignpost} TIMELINE MILESTONES</span>
+                  <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#4f46e5">Manager Controls Active</span>
                 </div>
 
                 <div style="margin-bottom:14px">
                   ${milestones.length ? milestones.map(m => `
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f9fafb;border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px">
                       <div>
-                        <b>${esc(m.title)}</b>
+                        <b style="font-size:13px;color:#0f1230">${esc(m.title)}</b>
                         <div class="sub" style="font-size:11px">Target: ${esc(m.dueDate)}</div>
                       </div>
                       <span class="tag ok">${esc(m.status || "Active")}</span>
                     </div>
                   `).join("") : `
-                    <div class="sub" style="font-style:italic;padding:8px 0">No key timeline milestones defined.</div>
+                    <div style="font-size:13px;color:#6b7280;font-style:italic;padding:10px 14px;border-radius:12px;background:#f8faff;border:1px solid #eef1f8">No key timeline milestones defined.</div>
                   `}
                 </div>
 
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <input id="ws-ms-title" placeholder="Add milestone title..." style="flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                  <input id="ws-ms-date" type="date" value="2026-11-29" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                  <button class="pill p" style="padding:9px 14px;font-size:12px;font-weight:700" onclick="addWorkspaceMilestone('${p.id}')">Add Milestone</button>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                  <input id="ws-ms-title" placeholder="Add milestone title..." style="flex:1;min-width:180px;padding:10px 14px;border:1px solid #e2e7f2;border-radius:12px;font-size:13px;background:#ffffff;color:#0f1230;outline:none">
+                  <input id="ws-ms-date" type="date" value="${todayIso}" style="padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                  <button type="button" class="pill" style="padding:10px 16px;font-size:12.5px;font-weight:700;border-radius:12px" onclick="addWorkspaceMilestone('${p.id}')">Add Milestone</button>
                 </div>
               </div>
 
               <!-- Risk Register Card -->
-              <div class="card" style="padding:20px;border-radius:16px">
-                <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:12px">ACTIVE RISK REGISTER</div>
+              <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05)">
+                <div style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:12px">${icWarnTri} ACTIVE RISK REGISTER</div>
 
                 <div style="margin-bottom:14px">
                   ${risks.length ? risks.map(r => `
-                    <div style="padding:10px 12px;background:#fff5f5;border:1px solid #fed7d7;border-radius:10px;margin-bottom:8px">
+                    <div style="padding:10px 14px;background:#fff5f5;border:1px solid #fed7d7;border-radius:12px;margin-bottom:8px">
                       <div style="display:flex;align-items:center;justify-content:space-between">
-                        <b>${esc(r.title)}</b>
+                        <b style="font-size:13px;color:#0f1230">${esc(r.title)}</b>
                         <span class="tag er">${esc(r.impact)} Impact</span>
                       </div>
                       <div class="sub" style="font-size:11px;margin-top:4px">Likelihood: ${esc(r.likelihood)} · Status: ${esc(r.status || "Logged")}</div>
                     </div>
                   `).join("") : `
-                    <div class="sub" style="font-style:italic;padding:8px 0">No risks logged. Maintain strict auditing protocols.</div>
+                    <div style="font-size:13px;color:#6b7280;font-style:italic;padding:6px 0">No risks logged. Maintain strict auditing protocols.</div>
                   `}
                 </div>
 
-                <div style="border-top:1px dashed var(--border);padding-top:12px">
-                  <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:6px">LOG NEW IMPEDIMENT RISK</label>
-                  <input id="ws-risk-title" placeholder="e.g. Inbound API server throttling latency limits" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;margin-bottom:8px">
-                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                    <select id="ws-risk-impact" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                      <option value="Medium">Medium Impact</option>
-                      <option value="High">High Impact</option>
-                      <option value="Critical">Critical Impact</option>
-                      <option value="Low">Low Impact</option>
-                    </select>
-                    <select id="ws-risk-likelihood" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:12px">
-                      <option value="Medium">Medium Likelihood</option>
-                      <option value="High">High Likelihood</option>
-                      <option value="Low">Low Likelihood</option>
-                    </select>
-                    <button class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:8px 16px;font-size:12px;font-weight:700" onclick="logWorkspaceRisk('${p.id}')">Log Risk</button>
+                <div style="background:#f9fafd;border:1px solid #edf0f7;border-radius:14px;padding:16px">
+                  <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:8px">LOG NEW IMPEDIMENT RISK</label>
+                  <input id="ws-risk-title" placeholder="e.g. Inbound API server throttling latency limits" style="width:100%;padding:10px 14px;border:1px solid #e2e7f2;border-radius:999px;font-size:13px;margin-bottom:12px;background:#ffffff;color:#0f1230;outline:none">
+                  <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+                    <div>
+                      <label style="display:block;font-size:11px;font-weight:600;color:#5b6275;margin-bottom:5px">Impact</label>
+                      <select id="ws-risk-impact" style="width:100%;padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style="display:block;font-size:11px;font-weight:600;color:#5b6275;margin-bottom:5px">Likelihood</label>
+                      <select id="ws-risk-likelihood" style="width:100%;padding:9px 12px;border:1px solid #e2e7f2;border-radius:12px;font-size:12.5px;background:#ffffff;color:#0f1230;outline:none">
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <button type="button" class="pill p" style="background:#6342f5;color:#fff;border:none;border-radius:999px;padding:10px 26px;font-size:12.5px;font-weight:700" onclick="logWorkspaceRisk('${p.id}')">Log Risk</button>
                   </div>
                 </div>
               </div>
             </div>
 
             <!-- Right Column: Audit Trail -->
-            <div class="card" style="padding:20px;border-radius:16px">
-              <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:14px">PROJECT WORK AUDIT TRAIL</div>
-              <div style="display:flex;flex-direction:column;gap:12px;max-height:560px;overflow-y:auto;padding-right:6px">
+            <div class="card" style="padding:20px 22px;border-radius:18px;background:#ffffff;border:1px solid #e6eaf4;box-shadow:0 4px 16px rgba(30,40,90,0.05);display:flex;flex-direction:column">
+              <div style="font-size:12px;font-weight:800;letter-spacing:.06em;color:#5b6275;margin-bottom:14px">PROJECT WORK AUDIT TRAIL</div>
+              <div style="display:flex;flex-direction:column;gap:14px;max-height:480px;overflow-y:auto;padding-right:6px">
                 ${auditTrail.length ? auditTrail.map(at => `
-                  <div style="border-left:3px solid #7c3aed;padding-left:12px">
-                    <div style="font-size:13px;font-weight:700;color:var(--tx)">${esc(at.user)}</div>
-                    <div style="font-size:12px;color:var(--tx);margin:2px 0">${esc(at.action)}</div>
-                    <div class="sub" style="font-size:11px">${esc(at.timestamp)}</div>
+                  <div style="padding-bottom:12px;border-bottom:1px solid #f1f4fa">
+                    <div style="font-size:13px;font-weight:700;color:#0f1230">${esc(at.user)}</div>
+                    <div style="font-size:12.5px;color:#5b6275;margin:3px 0">${esc(at.action)}</div>
+                    <div style="font-size:11px;color:#8c95aa">${esc(at.timestamp)}</div>
                   </div>
                 `).join("") : `
-                  <div class="sub" style="font-style:italic">No audit events logged yet.</div>
+                  <div style="font-size:13px;color:#6b7280;font-style:italic;padding:12px 0">No audit events logged yet.</div>
                 `}
               </div>
             </div>
