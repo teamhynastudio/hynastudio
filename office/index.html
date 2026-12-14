@@ -1873,6 +1873,9 @@
             emp.password_updated_at = new Date().toISOString();
             localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
           }
+          if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
+            HynaSupabase.saveEmployeePassword(pendingResetEmployee.email, p1).catch(function () { });
+          }
 
           // Sign in directly to employee workspace
           sessionStorage.setItem('hyna_auth_verified', '1');
