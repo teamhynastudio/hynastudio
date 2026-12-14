@@ -3598,7 +3598,7 @@
             if (raw) {
               const parsed = JSON.parse(raw);
               if (parsed && Array.isArray(parsed.employees)) {
-                parsed.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
+              parsed.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
                 parsed.project_members = parsed.project_members || [];
                 parsed.project_modules = parsed.project_modules || [];
                 parsed.module_assignments = parsed.module_assignments || [];
@@ -6003,7 +6003,8 @@
                 <h2 style="margin:0;font-size:16px">My Helpdesk Requests</h2>
                 <button type="button" class="pill p" data-hd-tab="create">+ Raise an Issue</button>
               </div>
-              ${myTickets.length ? myTickets.map(t => `
+              ${
+            myTickets.length ? myTickets.map(t => `
                 <div class="row" style="margin-top:0;margin-bottom:10px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc">
                   <div class="gr">
                     <div style="font-weight:800;color:#0f1230">${esc(t.subject)}</div>
@@ -6013,7 +6014,7 @@
                   <span class="tag wr">${esc(t.status || 'Open')}</span>
                 </div>
               `).join('') : `<div class="empty"><b>No active helpdesk tickets</b>Click "+ Raise an Issue" to submit a request.</div>`
-            }
+          }
             </div>
             `}
         `;
@@ -7353,11 +7354,11 @@ Chief Executive Officer | HynaStudio`;
           if (feedTitleEl) feedTitleEl.textContent = "Today's Shift Attendance Feed";
           if (feedSubEl) feedSubEl.textContent = "Real-time attendance record of all active staff members.";
         } else {
-          if(pageTitleEl) pageTitleEl.textContent = "My Shift Attendance";
-          if(checkinBtn) checkinBtn.classList.remove("hide");
-          if(subEl) subEl.textContent = `Personal Attendance Log: Verify your shift check-in and adhere to company login cutoff (${policyStr}).`;
-          if(feedTitleEl) feedTitleEl.textContent = "My Attendance Record";
-          if(feedSubEl) feedSubEl.textContent = `Personal shift verification for ${esc(actor.name || 'Employee')} (${esc(actor.email)}).`;
+          if (pageTitleEl) pageTitleEl.textContent = "My Shift Attendance";
+          if (checkinBtn) checkinBtn.classList.remove("hide");
+          if (subEl) subEl.textContent = `Personal Attendance Log: Verify your shift check-in and adhere to company login cutoff (${policyStr}).`;
+          if (feedTitleEl) feedTitleEl.textContent = "My Attendance Record";
+          if (feedSubEl) feedSubEl.textContent = `Personal shift verification for ${esc(actor.name || 'Employee')} (${esc(actor.email)}).`;
         }
 
         // Track all employees in directory (CEO sees all; Employee ONLY sees their own details)
