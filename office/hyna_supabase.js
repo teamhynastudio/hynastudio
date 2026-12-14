@@ -106,6 +106,24 @@
         });
         continue;
       }
+      if (/invalid input syntax for type date|date\/time field value out of range/i.test(errText) && table === "projects") {
+        payload = payload.map(r => {
+          const copy = Object.assign({}, r);
+          if (attempt === 0) {
+            copy.start_date = copy.start_date ? toIsoDate(copy.start_date) : null;
+            copy.deadline = copy.deadline ? toIsoDate(copy.deadline) : null;
+          } else {
+            delete copy.start_date;
+            delete copy.deadline;
+          }
+          return copy;
+        });
+        continue;
+      }
+      if (/violates foreign key constraint/i.test(errText) && table === "projects") {
+        payload = payload.map(r => Object.assign({}, r, { lead_id: null }));
+        continue;
+      }
       return res;
     }
     return { ok: false, error: "Upsert failed after stripping unknown columns" };
