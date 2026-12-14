@@ -10919,6 +10919,13 @@
         if (emptyCreateBtn) emptyCreateBtn.onclick = openMeetModal;
         const closeX = document.getElementById("adm-meet-modal-close");
         if (closeX) closeX.onclick = closeMeetModal;
+        const cancelModalBtn = document.getElementById("adm-meet-cancel-btn");
+        if (cancelModalBtn) cancelModalBtn.onclick = closeMeetModal;
+        if (modalEl) modalEl.onclick = (ev) => { if (ev.target === modalEl) closeMeetModal(); };
+
+        const viewAllBtn = document.getElementById("adm-meet-view-all-btn");
+        if (viewAllBtn) viewAllBtn.onclick = () => {
+          window._hynaMeetFilter = "All";
           renderAdminModule("meeting", "Meeting");
         };
 
