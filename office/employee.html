@@ -9360,8 +9360,17 @@ Chief Executive Officer | HynaStudio`;
     let swipeCurrentX = 0;
     let swipeMaxDistance = 0;
     let swipeCompleted = false;
+    let attSwipeClockTimer = null;
+
+    function stopAttSwipeClock() {
+      if (attSwipeClockTimer) {
+        clearInterval(attSwipeClockTimer);
+        attSwipeClockTimer = null;
+      }
+    }
 
     function closeSwipeSheet() {
+      stopAttSwipeClock();
       const overlay = $("#swipe-sheet-layer");
       overlay.classList.remove("open");
       resetSwipeKnob();
@@ -9397,6 +9406,7 @@ Chief Executive Officer | HynaStudio`;
       function completeSwipe() {
         if (swipeCompleted) return;
         swipeCompleted = true;
+        stopAttSwipeClock();
         const trackRect = track.getBoundingClientRect();
         const knobRect = knob.getBoundingClientRect();
         const endX = swipeMaxDistance > 0 ? swipeMaxDistance : Math.max(0, (trackRect.width || 300) - (knobRect.width || 54) - 8);
@@ -9562,9 +9572,17 @@ Chief Executive Officer | HynaStudio`;
     </div>
     <div class="sheet-row">
       <span class="sheet-label">Live Check-in</span>
-      <span class="sheet-val ok" style="font-weight:800">${timeStr}</span>
+      <span class="sheet-val ok" id="att-live-checkin-clock" style="font-weight:800">${timeStr}</span>
     </div>
   `;
+
+      stopAttSwipeClock();
+      attSwipeClockTimer = setInterval(() => {
+        if (swipeCompleted) return;
+        const el = document.getElementById("att-live-checkin-clock");
+        if (!el) { stopAttSwipeClock(); return; }
+        el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }, 1000);
 
       resetSwipeKnob();
       activeSwipeMode = "attendance";
