@@ -3206,7 +3206,18 @@
 
         <!-- SECTION: Projects (CEO View vs Employee Assigned Workflows View) -->
         <section id="v-projects" class="hide">
-          <div id="proj-list-shell"></div>
+          <div id="proj-list-shell">
+            <div class="pt-head">
+              <div>
+                <h1 class="pt-title">Projects &amp; Teams</h1>
+                <p class="pt-sub">Organize team collaborations and solo assignments with dedicated member modules.</p>
+              </div>
+            </div>
+            <div class="pt-empty">
+              <h3>No projects found</h3>
+              <p>Projects allocated to you or your team will appear here automatically.</p>
+            </div>
+          </div>
 
           <!-- Project Workspace / Detail View (CEO Monitoring + Module Management OR Employee Checklist) -->
           <div id="proj-detail-shell" class="hide"></div>
@@ -6564,7 +6575,7 @@
         renderAttendance();
       }
 
-      if ((id === "dashboard" || id === "attendance") && typeof refreshEmployeeCloudSync === "function") {
+      if ((id === "dashboard" || id === "attendance" || id === "projects") && typeof refreshEmployeeCloudSync === "function") {
         refreshEmployeeCloudSync();
       }
 
@@ -8446,7 +8457,7 @@ Chief Executive Officer | HynaStudio`;
           <div class="pt-empty">
             <div class="pt-empty-ico">${inboxIconSvg}</div>
             <h3>No projects found</h3>
-            <p>Try adjusting your filters or click New Project to allocate one.</p>
+            <p>${isCeo ? 'Try adjusting your filters or click New Project to allocate one.' : 'Try adjusting your filters or wait for Admin to allocate a project.'}</p>
           </div>
         `}
       `;
