@@ -3215,38 +3215,25 @@
             </div>
             <div class="pt-toolbar">
               <div class="pt-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input type="text" id="pt-search-input" placeholder="Search projects or team..."
-                  oninput="filterProjectsByKeyword(this.value)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="pt-search-input" placeholder="Search projects or team..." oninput="filterProjectsByKeyword(this.value)">
               </div>
               <div class="pt-seg" role="group" aria-label="Project assignment type">
-                <button type="button" class="pt-pill-btn active" onclick="filterProjectsByType('all')">All
-                  Projects</button>
+                <button type="button" class="pt-pill-btn active" onclick="filterProjectsByType('all')">All Projects</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByType('Teams')">Teams</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByType('Solo')">Solo</button>
               </div>
               <div class="pt-seg" role="group" aria-label="Project status filter">
-                <button type="button" class="pt-pill-btn active-blue"
-                  onclick="filterProjectsByStatus('all')">All</button>
+                <button type="button" class="pt-pill-btn active-blue" onclick="filterProjectsByStatus('all')">All</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Active')">Active</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Planning')">Planning</button>
                 <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('On-Hold')">On-Hold</button>
-                <button type="button" class="pt-pill-btn"
-                  onclick="filterProjectsByStatus('Completed')">Completed</button>
+                <button type="button" class="pt-pill-btn" onclick="filterProjectsByStatus('Completed')">Completed</button>
               </div>
             </div>
             <div class="pt-empty">
               <div class="pt-empty-ico">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
-                  <path
-                    d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
-                </svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
               </div>
               <h3>No projects found</h3>
               <p>Try adjusting your filters or wait for Admin to allocate a project.</p>
@@ -5657,9 +5644,9 @@
           ${projs.length ? `
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:16px">
               ${projs.map(p => {
-          const tCount = (p.tasks || []).length;
-          const leadBase = (p.lead_name || "Unassigned").split(" (")[0];
-          return `
+                const tCount = (p.tasks || []).length;
+                const leadBase = (p.lead_name || "Unassigned").split(" (")[0];
+                return `
                   <div class="card" style="padding:16px 18px;cursor:pointer;border:1px solid #e2e8f0" onclick="go('projects','Projects'); openProjectWorkspace('${esc(p.id)}')">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
                       <span class="tag">${esc(p.key || 'PROJ')}</span>
@@ -5669,7 +5656,7 @@
                     <div class="sub" style="font-size:12px">Lead: ${esc(leadBase)} • ${tCount} task${tCount === 1 ? '' : 's'}</div>
                   </div>
                 `;
-        }).join('')}
+              }).join('')}
             </div>
           ` : ''}
 
