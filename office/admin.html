@@ -6853,12 +6853,6 @@
         const leadName = leadEmp ? leadEmp.name + " (" + (leadEmp.designation || "Engineering") + ")" : "Unassigned";
         const projKey = (payload.key || payload.name.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 6) || "PROJ");
 
-        const defaultTasks = [
-          { id: projKey + "-101", summary: "Project Architecture & Requirements", type: "Task", priority: "High", assignee: leadName, status: "To Do" },
-          { id: projKey + "-102", summary: "Core Module Implementation", type: "Task", priority: "Medium", assignee: "Unassigned", status: "To Do" },
-          { id: projKey + "-103", summary: "Integration & Security Testing", type: "Task", priority: "Medium", assignee: "Unassigned", status: "To Do" }
-        ];
-
         const project = {
           id: projectId,
           key: projKey,
@@ -6880,7 +6874,7 @@
           lead_id: validLeadId,
           lead_name: leadName,
           allocated_count: uniqueMembers.length,
-          tasks: payload.tasks && payload.tasks.length ? payload.tasks : defaultTasks,
+          tasks: Array.isArray(payload.tasks) ? payload.tasks : [],
           milestones: [],
           risks: [],
           audit_trail: [

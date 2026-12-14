@@ -4319,12 +4319,6 @@
         const leadName = leadEmp ? leadEmp.name + " (" + (leadEmp.designation || "Engineering") + ")" : "Vignesh V.L (Software Engineering)";
         const projKey = (payload.key || payload.name.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 6) || "PROJ");
 
-        const defaultTasks = [
-          { id: projKey + "-101", summary: "Project Architecture & Requirements", type: "Task", priority: "High", assignee: leadName, status: "To Do" },
-          { id: projKey + "-102", summary: "Core Module Implementation", type: "Task", priority: "Medium", assignee: "Unassigned", status: "To Do" },
-          { id: projKey + "-103", summary: "Integration & Security Testing", type: "Task", priority: "Medium", assignee: "Unassigned", status: "To Do" }
-        ];
-
         const project = {
           id: projectId,
           key: projKey,
@@ -4343,7 +4337,7 @@
           lead_id: validLeadId,
           lead_name: leadName,
           allocated_count: uniqueMembers.length,
-          tasks: payload.tasks && payload.tasks.length ? payload.tasks : defaultTasks,
+          tasks: Array.isArray(payload.tasks) ? payload.tasks : [],
           milestones: [],
           risks: [],
           audit_trail: [
@@ -8533,7 +8527,7 @@ Chief Executive Officer | HynaStudio`;
       const inReviewTasks = tasks.filter(t => t.status === "In Review");
       const testingTasks = tasks.filter(t => t.status === "Testing");
       const toDoTasks = tasks.filter(t => !t.status || t.status === "To Do");
-      const totalCount = tasks.length || 9;
+      const totalCount = tasks.length;
       const completedCount = completedTasks.length;
       const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
       const key = p.key || "AGENTA";
