@@ -5591,6 +5591,7 @@
                 adherence, and monitor on-time vs delayed logins.</div>
             </div>
             <div class="top" id="att-top-actions">
+              <button class="pill hide" id="att-reset-all-btn" onclick="resetTodayAttendanceAll()" style="border-color:#fecaca;color:#dc2626;background:#fef2f2">↺ Reset Attendance</button>
               <button class="pill p hide" id="att-checkin-btn" onclick="openVerifyAttendanceSwipe()">✓ Check In
                 Shift</button>
             </div>
@@ -7634,6 +7635,22 @@
         const db = this.load();
         const targetDate = dateStr || new Date().toISOString().slice(0, 10);
         return db.attendance.filter(a => a.date === targetDate);
+      },
+
+      resetAttendance(empId = null, empEmail = null, dateStr = null) {
+        const db = this.load();
+        const targetDate = dateStr || new Date().toISOString().slice(0, 10);
+        const normEmail = (empEmail || "").trim().toLowerCase();
+        const before = Array.isArray(db.attendance) ? db.attendance.length : 0;
+        db.attendance = (db.attendance || []).filter(a => {
+          if (a.date !== targetDate) return true;
+          if (!empId && !normEmail) return false;
+          const matchId = empId && a.employee_id === empId;
+          const matchEmail = normEmail && (a.employee_email || "").trim().toLowerCase() === normEmail;
+          return !(matchId || matchEmail);
+        });
+        this.save(db);
+        return before - db.attendance.length;
       },
 
       submitLeaveRequest(leaveInput, actor) {
@@ -10902,29 +10919,6 @@
         if (closeX) closeX.onclick = closeMeetModal;
         const cancelModalBtn = document.getElementById("adm-meet-cancel-btn");
         if (cancelModalBtn) cancelModalBtn.onclick = closeMeetModal;
-        if (modalEl) modalEl.onclick = (ev) => { if (ev.target === modalEl) closeMeetModal(); };
-
-        const viewAllBtn = document.getElementById("adm-meet-view-all-btn");
-        if (viewAllBtn) viewAllBtn.onclick = () => {
-          window._hynaMeetFilter = "All";
-          renderAdminModule("meeting", "Meeting");
-        };
-
-        document.querySelectorAll("#adm-meet-tabs [data-meet-tab]").forEach(tb => {
-          tb.onclick = () => {
-            window._hynaMeetFilter = tb.getAttribute("data-meet-tab") || "Upcoming";
-            renderAdminModule("meeting", "Meeting");
-          };
-        });
-
-        const delAllBtn = document.getElementById("adm-meet-delete-all");
-        if (delAllBtn && allCount) delAllBtn.onclick = () => {
-          localStorage.setItem('hyna_admin_meetings', '[]');
-          if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMeetings([]);
-          renderAdminModule("meeting", "Meeting");
-          toast("All meetings deleted");
-        };
-
         document.querySelectorAll("[data-meet-status-toggle]").forEach(btn => {
           btn.onclick = () => {
             const idx = Number(btn.getAttribute("data-meet-status-toggle"));
@@ -14225,6 +14219,7 @@ Enterprise Administration Team`;
         if (shiftControls) shiftControls.style.display = isCeo ? "" : "none";
 
         const checkinBtn = $("#att-checkin-btn");
+        const resetAllBtn = $("#att-reset-all-btn");
         const subEl = $("#att-section-sub");
         const pageTitleEl = $("#att-page-title");
         const feedTitleEl = $("#att-feed-title");
@@ -14233,12 +14228,14 @@ Enterprise Administration Team`;
         if (isCeo) {
           if (pageTitleEl) pageTitleEl.textContent = "Attendance Registry";
           if (checkinBtn) checkinBtn.classList.add("hide");
+          if (resetAllBtn) resetAllBtn.classList.remove("hide");
           if (subEl) subEl.textContent = "Executive Shift Tracker: Audit presence, track employee shift adherence, and monitor on-time vs delayed logins.";
           if (feedTitleEl) feedTitleEl.textContent = "Today's Shift Attendance Feed";
           if (feedSubEl) feedSubEl.textContent = "Real-time attendance record of all active staff members.";
         } else {
           if (pageTitleEl) pageTitleEl.textContent = "My Shift Attendance";
           if (checkinBtn) checkinBtn.classList.remove("hide");
+          if (resetAllBtn) resetAllBtn.classList.add("hide");
           if (subEl) subEl.textContent = `Personal Attendance Log: Verify your shift check-in and adhere to company login cutoff (${policyStr}).`;
           if (feedTitleEl) feedTitleEl.textContent = "My Attendance Record";
           if (feedSubEl) feedSubEl.textContent = `Personal shift verification for ${esc(actor.name || 'Employee')} (${esc(actor.email)}).`;
@@ -14397,6 +14394,7 @@ Enterprise Administration Team`;
             <div style="display:flex;align-items:center;gap:14px">
               ${timeInfo}
               ${statusBadge}
+              ${isCeo && hasClockedIn ? `<button type="button" class="pill" style="padding:4px 10px;font-size:11.5px;border-color:#fecaca;color:#dc2626;background:#fef2f2" onclick="resetEmployeeAttendance('${esc(emp.id)}','${esc(emp.email || '')}','${esc(emp.name || '')}')">Reset</button>` : ''}
             </div>
           </div>
         `;
@@ -14423,6 +14421,27 @@ Enterprise Administration Team`;
         $("#shift-policy-tag").textContent = "EXPECTED LOGIN: " + val;
         renderAttendance();
         toast("Shift login policy updated to " + val);
+      }
+
+      function resetEmployeeAttendance(empId, empEmail, empName) {
+        if (!confirm(`Reset today's attendance for ${empName || empEmail || 'this employee'}?`)) return;
+        if (typeof HynaDB !== "undefined") {
+          HynaDB.resetAttendance(empId, empEmail);
+        }
+        renderAttendance();
+        if (typeof renderDashboard === "function") renderDashboard();
+        toast(`Attendance reset for ${empName || empEmail || 'employee'}`);
+      }
+
+      function resetTodayAttendanceAll() {
+        if (!confirm("Reset today's attendance for all employees?")) return;
+        let cleared = 0;
+        if (typeof HynaDB !== "undefined") {
+          cleared = HynaDB.resetAttendance(null, null);
+        }
+        renderAttendance();
+        if (typeof renderDashboard === "function") renderDashboard();
+        toast(cleared ? `Reset ${cleared} attendance record(s) for today` : "Today's attendance is already clear");
       }
 
       /* Payroll */
