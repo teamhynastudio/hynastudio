@@ -9890,7 +9890,7 @@ Chief Executive Officer | HynaStudio`;
       });
     }
 
-    let _hynaLastCloudPullAt = Date.now();
+    var _hynaLastCloudPullAt = 0;
     function refreshEmployeeCloudSync() {
       if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.pullFromCloud !== "function") return;
       const now = Date.now();
