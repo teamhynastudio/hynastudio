@@ -1392,7 +1392,7 @@
                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                   </svg>
                 </span>
-                <input id="email" class="has-icon" type="email" value="" autocomplete="off">
+                <input id="email" class="has-icon" type="email" value="" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
               </div>
               <p class="error-msg" id="emailError">Please enter a valid email address</p>
             </div>
@@ -1624,7 +1624,8 @@
       window.addEventListener('pageshow', function (e) {
         if (e.persisted) {
           pw.value = '';
-          if (!rememberMe.checked) emailInput.value = '';
+          emailInput.value = '';
+          if (rememberMe) rememberMe.checked = false;
           if (splashOverlay) {
             splashOverlay.classList.remove('active');
             splashOverlay.classList.remove('dock-top-left');
@@ -1634,14 +1635,17 @@
         }
       });
 
-      // Restore remembered email only if the user opted in via "Remember me"
+      // Always open with blank corporate email (clear any previously remembered email)
       try {
-        var rememberedEmail = localStorage.getItem('hyna_remember_email');
-        if (rememberedEmail) {
-          emailInput.value = rememberedEmail;
-          rememberMe.checked = true;
-        }
+        localStorage.removeItem('hyna_remember_email');
       } catch (err) { }
+      emailInput.value = '';
+      if (rememberMe) rememberMe.checked = false;
+      setTimeout(function () {
+        if (document.activeElement !== emailInput) {
+          emailInput.value = '';
+        }
+      }, 150);
 
       forgotBtn.addEventListener('click', function () {
         forgotNotice.classList.toggle('show');
