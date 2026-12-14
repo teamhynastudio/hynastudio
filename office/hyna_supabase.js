@@ -813,10 +813,6 @@
         empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
         wfileR, meetR, msgR, attR, lvR, xpR, bcR, csR, ceoR
       ] = results.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
-      const [
-        ideConnR, ideDevR, ideHbR, ideSessR, ideEvR, ideAssocR, ideSumR, ideCorrR, ideSetR, ideAuditR
-      ] = ideResults.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
-
       // Record tracked IDs from Supabase
       const rawSets = [
         ["employees", empR], ["projects", projR], ["project_members", memR],
@@ -824,18 +820,14 @@
         ["project_milestones", msR], ["project_risks", rkR], ["project_audit_trail", atR],
         ["project_doc_files", pdocR], ["workspace_files", wfileR], ["meetings", meetR],
         ["messages", msgR], ["attendance", attR], ["leave_requests", lvR],
-        ["xp_transactions", xpR], ["broadcasts", bcR],
-        ["ide_connections", ideConnR], ["ide_devices", ideDevR], ["ide_heartbeats", ideHbR],
-        ["ide_working_sessions", ideSessR], ["ide_activity_events", ideEvR],
-        ["ide_project_task_associations", ideAssocR], ["ide_working_hour_summaries", ideSumR],
-        ["ide_time_corrections", ideCorrR], ["ide_audit_logs", ideAuditR]
+        ["xp_transactions", xpR], ["broadcasts", bcR]
       ];
       rawSets.forEach(([name, arr]) => {
-        trackedIds[name] = new Set(arr.map(x => String(x.id)));
+        trackedIds[name] = new Set((arr || []).map(x => String(x.id)));
       });
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
-      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0 || ideSetR.length > 0;
+      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0;
       const localHasCore = Boolean(localDb && (
         (localDb.employees && localDb.employees.length) ||
         (localDb.projects && localDb.projects.length) ||
@@ -893,14 +885,14 @@
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
-          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
-            password: prevRec.password || null,
-            temp_password: prevRec.temp_password || null,
-            has_temporary_password: Boolean(prevRec.has_temporary_password),
-            must_change_password: Boolean(prevRec.must_change_password),
-            personalEmail: prevRec.personalEmail || ""
-          } : {},
-          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
+            prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+              password: prevRec.password || null,
+              temp_password: prevRec.temp_password || null,
+              has_temporary_password: Boolean(prevRec.has_temporary_password),
+              must_change_password: Boolean(prevRec.must_change_password),
+              personalEmail: prevRec.personalEmail || ""
+            } : {},
+            authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
         });
 
         const mappedProjs = projR.map(p => ({
@@ -1000,16 +992,6 @@
           company_settings: (rawCsExtra && Object.keys(rawCsExtra).length) ? rawCsExtra : (base.company_settings || {}),
           employee_profiles: cloudEmpProfiles || base.employee_profiles || {},
           ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
-          ide_connections: ideResults[0].ok ? ideConnR : (base.ide_connections || []),
-          ide_devices: ideResults[1].ok ? ideDevR : (base.ide_devices || []),
-          ide_heartbeats: ideResults[2].ok ? ideHbR : (base.ide_heartbeats || []),
-          ide_working_sessions: ideResults[3].ok ? ideSessR : (base.ide_working_sessions || []),
-          ide_activity_events: ideResults[4].ok ? ideEvR : (base.ide_activity_events || []),
-          ide_project_task_associations: ideResults[5].ok ? ideAssocR : (base.ide_project_task_associations || []),
-          ide_working_hour_summaries: ideResults[6].ok ? ideSumR : (base.ide_working_hour_summaries || []),
-          ide_time_corrections: ideResults[7].ok ? ideCorrR : (base.ide_time_corrections || []),
-          ide_settings: (ideResults[8].ok && ideSetR[0]) ? ideSetR[0] : (base.ide_settings || null),
-          ide_audit_logs: ideResults[9].ok ? ideAuditR : (base.ide_audit_logs || []),
           seed_purged_v5: true,
           seed_purged_v6: true
         });
