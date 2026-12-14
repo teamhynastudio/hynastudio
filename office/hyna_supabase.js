@@ -1006,7 +1006,8 @@
     async syncLoginDirectory() {
       const res = await supaReq("employees?select=id,initials,name,email,designation,department,role");
       if (!res.ok || !Array.isArray(res.data) || !res.data.length) return;
-      const localDb = safeParse(localStorage.getItem(DB_KEY), { employees: [] });
+      const localDb = safeParse(localStorage.getItem(DB_KEY), { projects: [], employees: [] });
+      if (!Array.isArray(localDb.projects)) localDb.projects = [];
       const byEmail = {};
       (localDb.employees || []).forEach(e => {
         if (e && e.email) byEmail[String(e.email).toLowerCase()] = e;

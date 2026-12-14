@@ -3597,7 +3597,8 @@
             const raw = localStorage.getItem(DB_KEY);
             if (raw) {
               const parsed = JSON.parse(raw);
-              if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.employees)) {
+              if (parsed && Array.isArray(parsed.employees)) {
+              parsed.projects = Array.isArray(parsed.projects) ? parsed.projects : [];
                 parsed.project_members = parsed.project_members || [];
                 parsed.project_modules = parsed.project_modules || [];
                 parsed.module_assignments = parsed.module_assignments || [];
