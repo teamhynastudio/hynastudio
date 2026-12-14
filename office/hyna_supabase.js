@@ -443,7 +443,6 @@
       metadata: ev.metadata && typeof ev.metadata === "object" ? ev.metadata : {},
       occurred_at: ev.occurred_at || new Date().toISOString()
     }));
-
     const ideAssocRows = (Array.isArray(db.ide_project_task_associations) ? db.ide_project_task_associations : []).map(a => ({
       id: a.id,
       employee_id: a.employee_id && empIds.has(a.employee_id) ? a.employee_id : null,
@@ -455,7 +454,6 @@
       task_title: a.task_title || "",
       updated_at: a.updated_at || new Date().toISOString()
     }));
-
     const ideSummaryRows = (Array.isArray(db.ide_working_hour_summaries) ? db.ide_working_hour_summaries : []).map(sm => ({
       id: sm.id,
       employee_id: sm.employee_id && empIds.has(sm.employee_id) ? sm.employee_id : null,
