@@ -1067,6 +1067,32 @@
       return { ok: true, db: localDb };
     },
 
+    async deleteAttendance(empId = null, empEmail = null, dateStr = null) {
+      const targetDate = toIsoDate(dateStr);
+      const normEmail = (empEmail || "").trim().toLowerCase();
+      const hdrs = { "Prefer": "return=minimal" };
+      if (!empId && !normEmail) {
+        const res = await supaReq("attendance?att_date=eq." + encodeURIComponent(targetDate), {
+          method: "DELETE",
+          headers: headers(hdrs)
+        });
+        if (res.ok && trackedIds.attendance) trackedIds.attendance.clear();
+        return res;
+      }
+      const queries = [];
+      if (empId) {
+        queries.push("attendance?att_date=eq." + encodeURIComponent(targetDate) + "&employee_id=eq." + encodeURIComponent(empId));
+      }
+      if (normEmail) {
+        queries.push("attendance?att_date=eq." + encodeURIComponent(targetDate) + "&employee_email=eq." + encodeURIComponent(normEmail));
+      }
+      let lastRes = { ok: true };
+      for (const q of queries) {
+        lastRes = await supaReq(q, { method: "DELETE", headers: headers(hdrs) });
+      }
+      return lastRes;
+    },
+
     init(opts) {
       opts = opts || {};
       hydrateHandler = opts.onHydrated || null;

@@ -7650,6 +7650,9 @@
           return !(matchId || matchEmail);
         });
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteAttendance === "function") {
+          HynaSupabase.deleteAttendance(empId, empEmail, targetDate).catch(() => { });
+        }
         return before - db.attendance.length;
       },
 
