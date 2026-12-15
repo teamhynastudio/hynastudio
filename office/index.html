@@ -1722,7 +1722,7 @@
       });
 
       // Get Started → validate then navigate to dashboard
-      cta.addEventListener('click', function () {
+      cta.addEventListener('click', async function () {
         var valid = true;
         var cleanEmail = emailInput.value.trim().toLowerCase();
         var enteredPass = pw.value.trim();
@@ -1744,6 +1744,15 @@
 
         var adminAccount = adminCreds[cleanEmail] || null;
         var matchedEmp = findEmployeeByEmail(cleanEmail);
+
+        if (!adminAccount && (!matchedEmp || (!matchedEmp.temp_password && !matchedEmp.password)) && typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
+          cta.classList.add('loading');
+          try {
+            await HynaSupabase.syncLoginDirectory();
+          } catch (err) { }
+          cta.classList.remove('loading');
+          matchedEmp = findEmployeeByEmail(cleanEmail);
+        }
 
         if (adminAccount) {
           if (enteredPass !== adminAccount.pass) {

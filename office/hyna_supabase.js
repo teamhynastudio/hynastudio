@@ -1064,7 +1064,8 @@
         if (e && e.email) byEmail[String(e.email).toLowerCase()] = e;
       });
       res.data.forEach(cloudEmp => {
-        const em = String(cloudEmp.email || "").toLowerCase();
+        const em = String(cloudEmp.email || "").trim().toLowerCase();
+        if (!em) return;
         const authRec = cloudAuth[em] || {};
         byEmail[em] = Object.assign({}, byEmail[em] || {}, {
           id: cloudEmp.id,
@@ -1076,6 +1077,9 @@
           role: cloudEmp.role || "employee"
         }, authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
       });
+      if (Array.isArray(localDb.deleted_employee_emails)) {
+        localDb.deleted_employee_emails = localDb.deleted_employee_emails.filter(de => !byEmail[String(de || "").trim().toLowerCase()]);
+      }
       localDb.employees = Object.values(byEmail);
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
     },
