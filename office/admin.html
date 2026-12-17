@@ -14974,7 +14974,7 @@ Enterprise Administration Team`;
         const sizeLabel = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-        if (file.size <= 1048576 && typeof FileReader !== "undefined") {
+        if (file.size <= 5242880 && typeof FileReader !== "undefined") {
           const reader = new FileReader();
           reader.onload = () => resolve({
             file,
@@ -15016,6 +15016,9 @@ Enterprise Administration Team`;
                 fileUrl: "",
                 uploadedModule: true
               }, actor);
+            }
+            if (item.fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertModuleFile === "function") {
+              HynaSupabase.upsertModuleFile(projectId, newTask.id, item.file.name, item.sizeLabel, item.fileUrl, actor.name || "Admin").catch(() => { });
             }
             created.push(newTask);
           });
@@ -15068,14 +15071,20 @@ Enterprise Administration Team`;
       return new Blob([pdf], { type: "application/pdf" });
     }
 
-    function downloadUploadedModule(projectId, taskId) {
+    async function downloadUploadedModule(projectId, taskId) {
       const db = HynaDB.load();
       const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
       const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
       if (!task) { toast("Module not found"); return; }
+      let fileUrl = task.fileUrl || (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || "";
+      if (!fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
+        try {
+          fileUrl = await HynaSupabase.fetchModuleFileUrl(projectId, taskId);
+        } catch (e) { }
+      }
       const a = document.createElement("a");
-      if (task.fileUrl) {
-        a.href = task.fileUrl;
+      if (fileUrl) {
+        a.href = fileUrl;
         a.download = task.fileName || (task.id + ".pdf");
         document.body.appendChild(a);
         a.click();
