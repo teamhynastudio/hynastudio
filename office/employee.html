@@ -8795,7 +8795,7 @@ Chief Executive Officer | HynaStudio`;
         const sizeLabel = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-        if (file.size <= 524288 && typeof FileReader !== "undefined") {
+        if (file.size <= 1048576 && typeof FileReader !== "undefined") {
           const reader = new FileReader();
           reader.onload = () => resolve({
             file,
@@ -8851,21 +8851,66 @@ Chief Executive Officer | HynaStudio`;
       });
     }
 
+    function buildModulePdfBlob(project, task) {
+      const escPdf = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const lines = [
+        "HYNA STUDIO - MODULE BRIEF",
+        "----------------------------------------",
+        "Project: " + (project ? project.name : "Workspace"),
+        "Module ID: " + (task.id || ""),
+        "Summary: " + (task.summary || ""),
+        "Type: " + (task.type || "Task"),
+        "Priority: " + (task.priority || "Medium"),
+        "Assignee: " + (task.assignee || "Unassigned"),
+        "Status: " + (task.status || "To Do"),
+        task.fileName ? ("Attachment: " + task.fileName + (task.fileSize ? " (" + task.fileSize + ")" : "")) : "Attachment: Module Specification"
+      ];
+      let stream = "BT\n/F1 14 Tf\n50 750 Td\n(" + escPdf(lines[0]) + ") Tj\n/F1 11 Tf\n0 -24 Td\n";
+      for (let i = 1; i < lines.length; i++) {
+        stream += "(" + escPdf(lines[i]) + ") Tj\n0 -18 Td\n";
+      }
+      stream += "ET";
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n",
+        "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+        "5 0 obj << /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream\nendobj\n"
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      for (const o of objs) { offsets.push(pdf.length); pdf += o; }
+      const xrefPos = pdf.length;
+      pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+      }
+      pdf += "trailer << /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+
     function downloadUploadedModule(projectId, taskId) {
       const db = HynaDB.load();
       const project = (db.projects || []).find(proj => proj.id === projectId) || null;
       const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
       if (!task) { toast("Module not found"); return; }
-      if (!task.fileUrl) {
-        toast(`File "${task.fileName || task.summary}" saved as metadata only (over 512 KB inline limit)`);
+      const a = document.createElement("a");
+      if (task.fileUrl) {
+        a.href = task.fileUrl;
+        a.download = task.fileName || (task.id + ".pdf");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         return;
       }
-      const a = document.createElement("a");
-      a.href = task.fileUrl;
-      a.download = task.fileName || (task.id + "-module");
+      const blob = buildModulePdfBlob(project, task);
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = (task.fileName && /\.pdf$/i.test(task.fileName)) ? task.fileName : (task.id + "-module.pdf");
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function toggleSelectModuleRow(projectId, taskId, checked) {
@@ -9476,19 +9521,17 @@ Chief Executive Officer | HynaStudio`;
                       <td style="padding:12px 16px"><span style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:${priBg};color:${priColor}">${esc(t.priority || "Medium")}</span></td>
                       <td style="padding:12px 16px;font-size:12px;font-weight:600;color:var(--tx)">${esc(t.assignee || "Unassigned")}</td>
                       <td style="padding:12px 16px;text-align:right;white-space:nowrap">
-                        ${t.fileName ? `
-                          <button type="button" class="pill" style="padding:5px 10px;font-size:11.5px;font-weight:700;margin-right:6px;border-color:#fecaca;background:#fef2f2;color:#dc2626;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" title="Download PDF">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            PDF
-                          </button>
-                        ` : ''}
+                        <button type="button" class="pill" style="padding:5px 10px;font-size:11.5px;font-weight:700;margin-right:6px;border-color:#fecaca;background:#fef2f2;color:#dc2626;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" title="Download PDF">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                          PDF
+                        </button>
                         ${canManageProject ? `
                           <button type="button" class="pill" style="padding:5px 10px;font-size:11.5px;font-weight:700;margin-right:6px" onclick="event.stopPropagation(); openEditModuleModal('${p.id}', '${t.id}')" title="Edit Module">Edit</button>
                           <button type="button" class="pill er" style="padding:5px 10px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px" onclick="event.stopPropagation(); deleteSingleModule('${p.id}', '${t.id}')" title="Delete Module">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                             Delete
                           </button>
-                        ` : (t.fileName ? '' : `<span class="sub" style="font-size:11px;font-weight:600">View Only</span>`)}
+                        ` : ''}
                       </td>
                     </tr>
                   `;

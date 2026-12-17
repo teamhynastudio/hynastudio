@@ -273,7 +273,7 @@
           status: t.status || "To Do"
         });
         if (t.fileName) {
-          const cleanModUrl = t.fileUrl && t.fileUrl.length <= 450000 ? t.fileUrl : "";
+          const cleanModUrl = t.fileUrl && t.fileUrl.length <= 1500000 ? t.fileUrl : "";
           docFileRows.push({
             id: "modfile__" + fullTid,
             project_id: p.id,
