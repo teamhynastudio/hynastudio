@@ -262,8 +262,9 @@
     projs.forEach(p => {
       (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
         const tid = String(t.id || (p.key + "-" + (101 + idx)));
+        const fullTid = tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid);
         taskRows.push({
-          id: tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid),
+          id: fullTid,
           project_id: p.id,
           summary: t.summary || t.title || "Task",
           type: t.type || "Task",
@@ -271,6 +272,18 @@
           assignee: t.assignee || "Unassigned",
           status: t.status || "To Do"
         });
+        if (t.fileName) {
+          const cleanModUrl = t.fileUrl && t.fileUrl.length <= 450000 ? t.fileUrl : "";
+          docFileRows.push({
+            id: "modfile__" + fullTid,
+            project_id: p.id,
+            name: t.fileName,
+            kind: "module_pdf",
+            url: cleanModUrl,
+            added_by: t.assignee || "Lead",
+            size_label: t.fileSize || ""
+          });
+        }
       });
 
       (Array.isArray(p.milestones) ? p.milestones : []).forEach((ms, idx) => {
@@ -923,14 +936,26 @@
           completed_at: p.completed_at || null,
           created_by: p.created_by || "",
           created_at: p.created_at || "",
-          tasks: taskR.filter(t => t.project_id === p.id).map(t => ({
-            id: String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id,
-            summary: t.summary,
-            type: t.type || "Task",
-            priority: t.priority || "Medium",
-            assignee: t.assignee || "Unassigned",
-            status: t.status || "To Do"
-          })),
+          tasks: taskR.filter(t => t.project_id === p.id).map(t => {
+            const cleanTid = String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id;
+            const fullTid = String(t.id).startsWith(p.id + "__") ? String(t.id) : (p.id + "__" + t.id);
+            const modFile = pdocR.find(df => df.project_id === p.id && (df.id === "modfile__" + fullTid || (df.kind === "module_pdf" && df.id === "modfile__" + cleanTid)));
+            const out = {
+              id: cleanTid,
+              summary: t.summary,
+              type: t.type || "Task",
+              priority: t.priority || "Medium",
+              assignee: t.assignee || "Unassigned",
+              status: t.status || "To Do"
+            };
+            if (modFile) {
+              out.fileName = modFile.name || "";
+              out.fileSize = modFile.size_label || "";
+              out.fileUrl = modFile.url || "";
+              out.uploadedModule = true;
+            }
+            return out;
+          }),
           milestones: msR.filter(m => m.project_id === p.id).map(m => ({
             id: m.id,
             title: m.title,
@@ -950,7 +975,7 @@
             action: a.action,
             timestamp: a.logged_at ? new Date(a.logged_at).toLocaleString("en-GB") : ""
           })),
-          doc_files: pdocR.filter(df => df.project_id === p.id).map(df => ({
+          doc_files: pdocR.filter(df => df.project_id === p.id && df.kind !== "module_pdf" && !String(df.id || "").startsWith("modfile__")).map(df => ({
             id: df.id,
             name: df.name,
             kind: df.kind || "pdf",
