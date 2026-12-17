@@ -9709,12 +9709,12 @@ Chief Executive Officer | HynaStudio`;
 
             <div class="ws-alloc-grid" id="ws-alloc-grid">
               ${filteredPool.length ? filteredPool.map(emp => {
-                const isInt = isInternEmp(emp);
-                const isAllocated = Boolean(memberRecordById[emp.id]);
-                const isSelected = selSet.has(emp.id);
-                const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
-                const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
-                return `
+          const isInt = isInternEmp(emp);
+          const isAllocated = Boolean(memberRecordById[emp.id]);
+          const isSelected = selSet.has(emp.id);
+          const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+          const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+          return `
                   <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
                     data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
                     <div style="display:flex;align-items:center;gap:12px;min-width:0">
@@ -9741,7 +9741,7 @@ Chief Executive Officer | HynaStudio`;
                     </div>
                   </div>
                 `;
-              }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+        }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
             </div>
 
             <div class="ws-alloc-foot">
