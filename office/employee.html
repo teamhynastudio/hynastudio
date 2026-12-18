@@ -1248,11 +1248,33 @@
       border-radius: 999px;
       background: var(--card-bg);
       border: 1px solid var(--border);
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.12);
       font-weight: 600;
       color: var(--tx);
       z-index: 10000;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(420px, calc(100vw - 32px));
       transition: opacity .3s, transform .3s;
+    }
+
+    .toast.ok {
+      background: #ecfdf5;
+      border-color: rgba(16, 178, 108, 0.35);
+      color: #065f46;
+    }
+
+    .toast.er {
+      background: #fef2f2;
+      border-color: rgba(239, 43, 43, 0.35);
+      color: #991b1b;
+    }
+
+    .toast.wr {
+      background: #fffbeb;
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #92400e;
     }
 
     /* Responsive Mobile & Tablet Alignment */
@@ -2523,7 +2545,7 @@
     /* Kanban 5-column layout */
     .ws-kanban-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(220px, 1fr));
+      grid-template-columns: repeat(5, minmax(238px, 1fr));
       gap: 14px;
       align-items: start;
       overflow-x: auto;
@@ -2536,6 +2558,7 @@
       border-radius: 14px;
       padding: 12px;
       min-height: 480px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -2557,6 +2580,10 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
       display: flex;
       flex-direction: column;
@@ -2574,6 +2601,8 @@
       font-weight: 700;
       color: var(--tx);
       line-height: 1.4;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     /* Team Allocations Chart */
@@ -3826,7 +3855,8 @@
           ["projects", "", "Projects"],
           ["tasks", "", "Tasks"],
           ["files", "", "Files"],
-          ["team", "", "Team"]
+          ["team", "", "Team"],
+          ["bench", "", "Bench"]
         ]
       },
       {
@@ -5990,6 +6020,7 @@
         tasks: "My Tasks",
         files: "Workspace Files",
         team: "Team Directory",
+        bench: "Bench",
         meeting: "Meetings",
         message: "Team Messages",
         helpdesk: "Helpdesk & Support",
@@ -6125,6 +6156,178 @@
         root.querySelectorAll("[data-team-emp]").forEach(card => {
           card.onclick = () => openTeamMemberModal(card.dataset.teamEmp);
           card.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openTeamMemberModal(card.dataset.teamEmp); } };
+        });
+        return;
+      }
+
+      if (k === "bench") {
+        const emps = Array.isArray(db.employees) ? db.employees : [];
+        const activeProjects = (db.projects || []).filter(p => String(p.status || "").toLowerCase() !== "completed");
+        const activeProjMap = new Map(activeProjects.map(p => [p.id, p]));
+        const projectMembers = Array.isArray(db.project_members) ? db.project_members : [];
+
+        const staffRows = emps
+          .filter(emp => {
+            const em = String(emp.email || "").trim().toLowerCase();
+            return emp.id !== "ceo" && String(emp.role || "").toLowerCase() !== "ceo" && em !== "ceo@hynastudio.com" && em !== "vigneshvelappan73051@gmail.com";
+          })
+          .map(emp => {
+            const prof = HynaDB.getEmployeeProfile(db, emp);
+            const empName = String(prof.fullName || emp.name || "").trim().toLowerCase();
+            const empEmail = String(prof.email || emp.email || "").trim().toLowerCase();
+            const assignedProjIds = new Set();
+
+            projectMembers.forEach(pm => {
+              if (pm.employee_id === emp.id && activeProjMap.has(pm.project_id)) {
+                assignedProjIds.add(pm.project_id);
+              }
+            });
+
+            activeProjects.forEach(p => {
+              const leadBase = String(p.lead_name || "").split(" (")[0].trim().toLowerCase();
+              if ((p.lead_id && p.lead_id === emp.id) || (empName && leadBase && leadBase === empName)) {
+                assignedProjIds.add(p.id);
+              }
+              const tasks = Array.isArray(p.tasks) ? p.tasks : [];
+              const hasActiveTask = tasks.some(t => {
+                if (t.status === "Completed") return false;
+                if (t.assignee_id && t.assignee_id === emp.id) return true;
+                return [t.assignee, t.reviewer, t.tester].some(lbl => {
+                  const raw = String(lbl || "").trim().toLowerCase();
+                  if (!raw) return false;
+                  const base = raw.split(" (")[0].trim();
+                  return (empName && (base === empName || raw === empName)) || (empEmail && raw.includes(empEmail));
+                });
+              });
+              if (hasActiveTask) assignedProjIds.add(p.id);
+            });
+
+            const activeProjList = Array.from(assignedProjIds).map(pid => activeProjMap.get(pid)).filter(Boolean);
+            return {
+              emp,
+              prof,
+              activeProjList,
+              isBench: activeProjList.length === 0,
+              xp: typeof HynaDB.computeXP === "function" ? HynaDB.computeXP(db, emp.id) : 0
+            };
+          });
+
+        const benchRows = staffRows.filter(r => r.isBench);
+        const allocatedRows = staffRows.filter(r => !r.isBench);
+        const viewTab = window._hynaBenchTab || "bench";
+        const q = (window._hynaBenchSearch || "").trim().toLowerCase();
+        const deptFilter = window._hynaBenchDept || "All";
+        const depts = Array.from(new Set(staffRows.map(r => (r.prof.department || r.emp.department || "Engineering").trim()).filter(Boolean)));
+        const baseList = viewTab === "allocated" ? allocatedRows : (viewTab === "all" ? staffRows : benchRows);
+        const filtered = baseList.filter(r => {
+          const dept = (r.prof.department || r.emp.department || "Engineering").trim();
+          if (deptFilter !== "All" && dept.toLowerCase() !== deptFilter.toLowerCase()) return false;
+          if (!q) return true;
+          return [r.prof.fullName, r.prof.designation, dept, r.prof.email, r.prof.skills, r.prof.location]
+            .some(v => String(v || "").toLowerCase().includes(q));
+        });
+
+        root.innerHTML = `
+          <div class="hd" style="flex-wrap:wrap;gap:12px">
+            <div>
+              <h1>${esc(pageTitle)}</h1>
+              <div class="sub">Team members not currently allocated to an active project — available for upcoming assignments.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="tag ok">${benchRows.length} On Bench</span>
+              <span class="tag p">${allocatedRows.length} Allocated</span>
+              <span class="tag">${staffRows.length} Total Staff</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#f1f5f9;border:1px solid #e2e8f0">
+              <button type="button" class="pill ${viewTab === 'bench' ? 'on' : ''}" data-bench-tab="bench" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'bench' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">On Bench (${benchRows.length})</button>
+              <button type="button" class="pill ${viewTab === 'allocated' ? 'on' : ''}" data-bench-tab="allocated" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'allocated' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">Allocated (${allocatedRows.length})</button>
+              <button type="button" class="pill ${viewTab === 'all' ? 'on' : ''}" data-bench-tab="all" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'all' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">All (${staffRows.length})</button>
+            </div>
+            <input id="bench-search-inp" class="search" style="flex:1;min-width:200px;margin:0" placeholder="Search bench by name, role, or skill..." value="${esc(window._hynaBenchSearch || "")}">
+            <select id="bench-dept-sel" style="padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font:inherit;font-size:13px;color:var(--tx)">
+              <option value="All">All Departments</option>
+              ${depts.map(d => `<option value="${esc(d)}"${deptFilter === d ? " selected" : ""}>${esc(d)}</option>`).join("")}
+            </select>
+          </div>
+
+          ${filtered.length ? `
+            <div class="team-grid">
+              ${filtered.map(row => {
+                const emp = row.emp;
+                const prof = row.prof;
+                const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
+                const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+                const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
+                const isMe = emp.id === actor.id || (actor.email && prof.email && prof.email.toLowerCase() === actor.email.toLowerCase());
+                const statusBadge = row.isBench
+                  ? `<span class="tag ok" style="font-size:10px;padding:2px 8px">On Bench</span>`
+                  : `<span class="tag p" style="font-size:10px;padding:2px 8px">${row.activeProjList.length} Project${row.activeProjList.length === 1 ? "" : "s"}</span>`;
+                return `
+                  <div class="team-card" data-bench-emp="${esc(emp.id)}" role="button" tabindex="0">
+                    <div class="team-card-top">
+                      <div class="team-avatar-sq" style="background:${emp.avatarBg || '#fde8d7'};color:${emp.avatarColor || '#0f1230'}">
+                        ${hasPhoto ? `<img src="${prof.photoDataUrl}" alt="${esc(prof.fullName)}">` : esc(initials)}
+                      </div>
+                      <div style="flex:1;min-width:0">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                          <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                            <span class="team-card-name">${esc(prof.fullName)}</span>
+                            <span class="team-verified" title="Verified Team Member">✓</span>
+                            ${isMe ? `<span class="tag ok" style="font-size:10px;padding:2px 7px">You</span>` : ""}
+                          </div>
+                          ${statusBadge}
+                        </div>
+                        <div class="team-card-role">${esc(prof.designation || "Employee")} · ${esc(prof.department || emp.department || "Engineering")}</div>
+                        <div class="team-card-xp">
+                          <span style="color:#f59e0b">★</span>
+                          <span>${row.xp} XP</span>
+                          <span class="team-xp-muted">${row.isBench ? "Available for allocation" : esc(row.activeProjList.map(p => p.name).slice(0, 2).join(", "))}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="team-card-foot">
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
+                        ${skillList.length ? skillList.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="team-skill-pill">${esc(prof.location || prof.department || "Staff")}</span>`}
+                      </div>
+                      <span class="team-view-pill">View Profile →</span>
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="card">
+              <div class="empty">
+                <b>${viewTab === "bench" ? "No employees currently on the bench" : "No matching staff members"}</b>
+                ${viewTab === "bench" ? "All registered team members are currently assigned to active projects." : "Try clearing the search or department filter."}
+              </div>
+            </div>
+          `}
+        `;
+
+        root.querySelectorAll("[data-bench-tab]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaBenchTab = btn.getAttribute("data-bench-tab") || "bench";
+            renderEmployeeModule("bench", "Bench");
+          };
+        });
+        const bsEl = document.getElementById("bench-search-inp");
+        if (bsEl) bsEl.oninput = ev => {
+          window._hynaBenchSearch = ev.target.value || "";
+          renderEmployeeModule("bench", "Bench");
+          const re = document.getElementById("bench-search-inp");
+          if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.length); } catch (e) { } }
+        };
+        const bdEl = document.getElementById("bench-dept-sel");
+        if (bdEl) bdEl.onchange = ev => {
+          window._hynaBenchDept = ev.target.value || "All";
+          renderEmployeeModule("bench", "Bench");
+        };
+        root.querySelectorAll("[data-bench-emp]").forEach(card => {
+          card.onclick = () => openTeamMemberModal(card.dataset.benchEmp);
+          card.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openTeamMemberModal(card.dataset.benchEmp); } };
         });
         return;
       }
@@ -7265,16 +7468,24 @@
     go("dashboard", "Dashboard");
 
     /* Toast helper */
-    function toast(msg) {
+    function toast(msg, kind = "") {
       const t = document.createElement("div");
-      t.className = "toast";
-      t.textContent = msg;
+      t.className = "toast" + (kind ? " " + kind : "");
+      if (kind === "ok") {
+        t.innerHTML = `<span>✓</span><span>${esc(msg)}</span>`;
+      } else if (kind === "er") {
+        t.innerHTML = `<span>✕</span><span>${esc(msg)}</span>`;
+      } else if (kind === "wr") {
+        t.innerHTML = `<span>!</span><span>${esc(msg)}</span>`;
+      } else {
+        t.textContent = msg;
+      }
       document.body.appendChild(t);
       setTimeout(() => {
         t.style.opacity = '0';
         t.style.transform = 'translateY(8px)';
         setTimeout(() => t.remove(), 250);
-      }, 2200);
+      }, 2600);
     }
 
     /* Modal Helpers */
@@ -8718,44 +8929,158 @@ Chief Executive Officer | HynaStudio`;
       renderProjectDetail(projectId);
     }
 
+    function doesKanbanLabelMatchActor(label, actor, db) {
+      if (!label || !actor) return false;
+      const raw = String(label || "").trim().toLowerCase();
+      if (!raw) return false;
+      const base = raw.split(" (")[0].trim();
+      const actorName = String(actor.name || "").trim().toLowerCase();
+      const actorEmail = String(actor.email || "").trim().toLowerCase();
+      const empRec = (db && Array.isArray(db.employees) ? db.employees : []).find(e =>
+        (actor.id && e.id === actor.id) ||
+        (actorEmail && e.email && String(e.email).trim().toLowerCase() === actorEmail) ||
+        (actorName && e.name && String(e.name).trim().toLowerCase() === actorName)
+      );
+      const names = new Set([actorName, empRec && String(empRec.name || "").trim().toLowerCase()].filter(Boolean));
+      const emails = new Set([actorEmail, empRec && String(empRec.email || "").trim().toLowerCase()].filter(Boolean));
+      if (names.has(base) || names.has(raw)) return true;
+      for (const em of emails) {
+        if (em && raw.includes(em)) return true;
+      }
+      return false;
+    }
+
+    function isActorProjectLead(project, actor, db) {
+      if (!project || !actor) return false;
+      const actorName = String(actor.name || "").trim().toLowerCase();
+      const actorEmail = String(actor.email || "").trim().toLowerCase();
+      const empRec = (db && Array.isArray(db.employees) ? db.employees : []).find(e =>
+        (actor.id && e.id === actor.id) ||
+        (actorEmail && e.email && String(e.email).trim().toLowerCase() === actorEmail) ||
+        (actorName && e.name && String(e.name).trim().toLowerCase() === actorName)
+      );
+      if (project.lead_id && ((actor.id && project.lead_id === actor.id) || (empRec && project.lead_id === empRec.id))) {
+        return true;
+      }
+      if (project.lead_name && doesKanbanLabelMatchActor(project.lead_name, actor, db)) {
+        return true;
+      }
+      if (HynaDB.isAdmin(actor) && project.lead_id === "emp_vignesh" && actorName.includes("vignesh")) {
+        return true;
+      }
+      const members = (db && Array.isArray(db.project_members)) ? db.project_members : [];
+      return members.some(pm =>
+        pm.project_id === project.id &&
+        /lead/i.test(String(pm.role || pm.roleBadge || "")) &&
+        ((actor.id && pm.employee_id === actor.id) || (empRec && pm.employee_id === empRec.id) || doesKanbanLabelMatchActor(pm.employee_name, actor, db))
+      );
+    }
+
+    function isActorTaskReviewer(task, actor, db) {
+      return Boolean(task && task.reviewer && doesKanbanLabelMatchActor(task.reviewer, actor, db));
+    }
+
+    function isActorTaskTester(task, actor, db) {
+      return Boolean(task && task.tester && doesKanbanLabelMatchActor(task.tester, actor, db));
+    }
+
+    function isActorTaskAssignee(task, actor, db) {
+      if (!task || !actor) return false;
+      const empRec = (db && Array.isArray(db.employees) ? db.employees : []).find(e =>
+        (actor.id && e.id === actor.id) ||
+        (actor.email && e.email && String(e.email).trim().toLowerCase() === String(actor.email).trim().toLowerCase())
+      );
+      if (task.assignee_id && ((actor.id && task.assignee_id === actor.id) || (empRec && task.assignee_id === empRec.id))) {
+        return true;
+      }
+      return Boolean(task.assignee && doesKanbanLabelMatchActor(task.assignee, actor, db));
+    }
+
     function canActorManageKanban(project) {
       const actor = HynaDB.resolveCurrentUser();
       if (!actor) return false;
       if (HynaDB.isAdmin(actor)) return true;
-      const actorName = String(actor.name || "").trim().toLowerCase();
-      const leadRaw = String((project && project.lead_name) || "").split(" (")[0].trim().toLowerCase();
-      return Boolean((project && project.lead_id && actor.id === project.lead_id) || (actorName && leadRaw && actorName === leadRaw));
+      const db = HynaDB.load();
+      return isActorProjectLead(project, actor, db);
     }
 
     function isTaskAssignedToActor(task, actor) {
       if (!task || !actor) return false;
-      const aName = String(actor.name || "").trim().toLowerCase();
-      const aEmail = String(actor.email || "").trim().toLowerCase();
-      const tAssignee = String(task.assignee || "").trim().toLowerCase();
-      const tRev = String(task.reviewer || "").trim().toLowerCase();
-      const tTest = String(task.tester || "").trim().toLowerCase();
-      if (task.assignee_id && actor.id && task.assignee_id === actor.id) return true;
-      if (aName && (tAssignee === aName || tAssignee.includes(aName) || tRev.includes(aName) || tTest.includes(aName))) return true;
-      if (aEmail && (tAssignee.includes(aEmail) || tRev.includes(aEmail) || tTest.includes(aEmail))) return true;
-      return false;
+      const db = HynaDB.load();
+      return isActorTaskAssignee(task, actor, db) || isActorTaskReviewer(task, actor, db) || isActorTaskTester(task, actor, db);
     }
 
-    function onKanbanStatusChange(projectId, taskId, newStatus) {
+    function onKanbanStatusChange(projectId, taskId, newStatus, source = "button") {
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
       const proj = (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
-      if (!canActorManageKanban(proj) && !isTaskAssignedToActor(task, actor)) {
-        toast("You can only update status for tasks assigned to you");
+      if (!proj || !task) return;
+
+      const oldStatus = task.status || "To Do";
+      if (oldStatus === newStatus) return;
+
+      const isLead = isActorProjectLead(proj, actor, db);
+      const isRev = isActorTaskReviewer(task, actor, db);
+      const isTest = isActorTaskTester(task, actor, db);
+      const isAssignee = isActorTaskAssignee(task, actor, db);
+
+      if (source === "select" && !isLead) {
+        toast("You cannot do this operation — only the Team Lead can select this step", "er");
         renderProjectDetail(projectId);
         return;
       }
+
+      if (newStatus === "Testing") {
+        if (!task.reviewer) {
+          toast("Allocate a Reviewer first — only the allocated Reviewer can pass to Testing", "wr");
+          renderProjectDetail(projectId);
+          return;
+        }
+        if (!isRev) {
+          toast("You cannot do this operation — only the allocated Reviewer can pass to Testing", "er");
+          renderProjectDetail(projectId);
+          return;
+        }
+      }
+
+      if (newStatus === "Completed") {
+        if (!task.tester) {
+          toast("Allocate a Tester first — only the allocated Tester can pass to Completed", "wr");
+          renderProjectDetail(projectId);
+          return;
+        }
+        if (!isTest) {
+          toast("You cannot do this operation — only the allocated Tester can pass to Completed", "er");
+          renderProjectDetail(projectId);
+          return;
+        }
+      }
+
+      if (oldStatus === "Completed" && newStatus === "To Do" && !isLead && !isTest) {
+        toast("You cannot do this operation — only the Team Lead or allocated Tester can reopen", "er");
+        renderProjectDetail(projectId);
+        return;
+      }
+
+      if (!isLead && !isAssignee && !isRev && !isTest) {
+        toast("You cannot do this operation — task is not assigned to you", "er");
+        renderProjectDetail(projectId);
+        return;
+      }
+
+      if (source === "button" && (newStatus === "In Progress" || newStatus === "In Review") && !isLead && !isAssignee) {
+        toast("You cannot do this operation — only the Assignee or Team Lead can move this task", "er");
+        renderProjectDetail(projectId);
+        return;
+      }
+
       try {
         HynaDB.updateProjectTaskStatus(projectId, taskId, newStatus, actor);
-        toast("Updated " + taskId + " to " + newStatus);
+        toast("Updated " + taskId + " to " + newStatus, "ok");
         renderProjectDetail(projectId);
       } catch (err) {
-        toast("Error: " + err.message);
+        toast("Error: " + err.message, "er");
       }
     }
 
@@ -8823,11 +9148,12 @@ Chief Executive Officer | HynaStudio`;
 
     function onKanbanRoleChange(projectId, taskId, field, value) {
       if (field !== "reviewer" && field !== "tester") return;
+      const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
       const proj = (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
-      if (!canActorManageKanban(proj)) {
-        toast("Only Team Lead or Admin can edit the Kanban board");
+      if (!isActorProjectLead(proj, actor, db)) {
+        toast("You cannot do this operation — only the Team Lead can select Reviewer and Tester", "er");
         renderProjectDetail(projectId);
         return;
       }
@@ -8835,7 +9161,7 @@ Chief Executive Officer | HynaStudio`;
       if (!task) return;
       task[field] = value || "";
       HynaDB.save(db);
-      toast(`${field === "reviewer" ? "Reviewer" : "Tester"} updated for ${taskId}`);
+      toast(`${field === "reviewer" ? "Reviewer" : "Tester"} updated for ${taskId}`, "ok");
       renderProjectDetail(projectId);
     }
 
@@ -9706,19 +10032,19 @@ Chief Executive Officer | HynaStudio`;
           const priColor = t.priority === "High" ? "#ea580c" : (t.priority === "Medium" ? "#0284c7" : "#64748b");
           const priBg = t.priority === "High" ? "rgba(234, 88, 12, 0.1)" : (t.priority === "Medium" ? "rgba(2, 132, 199, 0.1)" : "rgba(100, 116, 139, 0.1)");
           const isDone = t.status === "Completed";
-          const nextBtn = t.status === "To Do" ? `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'In Progress')">Start →</button>`
-            : (t.status === "In Progress" ? `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'In Review')">Review →</button>`
-              : (t.status === "In Review" ? `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'Testing')">Test →</button>`
-                : (t.status === "Testing" ? `<button class="pill ok" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'Completed')">Done ✓</button>`
-                  : `<button class="pill" style="padding:4px 9px;font-size:11px" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'To Do')">Reopen</button>`)));
+          const nextBtn = t.status === "To Do" ? `<button class="pill" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'In Progress', 'button')">Start →</button>`
+            : (t.status === "In Progress" ? `<button class="pill" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'In Review', 'button')">Review →</button>`
+              : (t.status === "In Review" ? `<button class="pill" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'Testing', 'button')">Test →</button>`
+                : (t.status === "Testing" ? `<button class="pill ok" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'Completed', 'button')">Done ✓</button>`
+                  : `<button class="pill" style="padding:4px 9px;font-size:11px;white-space:nowrap" onclick="onKanbanStatusChange('${p.id}', '${t.id}', 'To Do', 'button')">Reopen</button>`)));
 
           return `
             <div class="ws-issue-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                <span class="proj-key-pill" style="font-size:10px;white-space:nowrap;flex-shrink:0">${esc(t.id)}</span>
-                <div style="display:flex;gap:4px">
-                  <span class="tag" style="font-size:9px">${esc(t.type || "TASK")}</span>
-                  <span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:${priBg};color:${priColor}">${esc(t.priority || "MEDIUM")}</span>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%">
+                <span class="proj-key-pill" style="font-size:10px;white-space:nowrap;flex-shrink:0;max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(t.id)}</span>
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;max-width:100%">
+                  <span class="tag" style="font-size:9px;padding:2px 7px;white-space:nowrap;line-height:1.3">${esc(t.type || "TASK")}</span>
+                  <span style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;line-height:1.3;background:${priBg};color:${priColor}">${esc(t.priority || "MEDIUM")}</span>
                 </div>
               </div>
 
@@ -9735,7 +10061,7 @@ Chief Executive Officer | HynaStudio`;
                 <b style="color:#0f1230;font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.assignee || "Unassigned")}</b>
               </div>
 
-              ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject) ? (() => {
+              ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject || isAssignedToMe(t)) ? (() => {
                 const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
                 const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
                 const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
@@ -9744,7 +10070,7 @@ Chief Executive Officer | HynaStudio`;
                 return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
-                    ${canManageProject ? `
+                    ${(canManageProject || isAssignedToMe(t)) ? `
                       <select onchange="onKanbanRoleChange('${p.id}', '${t.id}', 'reviewer', this.value)" style="min-width:0;flex:1;max-width:130px;width:100%;box-sizing:border-box;overflow:hidden;white-space:nowrap;padding:3px 8px;border-radius:8px;border:1px solid #ddd6fe;background:#f5f3ff;color:#7c3aed;font-size:10.5px;font-weight:700;cursor:pointer;text-overflow:ellipsis">
                         <option value="">Unassigned</option>
                         ${empOpts.map(lbl => `<option value="${esc(lbl)}" ${revVal === lbl ? 'selected' : ''}>${esc(lbl)}</option>`).join("")}
@@ -9755,7 +10081,7 @@ Chief Executive Officer | HynaStudio`;
                   </div>
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${shieldSvg} Tester:</span>
-                    ${canManageProject ? `
+                    ${(canManageProject || isAssignedToMe(t)) ? `
                       <select onchange="onKanbanRoleChange('${p.id}', '${t.id}', 'tester', this.value)" style="min-width:0;flex:1;max-width:130px;width:100%;box-sizing:border-box;overflow:hidden;white-space:nowrap;padding:3px 8px;border-radius:8px;border:1px solid #fde68a;background:#fffbeb;color:#d97706;font-size:10.5px;font-weight:700;cursor:pointer;text-overflow:ellipsis">
                         <option value="">Unassigned</option>
                         ${empOpts.map(lbl => `<option value="${esc(lbl)}" ${testVal === lbl ? 'selected' : ''}>${esc(lbl)}</option>`).join("")}
@@ -9794,9 +10120,9 @@ Chief Executive Officer | HynaStudio`;
                 `;
               })() : ""}
 
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${(canManageProject || isAssignedToMe(t)) ? `
-                  <select onchange="onKanbanStatusChange('${p.id}', '${t.id}', this.value)" style="border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;color:var(--tx);background:#fff">
+                  <select onchange="onKanbanStatusChange('${p.id}', '${t.id}', this.value, 'select')" style="min-width:0;max-width:100%;border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;color:var(--tx);background:#fff">
                     <option value="To Do" ${t.status === 'To Do' ? 'selected' : ''}>To Do</option>
                     <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
                     <option value="In Review" ${t.status === 'In Review' ? 'selected' : ''}>In Review</option>
