@@ -9025,6 +9025,19 @@ Chief Executive Officer | HynaStudio`;
       const isTest = isActorTaskTester(task, actor, db);
       const isAssignee = isActorTaskAssignee(task, actor, db);
 
+      if (oldStatus === "To Do" && newStatus === "In Progress") {
+        if (!task.assignee || String(task.assignee).trim().toLowerCase() === "unassigned") {
+          toast("Allocate a member first — only the allocated member can start this task", "wr");
+          renderProjectDetail(projectId);
+          return;
+        }
+        if (!isAssignee) {
+          toast("You cannot do this operation — only the allocated member can start this task", "er");
+          renderProjectDetail(projectId);
+          return;
+        }
+      }
+
       if (source === "select" && !isLead) {
         toast("You cannot do this operation — only the Team Lead can select this step", "er");
         renderProjectDetail(projectId);
@@ -9069,8 +9082,8 @@ Chief Executive Officer | HynaStudio`;
         return;
       }
 
-      if (source === "button" && (newStatus === "In Progress" || newStatus === "In Review") && !isLead && !isAssignee) {
-        toast("You cannot do this operation — only the Assignee or Team Lead can move this task", "er");
+      if (source === "button" && newStatus === "In Review" && !isLead && !isAssignee) {
+        toast("You cannot do this operation — only the Assignee or Team Lead can send this task for review", "er");
         renderProjectDetail(projectId);
         return;
       }
