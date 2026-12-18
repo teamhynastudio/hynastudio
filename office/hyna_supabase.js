@@ -1,13 +1,11 @@
 (function (global) {
   "use strict";
-
   const SUPABASE_URL = "https://dswfycotgaqcxmzhvfkg.supabase.co";
   const SUPABASE_KEY = "sb_publishable_uZXU9WKEoRkxk4VJRQ9Ibg_LiSsdiM3";
   const DB_KEY = "hyna_office_db_v1";
   const FILES_KEY = "hyna_admin_files";
   const MEETINGS_KEY = "hyna_admin_meetings";
   const MESSAGES_KEY = "hyna_admin_messages";
-
   const trackedIds = {};
   let pushTimer = null;
   let errorNotified = false;
@@ -943,18 +941,18 @@
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
-          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
-            password: prevRec.password || null,
-            temp_password: prevRec.password ? null : (prevRec.temp_password || null),
-            has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
-            must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
-            personalEmail: prevRec.personalEmail || ""
-          } : {},
-          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
-            ? (authRec.password
+            prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+              password: prevRec.password || null,
+              temp_password: prevRec.password ? null : (prevRec.temp_password || null),
+              has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
+              must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
+              personalEmail: prevRec.personalEmail || ""
+            } : {},
+            authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+              ? (authRec.password
                 ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
                 : (prevRec.password ? { personalEmail: authRec.personalEmail || prevRec.personalEmail || "" } : authRec))
-            : {});
+              : {});
         });
 
         const mappedProjs = projR.map(p => ({
@@ -1241,8 +1239,8 @@
         const prevEmp = byEmail[em] || {};
         const mergedAuth = authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
           ? (authRec.password
-              ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
-              : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
+            ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+            : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
           : {};
         byEmail[em] = Object.assign({}, prevEmp, {
           id: cloudEmp.id,
