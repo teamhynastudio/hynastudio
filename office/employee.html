@@ -6370,11 +6370,6 @@
               <h1>${esc(pageTitle)}</h1>
               <div class="sub">${isReviewMode ? "My Review — Tasks assigned to you by Team Lead for review. Inspect submissions, approve, or request changes." : (isApprovalMode ? "My Approval — Track your Review & Test submission status (Submitted / Not Submitted) for your assigned tasks." : "My Test — Tasks assigned to you by Team Lead for testing. Verify deliverables, upload PDF/image evidence, and submit observations.")}</div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe">👁 My Review (${pendingReviewTasks.length} Pending)</span>
-              <span class="tag" style="background:#fffbeb;color:#d97706;border:1px solid #fde68a">🧪 My Test (${activeTestTasks.length} Active)</span>
-              <span class="tag" style="background:#ecfdf5;color:#059669;border:1px solid #a7f3d0">✓ My Approval (${submittedApprovalTasks.length}/${approvalTasks.length})</span>
-            </div>
           </div>
 
           <div class="card" style="padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -6407,13 +6402,13 @@
           ${isReviewMode ? `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownReviewTasks.length ? shownReviewTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
-                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+          const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6461,21 +6456,21 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No review tasks found</b>No tasks are currently assigned to you for review in this filter.</div></div>
               `}
             </div>
           ` : (isApprovalMode ? `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownApprovalTasks.length ? shownApprovalTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const revOk = isApprovalReviewSubmitted(t);
-                const testOk = isApprovalTestSubmitted(t);
-                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
-                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
-                const revRejected = wfStatus === "Review Rejected / Changes Required" || (latestRev && latestRev.decision === "rejected");
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const revOk = isApprovalReviewSubmitted(t);
+          const testOk = isApprovalTestSubmitted(t);
+          const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+          const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+          const revRejected = wfStatus === "Review Rejected / Changes Required" || (latestRev && latestRev.decision === "rejected");
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6510,19 +6505,19 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No approval tasks found</b>Tasks assigned to you will show their Review &amp; Test submission status here.</div></div>
               `}
             </div>
           ` : `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownTestTasks.length ? shownTestTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6565,7 +6560,7 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No testing tasks found</b>No tasks are currently assigned to you for testing in this filter.</div></div>
               `}
             </div>
@@ -9501,8 +9496,8 @@ Chief Executive Officer | HynaStudio`;
           </div>
           <div style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px">
             ${isImg
-              ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
-              : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
+          ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
+          : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
           </div>
         </div>
       `;
@@ -10962,12 +10957,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject || isAssignedToMe(t)) ? (() => {
-                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-                const revVal = t.reviewer || "";
-                const testVal = t.tester || "";
-                return `
+              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+              const revVal = t.reviewer || "";
+              const testVal = t.tester || "";
+              return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${(canManageProject || isAssignedToMe(t)) ? `
@@ -10991,14 +10986,14 @@ Chief Executive Officer | HynaStudio`;
                     `}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               ${isDone ? (() => {
-                const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
-                const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-                const canUploadComp = canManageProject || isAssignedToMe(t);
-                const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
-                return t.completionFileName ? `
+              const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+              const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+              const canUploadComp = canManageProject || isAssignedToMe(t);
+              const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
+              return t.completionFileName ? `
                   <div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #f1f5f9">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                       <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span>
@@ -11018,7 +11013,7 @@ Chief Executive Officer | HynaStudio`;
                     ` : ''}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${(canManageProject || isAssignedToMe(t)) ? `
