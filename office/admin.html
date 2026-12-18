@@ -14943,16 +14943,51 @@ Enterprise Administration Team`;
       refreshActiveWorkspace(projectId);
     }
 
+    window._hynaStagedModuleFiles = window._hynaStagedModuleFiles || {};
+
+    function renderStagedModuleFilesBar(projectId) {
+      const bar = document.getElementById("ws-staged-files-bar");
+      if (!bar) return;
+      const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
+      if (!staged.length) {
+        bar.innerHTML = "";
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      bar.innerHTML = staged.map((item, idx) => `
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700">
+          📄 ${esc(item.file.name)} (${esc(item.sizeLabel)})
+          <button type="button" onclick="removeStagedModuleFile('${projectId}', ${idx})" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:900;padding:0 2px" title="Remove">✕</button>
+        </span>
+      `).join("");
+    }
+
+    function removeStagedModuleFile(projectId, idx) {
+      const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
+      staged.splice(idx, 1);
+      window._hynaStagedModuleFiles[projectId] = staged;
+      renderStagedModuleFilesBar(projectId);
+    }
+
     function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!canActorManageKanban(proj)) {
+        toast("Only Team Lead or Admin can create modules");
+        return;
+      }
       const titleInput = $("#ws-new-task-title");
       const typeInput = $("#ws-new-task-type");
       const priorityInput = $("#ws-new-task-priority");
       const assigneeInput = $("#ws-new-task-assignee");
 
       const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
-      if (!summary) {
-        toast("Module title is required");
+      const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
+
+      if (!summary && !staged.length) {
+        toast("Module title or uploaded file is required");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -14960,14 +14995,57 @@ Enterprise Administration Team`;
       const type = typeInput ? typeInput.value : "Task";
       const priority = priorityInput ? priorityInput.value : "Medium";
       const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
 
       try {
+        if (staged.length) {
+          const created = [];
+          staged.forEach(item => {
+            const taskSummary = (staged.length === 1 && summary) ? summary : (summary ? `${summary} — ${item.file.name}` : item.file.name);
+            let newTask;
+            try {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary: taskSummary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: item.fileUrl,
+                uploadedModule: true
+              }, actor);
+            } catch (quotaErr) {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary: taskSummary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: "",
+                uploadedModule: true
+              }, actor);
+            }
+            if (item.fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertModuleFile === "function") {
+              HynaSupabase.upsertModuleFile(projectId, newTask.id, item.file.name, item.sizeLabel, item.fileUrl, actor.name || "Admin").catch(() => { });
+            }
+            created.push(newTask);
+          });
+          window._hynaStagedModuleFiles[projectId] = [];
+          if (titleInput) titleInput.value = "";
+          toast(created.length === 1 ? `Created module ${created[0].id} (${staged[0].file.name})` : `Created ${created.length} modules`);
+          refreshActiveWorkspace(projectId);
+          return;
+        }
+
         const newTask = HynaDB.createProjectTask(projectId, {
           summary,
           type,
           priority,
           assignee: assigneeName,
-          assigneeRole: assigneeName.includes("Intern") ? "Intern" : "Engineer"
+          assigneeRole
         }, actor);
         toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
@@ -14985,17 +15063,12 @@ Enterprise Administration Team`;
     function handleUploadModuleFiles(projectId, fileList) {
       const files = fileList ? Array.from(fileList) : [];
       if (!files.length) return;
-      const actor = HynaDB.resolveCurrentUser();
-      const titleInput = $("#ws-new-task-title");
-      const typeInput = $("#ws-new-task-type");
-      const priorityInput = $("#ws-new-task-priority");
-      const assigneeInput = $("#ws-new-task-assignee");
-
-      const customTitle = (titleInput && titleInput.value ? titleInput.value : "").trim();
-      const type = typeInput ? typeInput.value : "Task";
-      const priority = priorityInput ? priorityInput.value : "Medium";
-      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
-      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!canActorManageKanban(proj)) {
+        toast("Only Team Lead or Admin can upload modules");
+        return;
+      }
 
       Promise.all(files.map(file => new Promise(resolve => {
         const sizeLabel = file.size >= 1048576
@@ -15014,49 +15087,11 @@ Enterprise Administration Team`;
           resolve({ file, sizeLabel, fileUrl: "" });
         }
       }))).then(items => {
-        const created = [];
-        try {
-          items.forEach((item, idx) => {
-            const summary = (items.length === 1 && customTitle) ? customTitle : item.file.name;
-            let newTask;
-            try {
-              newTask = HynaDB.createProjectTask(projectId, {
-                summary,
-                type,
-                priority,
-                assignee: assigneeName,
-                assigneeRole,
-                fileName: item.file.name,
-                fileSize: item.sizeLabel,
-                fileUrl: item.fileUrl,
-                uploadedModule: true
-              }, actor);
-            } catch (quotaErr) {
-              newTask = HynaDB.createProjectTask(projectId, {
-                summary,
-                type,
-                priority,
-                assignee: assigneeName,
-                assigneeRole,
-                fileName: item.file.name,
-                fileSize: item.sizeLabel,
-                fileUrl: "",
-                uploadedModule: true
-              }, actor);
-            }
-            if (item.fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertModuleFile === "function") {
-              HynaSupabase.upsertModuleFile(projectId, newTask.id, item.file.name, item.sizeLabel, item.fileUrl, actor.name || "Admin").catch(() => { });
-            }
-            created.push(newTask);
-          });
-          if (titleInput && items.length === 1 && customTitle) titleInput.value = "";
-          toast(created.length === 1
-            ? `Uploaded module ${created[0].id} (${items[0].file.name})`
-            : `Uploaded ${created.length} modules`);
-          refreshActiveWorkspace(projectId);
-        } catch (err) {
-          toast("Error uploading module: " + err.message);
-        }
+        window._hynaStagedModuleFiles[projectId] = items;
+        renderStagedModuleFilesBar(projectId);
+        toast(items.length === 1
+          ? `Attached "${items[0].file.name}" — click + Create Module to save`
+          : `Attached ${items.length} files — click + Create Module to save`);
       });
     }
 
@@ -15809,6 +15844,7 @@ Enterprise Administration Team`;
                 <button type="button" class="pill p" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700" onclick="quickCreateModuleIssue('${p.id}')">+ Create Module</button>
               </div>
             </div>
+            <div id="ws-staged-files-bar" style="display:none;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
           </div>
 
           <!-- Search and Filter Bar -->
@@ -15930,12 +15966,12 @@ Enterprise Administration Team`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject) ? (() => {
-                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-                const revVal = t.reviewer || "";
-                const testVal = t.tester || "";
-                return `
+              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+              const revVal = t.reviewer || "";
+              const testVal = t.tester || "";
+              return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${canManageProject ? `
@@ -15959,7 +15995,7 @@ Enterprise Administration Team`;
                     `}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${canManageProject ? `
