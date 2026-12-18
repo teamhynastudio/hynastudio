@@ -392,12 +392,36 @@
     const cs = db.company_settings || {};
     const empProfiles = (db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
     const taskRoles = {};
+    const taskWorkflow = {};
     projs.forEach(p => {
       (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
-        if (t && (t.reviewer || t.tester)) {
-          const tid = String(t.id || (p.key + "-" + (101 + idx)));
-          const fullTid = tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid);
+        if (!t) return;
+        const tid = String(t.id || (p.key + "-" + (101 + idx)));
+        const fullTid = tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid);
+        if (t.reviewer || t.tester) {
           taskRoles[fullTid] = { reviewer: t.reviewer || "", tester: t.tester || "" };
+        }
+        if (t.description || t.workflowStatus || t.submittedBy || t.submittedAt || t.submissionFileName || t.rejectionReason ||
+            (Array.isArray(t.reviewHistory) && t.reviewHistory.length) ||
+            (Array.isArray(t.testingHistory) && t.testingHistory.length) ||
+            (Array.isArray(t.activityHistory) && t.activityHistory.length)) {
+          taskWorkflow[fullTid] = {
+            description: t.description || "",
+            workflowStatus: t.workflowStatus || "",
+            submittedBy: t.submittedBy || "",
+            submittedAt: t.submittedAt || "",
+            submissionFileName: t.submissionFileName || "",
+            submissionFileSize: t.submissionFileSize || "",
+            submissionFileUrl: (t.submissionFileUrl && t.submissionFileUrl.length <= 400000) ? t.submissionFileUrl : "",
+            rejectionReason: t.rejectionReason || "",
+            reviewHistory: Array.isArray(t.reviewHistory) ? t.reviewHistory.slice(0, 20).map(r => Object.assign({}, r, {
+              attachmentUrl: (r && r.attachmentUrl && r.attachmentUrl.length <= 400000) ? r.attachmentUrl : ""
+            })) : [],
+            testingHistory: Array.isArray(t.testingHistory) ? t.testingHistory.slice(0, 20).map(r => Object.assign({}, r, {
+              attachmentUrl: (r && r.attachmentUrl && r.attachmentUrl.length <= 400000) ? r.attachmentUrl : ""
+            })) : [],
+            activityHistory: Array.isArray(t.activityHistory) ? t.activityHistory.slice(0, 40) : []
+          };
         }
       });
     });
@@ -421,7 +445,7 @@
       company_name: cs.companyName || "Hyna Studio",
       tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
       shift_policy: db.shift_policy || "09:00 AM",
-      extra: Object.assign({}, cs, { _employee_profiles: empProfiles, _employee_auth: empAuth, _task_roles: taskRoles })
+      extra: Object.assign({}, cs, { _employee_profiles: empProfiles, _employee_auth: empAuth, _task_roles: taskRoles, _task_workflow: taskWorkflow })
     }];
 
     const ceoRow = [{
@@ -909,10 +933,12 @@
         const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
         const cloudEmpAuth = (rawCsExtra && rawCsExtra._employee_auth && typeof rawCsExtra._employee_auth === "object") ? rawCsExtra._employee_auth : {};
         const cloudTaskRoles = (rawCsExtra && rawCsExtra._task_roles && typeof rawCsExtra._task_roles === "object") ? rawCsExtra._task_roles : {};
+        const cloudTaskWorkflow = (rawCsExtra && rawCsExtra._task_workflow && typeof rawCsExtra._task_workflow === "object") ? rawCsExtra._task_workflow : {};
         if (rawCsExtra) {
           delete rawCsExtra._employee_profiles;
           delete rawCsExtra._employee_auth;
           delete rawCsExtra._task_roles;
+          delete rawCsExtra._task_workflow;
         }
         const localEmpByEmail = {};
         (base.employees || []).forEach(le => {
@@ -989,6 +1015,7 @@
             const modFile = pdocR.find(df => df.project_id === p.id && (df.id === "modfile__" + fullTid || (df.kind === "module_pdf" && df.id === "modfile__" + cleanTid)));
             const compFile = pdocR.find(df => df.project_id === p.id && (df.id === "compfile__" + fullTid || (df.kind === "completion_pdf" && df.id === "compfile__" + cleanTid)));
             const roleMeta = cloudTaskRoles[fullTid] || cloudTaskRoles[cleanTid] || null;
+            const wfMeta = cloudTaskWorkflow[fullTid] || cloudTaskWorkflow[cleanTid] || null;
             const out = {
               id: cleanTid,
               summary: t.summary,
@@ -999,6 +1026,19 @@
               reviewer: (roleMeta && roleMeta.reviewer) || "",
               tester: (roleMeta && roleMeta.tester) || ""
             };
+            if (wfMeta) {
+              if (wfMeta.description) out.description = wfMeta.description;
+              if (wfMeta.workflowStatus) out.workflowStatus = wfMeta.workflowStatus;
+              if (wfMeta.submittedBy) out.submittedBy = wfMeta.submittedBy;
+              if (wfMeta.submittedAt) out.submittedAt = wfMeta.submittedAt;
+              if (wfMeta.submissionFileName) out.submissionFileName = wfMeta.submissionFileName;
+              if (wfMeta.submissionFileSize) out.submissionFileSize = wfMeta.submissionFileSize;
+              if (wfMeta.submissionFileUrl) out.submissionFileUrl = wfMeta.submissionFileUrl;
+              if (wfMeta.rejectionReason) out.rejectionReason = wfMeta.rejectionReason;
+              if (Array.isArray(wfMeta.reviewHistory)) out.reviewHistory = wfMeta.reviewHistory;
+              if (Array.isArray(wfMeta.testingHistory)) out.testingHistory = wfMeta.testingHistory;
+              if (Array.isArray(wfMeta.activityHistory)) out.activityHistory = wfMeta.activityHistory;
+            }
             if (modFile) {
               out.fileName = modFile.name || "";
               out.fileSize = modFile.size_label || "";
