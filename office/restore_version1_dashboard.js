@@ -1,7 +1,9 @@
 const fs = require('fs');
 
 console.log("Reading dashboard.html...");
-let html = fs.readFileSync('/Users/mac/hynastudio-office/dashboard.html', 'utf8');
+const path = require('path');
+const TARGET_FILE = process.env.HYNA_TARGET_HTML || path.join(__dirname, 'admin.html');
+let html = fs.readFileSync(TARGET_FILE, 'utf8');
 
 // 1. Put Version 1 HTML directly inside <section id="v-dashboard">
 const oldVDash = `        <!-- SECTION: Dashboard -->
@@ -266,5 +268,5 @@ if (html.includes(oldPostBroadcast)) {
   console.log("Updated postBroadcast to save bulletins to HynaDB.");
 }
 
-fs.writeFileSync('/Users/mac/hynastudio-office/dashboard.html', html);
+fs.writeFileSync(TARGET_FILE, html);
 console.log("dashboard.html successfully updated to show Version 1 Dashboard for both CEO and employees!");
