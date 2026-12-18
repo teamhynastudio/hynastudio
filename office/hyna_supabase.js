@@ -468,9 +468,9 @@
           taskRoles[fullTid] = { reviewer: t.reviewer || "", tester: t.tester || "" };
         }
         if (t.description || t.workflowStatus || t.submittedBy || t.submittedAt || t.submissionFileName || t.rejectionReason ||
-            (Array.isArray(t.reviewHistory) && t.reviewHistory.length) ||
-            (Array.isArray(t.testingHistory) && t.testingHistory.length) ||
-            (Array.isArray(t.activityHistory) && t.activityHistory.length)) {
+          (Array.isArray(t.reviewHistory) && t.reviewHistory.length) ||
+          (Array.isArray(t.testingHistory) && t.testingHistory.length) ||
+          (Array.isArray(t.activityHistory) && t.activityHistory.length)) {
           taskWorkflow[fullTid] = {
             description: t.description || "",
             workflowStatus: t.workflowStatus || "",
