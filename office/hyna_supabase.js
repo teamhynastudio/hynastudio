@@ -919,18 +919,18 @@
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
-            prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
-              password: prevRec.password || null,
-              temp_password: prevRec.password ? null : (prevRec.temp_password || null),
-              has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
-              must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
-              personalEmail: prevRec.personalEmail || ""
-            } : {},
-            authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
-              ? (authRec.password
+          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+            password: prevRec.password || null,
+            temp_password: prevRec.password ? null : (prevRec.temp_password || null),
+            has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
+            must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
+            personalEmail: prevRec.personalEmail || ""
+          } : {},
+          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+            ? (authRec.password
                 ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
                 : (prevRec.password ? { personalEmail: authRec.personalEmail || prevRec.personalEmail || "" } : authRec))
-              : {});
+            : {});
         });
 
         const mappedProjs = projR.map(p => ({
@@ -1164,8 +1164,8 @@
         const prevEmp = byEmail[em] || {};
         const mergedAuth = authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
           ? (authRec.password
-            ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
-            : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
+              ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+              : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
           : {};
         byEmail[em] = Object.assign({}, prevEmp, {
           id: cloudEmp.id,
