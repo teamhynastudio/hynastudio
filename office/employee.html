@@ -6254,18 +6254,7 @@
             </div>
           ` : ''}
 
-          ${projectTasks.length ? `
-          <div class="card">
-            ${projectTasks.map(t => `
-              <div class="row" style="margin-top:0;margin-bottom:10px;cursor:pointer" onclick="go('projects','Projects'); openProjectWorkspace('${esc(t.projectId)}')">
-                <div class="gr">
-                  <div>${esc(t.title)}</div>
-                  <div class="sub">${esc(t.projectName)} • ${esc(t.meta)}</div>
-                </div>
-                <span class="tag">${esc(t.status)}</span>
-              </div>
-            `).join('')}
-          </div>` : (!projs.length ? `<div class="card empty"><b>No projects added yet</b>Projects assigned to you will appear here.</div>` : '')}`;
+          ${!projs.length ? `<div class="card empty"><b>No projects added yet</b>Projects assigned to you will appear here.</div>` : ''}`;
         return;
       }
 
@@ -9703,6 +9692,40 @@ Chief Executive Officer | HynaStudio`;
                 <span>TO DO</span>
                 <span class="tag">${bToDo.length}</span>
               </div>
+              ${bToDo.length ? bToDo.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in To Do</div>`}
+            </div>
+
+            <!-- IN PROGRESS -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>IN PROGRESS</span>
+                <span class="tag">${bInProg.length}</span>
+              </div>
+              ${bInProg.length ? bInProg.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Progress</div>`}
+            </div>
+
+            <!-- IN REVIEW -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>IN REVIEW</span>
+                <span class="tag">${bInRev.length}</span>
+              </div>
+              ${bInRev.length ? bInRev.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in In Review</div>`}
+            </div>
+
+            <!-- TESTING -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>TESTING</span>
+                <span class="tag">${bTest.length}</span>
+              </div>
+              ${bTest.length ? bTest.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Testing</div>`}
+            </div>
+
+            <!-- COMPLETED -->
+            <div class="ws-kanban-col">
+              <div class="ws-kanban-col-hd">
+                <span>COMPLETED</span>
                 <span class="tag ok">${bDone.length}</span>
               </div>
               ${bDone.length ? bDone.map(renderKanbanCard).join("") : `<div class="sub" style="text-align:center;padding:30px 0;font-style:italic">No cards in Completed</div>`}
