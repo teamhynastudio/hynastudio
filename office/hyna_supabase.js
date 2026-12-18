@@ -467,7 +467,7 @@
         if (t.reviewer || t.tester) {
           taskRoles[fullTid] = { reviewer: t.reviewer || "", tester: t.tester || "" };
         }
-        if (t.description || t.workflowStatus || t.submittedBy || t.submittedAt || t.submissionFileName || t.rejectionReason ||
+        if (t.description || t.workflowStatus || t.submittedBy || t.submittedAt || t.submissionFileName || t.testSubmittedAt || t.testSubmissionFileName || t.rejectionReason ||
             (Array.isArray(t.reviewHistory) && t.reviewHistory.length) ||
             (Array.isArray(t.testingHistory) && t.testingHistory.length) ||
             (Array.isArray(t.activityHistory) && t.activityHistory.length)) {
@@ -481,6 +481,13 @@
             submissionFileName: t.submissionFileName || "",
             submissionFileSize: t.submissionFileSize || "",
             submissionFileUrl: (t.submissionFileUrl && t.submissionFileUrl.length <= 400000) ? t.submissionFileUrl : "",
+            testSubmittedBy: t.testSubmittedBy || "",
+            testSubmittedAt: t.testSubmittedAt || "",
+            testSubmissionDescription: t.testSubmissionDescription || "",
+            testSubmissionLink: t.testSubmissionLink || "",
+            testSubmissionFileName: t.testSubmissionFileName || "",
+            testSubmissionFileSize: t.testSubmissionFileSize || "",
+            testSubmissionFileUrl: (t.testSubmissionFileUrl && t.testSubmissionFileUrl.length <= 400000) ? t.testSubmissionFileUrl : "",
             rejectionReason: t.rejectionReason || "",
             reviewHistory: Array.isArray(t.reviewHistory) ? t.reviewHistory.slice(0, 20).map(r => Object.assign({}, r, {
               attachmentUrl: (r && r.attachmentUrl && r.attachmentUrl.length <= 400000) ? r.attachmentUrl : ""
@@ -1110,6 +1117,13 @@
               if (wfMeta.submissionFileName) out.submissionFileName = wfMeta.submissionFileName;
               if (wfMeta.submissionFileSize) out.submissionFileSize = wfMeta.submissionFileSize;
               if (wfMeta.submissionFileUrl) out.submissionFileUrl = wfMeta.submissionFileUrl;
+              if (wfMeta.testSubmittedBy) out.testSubmittedBy = wfMeta.testSubmittedBy;
+              if (wfMeta.testSubmittedAt) out.testSubmittedAt = wfMeta.testSubmittedAt;
+              if (wfMeta.testSubmissionDescription) out.testSubmissionDescription = wfMeta.testSubmissionDescription;
+              if (wfMeta.testSubmissionLink) out.testSubmissionLink = wfMeta.testSubmissionLink;
+              if (wfMeta.testSubmissionFileName) out.testSubmissionFileName = wfMeta.testSubmissionFileName;
+              if (wfMeta.testSubmissionFileSize) out.testSubmissionFileSize = wfMeta.testSubmissionFileSize;
+              if (wfMeta.testSubmissionFileUrl) out.testSubmissionFileUrl = wfMeta.testSubmissionFileUrl;
               if (wfMeta.rejectionReason) out.rejectionReason = wfMeta.rejectionReason;
               if (Array.isArray(wfMeta.reviewHistory)) out.reviewHistory = wfMeta.reviewHistory;
               if (Array.isArray(wfMeta.testingHistory)) out.testingHistory = wfMeta.testingHistory;

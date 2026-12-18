@@ -6336,15 +6336,19 @@
         const approvedReviewTasks = reviewTasks.filter(({ task }) => isReviewApprovedTask(task));
         const shownReviewTasks = reviewFilter === "approved" ? approvedReviewTasks : (reviewFilter === "all" ? reviewTasks.filter(({ task }) => isReviewSubmittedToReviewer(task) || isReviewApprovedTask(task)) : pendingReviewTasks);
 
+        const isTestSubmittedToTester = (task) => {
+          const wf = getEffectiveWfStatus(task);
+          return Boolean(task.testSubmittedAt) || (Array.isArray(task.testingHistory) && task.testingHistory.length > 0) || wf === "Pending Testing" || wf === "Testing" || wf === "Testing Completed" || wf === "Completed" || task.status === "Testing" || task.status === "Completed";
+        };
         const activeTestTasks = testTasks.filter(({ task }) => {
           const wf = getEffectiveWfStatus(task);
-          return wf !== "Completed" && wf !== "Testing Completed" && task.status !== "Completed";
+          return isTestSubmittedToTester(task) && wf !== "Completed" && wf !== "Testing Completed" && task.status !== "Completed";
         });
         const completedTestTasks = testTasks.filter(({ task }) => {
           const wf = getEffectiveWfStatus(task);
           return wf === "Completed" || wf === "Testing Completed" || task.status === "Completed";
         });
-        const shownTestTasks = testFilter === "completed" ? completedTestTasks : (testFilter === "all" ? testTasks : activeTestTasks);
+        const shownTestTasks = testFilter === "completed" ? completedTestTasks : (testFilter === "all" ? testTasks.filter(({ task }) => isTestSubmittedToTester(task)) : activeTestTasks);
 
         const approvalFilter = window._hynaBenchApprovalFilter || "all";
         const isApprovalReviewSubmitted = (task) => {
@@ -6519,6 +6523,20 @@
                           </div>
                           <div id="appr-file-lbl-${esc(p.id)}-${esc(t.id)}" style="font-size:11.5px;color:#475569;font-weight:600">${t.submissionFileName ? `📎 Attached: ${esc(t.submissionFileName)}${t.submissionFileSize ? ` · ${esc(t.submissionFileSize)}` : ''}` : ''}</div>
                         </div>
+                        <div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid #fde68a;background:#fffbeb;display:flex;flex-direction:column;gap:8px">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                            <span style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#b45309">SUBMIT TO TESTER</span>
+                            ${t.testSubmittedAt ? `<span style="font-size:11px;font-weight:700;color:#15803d">✓ Sent to Tester · ${esc(new Date(t.testSubmittedAt).toLocaleString())}</span>` : `<span style="font-size:11px;font-weight:600;color:#64748b">Submit below to send this task to the Tester</span>`}
+                          </div>
+                          <textarea id="appr-test-desc-${esc(p.id)}-${esc(t.id)}" rows="2" placeholder="Description of module/work for testing..." style="width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid #fcd34d;border-radius:10px;font-size:12.5px;font-family:inherit;background:#fff;resize:vertical">${esc(t.testSubmissionDescription || '')}</textarea>
+                          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                            <input type="url" id="appr-test-link-${esc(p.id)}-${esc(t.id)}" value="${esc(t.testSubmissionLink || '')}" placeholder="Optional link (https://...)" style="flex:1;min-width:190px;padding:8px 11px;border:1px solid #fcd34d;border-radius:10px;font-size:12px;background:#fff">
+                            <input type="file" id="appr-test-file-${esc(p.id)}-${esc(t.id)}" accept=".pdf,image/*" style="display:none" onchange="const lbl=document.getElementById('appr-test-file-lbl-${esc(p.id)}-${esc(t.id)}'); if(lbl && this.files && this.files[0]) lbl.textContent='📎 ' + this.files[0].name;">
+                            <button type="button" class="pill" onclick="document.getElementById('appr-test-file-${esc(p.id)}-${esc(t.id)}').click()" style="border:1.5px solid #fcd34d;background:#fff;color:#b45309;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap">⬆ Upload Module / Image</button>
+                            <button type="button" class="pill p" onclick="submitBenchApprovalForTest('${esc(p.id)}', '${esc(t.id)}')" style="background:#d97706;color:#fff;border:none;padding:8px 16px;font-size:12.5px;font-weight:700;white-space:nowrap">Submit Testing</button>
+                          </div>
+                          <div id="appr-test-file-lbl-${esc(p.id)}-${esc(t.id)}" style="font-size:11.5px;color:#475569;font-weight:600">${t.testSubmissionFileName ? `📎 Attached: ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}` : ''}</div>
+                        </div>
                       </div>
                       <div style="display:flex;flex-direction:column;gap:8px;min-width:155px">
                         <button type="button" class="pill" onclick="openBenchTaskDetailsModal('${p.id}', '${t.id}')" style="padding:8px 14px;font-weight:700">Task Details →</button>
@@ -6554,8 +6572,15 @@
                           <div><span style="color:#64748b">Assigned Employee:</span> <b>${esc(t.assignee || "Unassigned")}</b></div>
                           <div><span style="color:#64748b">Assigned Lead:</span> <b>${esc(p.lead_name || "Team Lead")}</b></div>
                           <div><span style="color:#64748b">Reviewer:</span> <b>${esc(t.reviewer || "Unassigned")}</b></div>
-                          <div><span style="color:#64748b">Submitted At:</span> <b>${esc(t.submittedAt ? new Date(t.submittedAt).toLocaleString() : "Pending")}</b></div>
+                          <div><span style="color:#64748b">Submitted At:</span> <b>${esc(t.testSubmittedAt ? new Date(t.testSubmittedAt).toLocaleString() : (t.submittedAt ? new Date(t.submittedAt).toLocaleString() : "Pending"))}</b></div>
                         </div>
+                        ${(t.testSubmissionDescription || t.testSubmissionLink || t.testSubmissionFileName) ? `
+                          <div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px">
+                            ${t.testSubmissionDescription ? `<div><b>Testing Submission Notes:</b> ${esc(t.testSubmissionDescription)}</div>` : ''}
+                            ${t.testSubmissionLink && /^https?:\/\//i.test(t.testSubmissionLink) ? `<div style="margin-top:4px"><b>Link:</b> <a href="${esc(t.testSubmissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#b45309;font-weight:700">${esc(t.testSubmissionLink)}</a></div>` : ''}
+                            ${t.testSubmissionFileName ? `<div style="margin-top:4px"><b>Test Attachment:</b> 📎 ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}</div>` : ''}
+                          </div>
+                        ` : ''}
                         ${(t.fileName || subFile) ? `
                           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                             ${t.fileName ? `
@@ -9653,6 +9678,74 @@ Chief Executive Officer | HynaStudio`;
       renderEmployeeModule("bench", "Bench");
     }
 
+    async function submitBenchApprovalForTest(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found", "er"); return; }
+
+      const desc = (document.getElementById(`appr-test-desc-${projectId}-${taskId}`)?.value || "").trim();
+      const link = (document.getElementById(`appr-test-link-${projectId}-${taskId}`)?.value || "").trim();
+      const fileInp = document.getElementById(`appr-test-file-${projectId}-${taskId}`);
+      const file = fileInp && fileInp.files && fileInp.files[0];
+
+      if (!desc) {
+        toast("Please enter a description before submitting for testing", "wr");
+        document.getElementById(`appr-test-desc-${projectId}-${taskId}`)?.focus();
+        return;
+      }
+      if (link && !/^https?:\/\/\S+$/i.test(link)) {
+        toast("Optional link must start with https:// or http://", "wr");
+        document.getElementById(`appr-test-link-${projectId}-${taskId}`)?.focus();
+        return;
+      }
+
+      let att = null;
+      if (file) {
+        att = await readFileAsWorkflowPayload(file);
+        if (!att) return;
+      }
+
+      const ts = new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      task.testSubmissionDescription = desc;
+      task.testSubmissionLink = link;
+      task.testSubmittedBy = (actor && actor.name) || task.assignee || "Employee";
+      task.testSubmittedAt = new Date().toISOString();
+      task.workflowStatus = "Pending Testing";
+      task.status = "Testing";
+      if (att) {
+        task.testSubmissionFileName = att.name;
+        task.testSubmissionFileSize = att.sizeLabel;
+        task.testSubmissionFileUrl = att.url;
+        if (!task.submissionFileName) {
+          task.submissionFileName = att.name;
+          task.submissionFileSize = att.sizeLabel;
+          task.submissionFileUrl = att.url;
+        }
+      }
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: task.testSubmittedBy,
+        action: `Submitted for testing${att ? ` with "${att.name}"` : ""}: ${desc}`,
+        workflowStatus: "Pending Testing",
+        timestamp: ts
+      });
+
+      try {
+        HynaDB.save(db);
+      } catch (quotaErr) {
+        task.testSubmissionFileUrl = "";
+        HynaDB.save(db);
+      }
+      if (att && att.url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertCompletionFile === "function") {
+        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.testSubmittedBy).catch(() => {});
+      }
+      toast(`Submitted ${taskId} to Tester (${task.tester || "Unassigned"})`, "ok");
+      renderEmployeeModule("bench", "Bench");
+    }
+
     function openBenchReviewModal(projectId, taskId) {
       closeBenchWorkflowModal();
       const actor = HynaDB.resolveCurrentUser();
@@ -10010,6 +10103,14 @@ Chief Executive Officer | HynaStudio`;
             <div style="padding:12px 14px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12.5px;margin-bottom:14px">
               ${task.submissionDescription ? `<div><b>Employee Submission Notes:</b> ${esc(task.submissionDescription)}</div>` : ''}
               ${task.submissionLink && /^https?:\/\//i.test(task.submissionLink) ? `<div style="margin-top:5px"><b>Submission Link:</b> <a href="${esc(task.submissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#6d28d9;font-weight:700">${esc(task.submissionLink)}</a></div>` : ''}
+            </div>
+          ` : ''}
+
+          ${(task.testSubmissionDescription || task.testSubmissionLink || task.testSubmissionFileName) ? `
+            <div style="padding:12px 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;margin-bottom:14px">
+              ${task.testSubmissionDescription ? `<div><b>Testing Submission Notes:</b> ${esc(task.testSubmissionDescription)}</div>` : ''}
+              ${task.testSubmissionLink && /^https?:\/\//i.test(task.testSubmissionLink) ? `<div style="margin-top:5px"><b>Testing Link:</b> <a href="${esc(task.testSubmissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#b45309;font-weight:700">${esc(task.testSubmissionLink)}</a></div>` : ''}
+              ${task.testSubmissionFileName ? `<div style="margin-top:5px"><b>Testing Attachment:</b> 📎 ${esc(task.testSubmissionFileName)}${task.testSubmissionFileSize ? ` · ${esc(task.testSubmissionFileSize)}` : ''}</div>` : ''}
             </div>
           ` : ''}
 
