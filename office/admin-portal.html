@@ -15895,7 +15895,7 @@ Enterprise Administration Team`;
           return `
             <div class="ws-issue-card">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                <span class="proj-key-pill" style="font-size:10px">${esc(t.id)}</span>
+                <span class="proj-key-pill" style="font-size:10px;white-space:nowrap;flex-shrink:0">${esc(t.id)}</span>
                 <div style="display:flex;gap:4px">
                   <span class="tag" style="font-size:9px">${esc(t.type || "TASK")}</span>
                   <span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;background:${priBg};color:${priColor}">${esc(t.priority || "MEDIUM")}</span>
@@ -15905,8 +15905,8 @@ Enterprise Administration Team`;
               <div class="ws-issue-title">${esc(t.summary)}</div>
 
               ${t.fileName ? `
-                <div>
-                  <button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:10.5px;font-weight:700;cursor:pointer" title="Download PDF"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
+                <div style="min-width:0;max-width:100%">
+                  <button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box;padding:4px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:10.5px;font-weight:700;cursor:pointer" title="Download PDF: ${esc(t.fileName)}"><svg style="flex-shrink:0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${esc(t.fileName)}</span>${t.fileSize ? `<span style="flex-shrink:0;white-space:nowrap;opacity:.85">· ${esc(t.fileSize)}</span>` : ''}</button>
                 </div>
               ` : ""}
 
