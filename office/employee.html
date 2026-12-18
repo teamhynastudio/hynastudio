@@ -9247,13 +9247,33 @@ Chief Executive Officer | HynaStudio`;
         bar.style.display = "none";
         return;
       }
-      bar.style.display = "flex";
-      bar.innerHTML = staged.map((item, idx) => `
-        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700">
-          📄 ${esc(item.file.name)} (${esc(item.sizeLabel)})
-          <button type="button" onclick="removeStagedModuleFile('${projectId}', ${idx})" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:900;padding:0 2px" title="Remove">✕</button>
-        </span>
-      `).join("");
+      const titleVal = (document.getElementById("ws-new-task-title")?.value || "").trim();
+      const typeVal = document.getElementById("ws-new-task-type")?.value || "Task";
+      const prioVal = document.getElementById("ws-new-task-priority")?.value || "Medium";
+      const assignVal = document.getElementById("ws-new-task-assignee")?.value || "Unassigned";
+      bar.style.display = "block";
+      bar.innerHTML = `
+        <div style="width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:1px solid #ddd6fe;background:#faf8ff;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d28d9">STAGED MODULE DETAILS (READY TO CREATE)</span>
+            <span style="font-size:11px;font-weight:600;color:#64748b">Click <b>+ Create Module</b> to confirm and create</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${staged.map((item, idx) => `
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700">
+                📄 ${esc(item.file.name)} (${esc(item.sizeLabel)})
+                <button type="button" onclick="removeStagedModuleFile('${projectId}', ${idx})" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:900;padding:0 2px" title="Remove">✕</button>
+              </span>
+            `).join("")}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding-top:8px;border-top:1px solid #ede9fe;font-size:12px">
+            <div><span style="color:#64748b;font-weight:600">Title:</span> <b style="color:#0f1230">${esc(titleVal || staged[0].file.name)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Type:</span> <b style="color:#0f1230">${esc(typeVal)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Priority:</span> <b style="color:#0f1230">${esc(prioVal)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Assign:</span> <b style="color:#0f1230">${esc(assignVal)}</b></div>
+          </div>
+        </div>
+      `;
     }
 
     function removeStagedModuleFile(projectId, idx) {
@@ -9995,9 +10015,9 @@ Chief Executive Officer | HynaStudio`;
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">ASSIGN</label>
-                <select id="ws-new-task-assignee" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-assignee" onchange="renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Unassigned">Unassigned</option>
-                  ${((db.employees && db.employees.length) ? db.employees : displayTeam).map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
+                  ${allocatedEmps.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
