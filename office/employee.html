@@ -9983,166 +9983,241 @@ Chief Executive Officer | HynaStudio`;
       document.body.appendChild(modal);
     }
 
-    async function resolveWorkflowAttachment(projectId, taskId, kind, idx) {
-      const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
-      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
-      if (!task) return null;
-      if (kind === "module") {
-        let url = task.fileUrl || (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || "";
-        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
-          try { url = await HynaSupabase.fetchModuleFileUrl(projectId, taskId); } catch (e) { }
-        }
-        return { name: task.fileName || (taskId + "-module.pdf"), size: task.fileSize || "", url };
-      }
-      if (kind === "submission") {
-        let url = task.submissionFileUrl || task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
-        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
-          try { url = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
-        }
-        return { name: task.submissionFileName || task.completionFileName || (taskId + "-submission.pdf"), size: task.submissionFileSize || task.completionFileSize || "", url };
-      }
-      if (kind === "review" && Array.isArray(task.reviewHistory) && task.reviewHistory[idx]) {
-        const r = task.reviewHistory[idx];
-        return { name: r.attachmentName || "review-attachment", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
-      }
-      if (kind === "test" && Array.isArray(task.testingHistory) && task.testingHistory[idx]) {
-        const r = task.testingHistory[idx];
-        return { name: r.attachmentName || "test-evidence", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
-      }
-      return null;
-    }
+    function renderProjectsSection() {
+      const actor = HynaDB.resolveCurrentUser();
+      const isCeo = HynaDB.isAdmin(actor);
+      const listShell = $("#proj-list-shell");
+      const detailShell = $("#proj-detail-shell");
+      if (!listShell || !detailShell) return;
 
-    async function openWorkflowAttachment(projectId, taskId, kind, idx = 0) {
-      const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
-      if (!att || !att.name) { toast("Attachment not found"); return; }
-      if (!att.url) {
-        toast(`"${att.name}" metadata saved (no inline preview payload)`);
-        return;
+      if (activeProjectId) {
+        try {
+          renderProjectDetail(activeProjectId);
+          listShell.classList.add("hide");
+          detailShell.classList.remove("hide");
+          return;
+        } catch (err) {
+          activeProjectId = null;
+          toast(err.message);
+        }
       }
-      const isImg = /^data:image\//i.test(att.url) || /\.(png|jpe?g|gif|webp|svg)$/i.test(att.name);
-      const wrap = document.createElement("div");
-      wrap.className = "hyna-wf-modal";
-      wrap.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(15,18,48,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px";
-      wrap.innerHTML = `
-        <div style="background:#fff;border-radius:18px;max-width:860px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3)">
-          <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <div style="font-weight:800;font-size:14px;color:#0f1230;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📎 ${esc(att.name)}${att.size ? ` · ${esc(att.size)}` : ''}</div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <button type="button" class="pill" onclick="downloadWorkflowAttachment('${projectId}', '${taskId}', '${kind}', ${idx})">⬇ Download</button>
-              <button type="button" class="pill" onclick="this.closest('.hyna-wf-modal').remove()">✕ Close</button>
-            </div>
+
+      detailShell.classList.add("hide");
+      listShell.classList.remove("hide");
+
+      const db = HynaDB.load();
+      let projects = HynaDB.getVisibleProjects(actor);
+
+      // Filter by search query
+      const q = (projectSearchQuery || "").trim().toLowerCase();
+      if (q) {
+        projects = projects.filter(p =>
+          (p.name && p.name.toLowerCase().includes(q)) ||
+          (p.key && p.key.toLowerCase().includes(q)) ||
+          (p.description && p.description.toLowerCase().includes(q)) ||
+          (p.client_name && p.client_name.toLowerCase().includes(q)) ||
+          (p.project_type && p.project_type.toLowerCase().includes(q)) ||
+          (p.lead_name && p.lead_name.toLowerCase().includes(q))
+        );
+      }
+
+      // Filter by assignment mode (All Projects / Teams / Solo)
+      if (projectTypeFilter !== "all") {
+        projects = projects.filter(p => {
+          const assignMode = p.assignment_type || ((Number(p.allocated_count) || 0) > 1 ? "Teams" : "Solo");
+          return assignMode.toLowerCase() === projectTypeFilter.toLowerCase();
+        });
+      }
+
+      // Filter by status (All / Active / Planning / On-Hold / Completed)
+      if (projectStatusFilter !== "all") {
+        projects = projects.filter(p => (p.status || "Planning").toLowerCase() === projectStatusFilter.toLowerCase());
+      }
+
+      const searchIconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`;
+      const teamsIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3 3 0 0 1 0 5.74"/></svg>`;
+      const soloIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const inboxIconSvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`;
+      const pencilIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      const trashIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
+
+      const statusColors = {
+        Planning: { bg: "#eef2ff", fg: "#2f5bff" },
+        Active: { bg: "#dcfce7", fg: "#0b8a56" },
+        "On-Hold": { bg: "#fef3c7", fg: "#b45309" },
+        Completed: { bg: "#e0f2fe", fg: "#0369a1" }
+      };
+
+      listShell.innerHTML = `
+        <div class="pt-head">
+          <div>
+            <h1 class="pt-title">Projects &amp; Teams</h1>
+            <p class="pt-sub">Organize team collaborations and solo assignments with dedicated member modules.</p>
           </div>
-          <div style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px">
-            ${isImg
-              ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
-              : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
+          ${isCeo ? `
+            <button class="pt-new-btn" onclick="openNewProjectModal()">+ &nbsp;New Project</button>
+          ` : ''}
+        </div>
+
+        <div class="pt-toolbar">
+          <div class="pt-search">
+            ${searchIconSvg}
+            <input type="text" id="pt-search-input" value="${esc(projectSearchQuery)}" placeholder="Search projects or team..." oninput="filterProjectsByKeyword(this.value)">
+          </div>
+
+          <div class="pt-seg" role="group" aria-label="Project assignment type">
+            <button type="button" class="pt-pill-btn ${projectTypeFilter === 'all' ? 'active' : ''}" onclick="filterProjectsByType('all')">All Projects</button>
+            <button type="button" class="pt-pill-btn ${projectTypeFilter === 'Teams' ? 'active' : ''}" onclick="filterProjectsByType('Teams')">${teamsIconSvg} Teams</button>
+            <button type="button" class="pt-pill-btn ${projectTypeFilter === 'Solo' ? 'active' : ''}" onclick="filterProjectsByType('Solo')">${soloIconSvg} Solo</button>
+          </div>
+
+          <div class="pt-seg" role="group" aria-label="Project status filter">
+            ${['all', 'Active', 'Planning', 'On-Hold', 'Completed'].map(st => `
+              <button type="button" class="pt-pill-btn ${projectStatusFilter === st ? 'active-blue' : ''}" onclick="filterProjectsByStatus('${st}')">${st === 'all' ? 'All' : st}</button>
+            `).join("")}
           </div>
         </div>
+
+        ${projects.length ? `
+          <div class="card scroll" style="padding:0;background:#ffffff;border-radius:20px;border:1px solid #eaedf5;box-shadow:0 4px 18px rgba(30,40,90,.06)">
+            <table>
+              <thead>
+                <tr>
+                  <th>PROJECT NAME</th>
+                  <th>PROJECT TYPE</th>
+                  <th>CLIENT</th>
+                  <th>TIMELINE</th>
+                  <th>PROGRESS</th>
+                  <th>STATUS</th>
+                  <th>PROJECT LEAD</th>
+                  <th style="text-align:right"></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${projects.map(p => {
+        const tasks = p.tasks || [];
+        const completedCount = tasks.filter(t => t.status === "Completed").length;
+        const totalCount = tasks.length || 0;
+        const doneTasks = tasks.length ? completedCount : (p.completed_modules || 0);
+        const allTasks = tasks.length ? totalCount : (p.total_modules || 0);
+        const pct = allTasks > 0 ? Math.round((doneTasks / allTasks) * 100) : (Number(p.progress) || 0);
+        const pStatus = p.status || "Planning";
+        const stStyle = statusColors[pStatus] || statusColors.Planning;
+        const pType = p.project_type || "Application";
+        const leadName = p.lead_name ? p.lead_name.split(" (")[0] : "Unassigned";
+        const allocated = Number(p.allocated_count) || 0;
+
+        return `
+                    <tr style="cursor:pointer" onclick="openProjectWorkspace('${p.id}')">
+                      <td>
+                        <div class="nm">${esc(p.name)}<small style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:340px;line-height:1.4;margin-top:3px">${esc(p.description || 'No description')}</small></div>
+                      </td>
+                      <td><span class="tag">${esc(pType)}</span></td>
+                      <td>${esc(p.client_name || '—')}</td>
+                      <td class="sub">${esc(p.start || '—')} → ${esc(p.deadline || '—')}</td>
+                      <td style="min-width:110px">
+                        <div style="display:flex;align-items:center;gap:8px">
+                          <div style="flex:1;height:6px;border-radius:999px;background:#eef2fa;overflow:hidden">
+                            <div style="height:100%;width:${pct}%;border-radius:999px;background:#2f5bff"></div>
+                          </div>
+                          <span style="font-size:12px;font-weight:700;color:#0f1230">${pct}%</span>
+                        </div>
+                      </td>
+                      <td><span class="tag" style="background:${stStyle.bg};color:${stStyle.fg}">${esc(pStatus)}</span></td>
+                      <td>
+                        <div class="nm" style="font-weight:600">${esc(leadName)}<small>${allocated} member${allocated === 1 ? '' : 's'}</small></div>
+                      </td>
+                      <td style="white-space:nowrap;text-align:right" onclick="event.stopPropagation()">
+                        <div style="display:inline-flex;align-items:center;gap:6px">
+                          <button type="button" class="pill p" onclick="openProjectWorkspace('${p.id}')">View</button>
+                          ${isCeo ? `
+                            <button type="button" class="pill" style="padding:7px 9px" title="Edit Project" aria-label="Edit Project" onclick="openNewProjectModal('${p.id}')">${pencilIconSvg}</button>
+                            <button type="button" class="pill er" style="padding:7px 9px" title="Delete Project" aria-label="Delete Project" onclick="deleteProjectConfirm('${p.id}', '${esc(p.name)}')">${trashIconSvg}</button>
+                          ` : ''}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+      }).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="pt-empty">
+            <div class="pt-empty-ico">${inboxIconSvg}</div>
+            <h3>No projects found</h3>
+            <p>${isCeo ? 'Try adjusting your filters or click New Project to allocate one.' : 'Try adjusting your filters or wait for Admin to allocate a project.'}</p>
+          </div>
+        `}
       `;
-      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
-      document.body.appendChild(wrap);
     }
 
-    async function downloadWorkflowAttachment(projectId, taskId, kind, idx = 0) {
-      const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
-      if (!att || !att.name) { toast("Attachment not found"); return; }
-      if (!att.url) {
-        toast(`"${att.name}" metadata saved (no inline payload)`);
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = att.url;
-      a.download = att.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    function readFileAsWorkflowPayload(file) {
-      return new Promise(resolve => {
-        if (!file) { resolve(null); return; }
-        const sizeLabel = file.size >= 1048576
-          ? `${(file.size / 1048576).toFixed(1)} MB`
-          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-        if (file.size <= 5242880 && typeof FileReader !== "undefined") {
-          const reader = new FileReader();
-          reader.onload = () => resolve({ name: file.name, sizeLabel, url: typeof reader.result === "string" ? reader.result : "" });
-          reader.onerror = () => resolve({ name: file.name, sizeLabel, url: "" });
-          reader.readAsDataURL(file);
-        } else {
-          resolve({ name: file.name, sizeLabel, url: "" });
-        }
-      });
-    }
-
-    function closeBenchWorkflowModal() {
-      document.querySelectorAll(".hyna-bench-wf-modal").forEach(el => el.remove());
-    }
-
-    function openBenchReviewModal(projectId, taskId) {
-      closeBenchWorkflowModal();
+    function renderProjectDetail(projectId) {
       const actor = HynaDB.resolveCurrentUser();
+      const isCeo = HynaDB.isAdmin(actor);
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
-      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
-      if (!proj || !task) { toast("Task not found"); return; }
-      if (!HynaDB.isAdmin(actor) && !isActorTaskReviewer(task, actor, db)) {
-        toast("Only the assigned Reviewer can review this task", "er");
-        return;
+      let p = db.projects.find(proj => proj.id === projectId);
+      if (!p) {
+        p = db.projects[0];
+        if (!p) throw new Error("Project not found");
       }
-      const isSelfSub = isActorTaskAssignee(task, actor, db) || (task.submittedBy && actor.name && task.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
-      const subFile = task.submissionFileName || task.completionFileName || "";
-      const subSize = task.submissionFileSize || task.completionFileSize || "";
-      const revHist = Array.isArray(task.reviewHistory) ? task.reviewHistory : [];
 
-      const modal = document.createElement("div");
-      modal.className = "hyna-bench-wf-modal";
-      modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,18,48,.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px";
-      modal.innerHTML = `
-        <div style="background:#fff;border-radius:18px;max-width:680px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,.28)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
-            <div>
-              <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d28d9">EMPLOYEE BENCH → MY REVIEW → PENDING</div>
-              <h2 style="margin:2px 0 0;font-size:18px;font-weight:800;color:#0f1230">${esc(task.id)} · ${esc(task.summary)}</h2>
-            </div>
-            <button type="button" class="pill" onclick="closeBenchWorkflowModal()">✕</button>
-          </div>
+      const shell = $("#proj-detail-shell");
+      if (!shell) return;
 
-          <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px">
-            <div><span style="color:#64748b">Project:</span> <b>${esc(proj.name)}</b></div>
-            <div><span style="color:#64748b">Assigned Lead:</span> <b>${esc(proj.lead_name || "Team Lead")}</b></div>
-            <div><span style="color:#64748b">Submitted By:</span> <b>${esc(task.submittedBy || task.assignee || "Unassigned")}</b></div>
-            <div><span style="color:#64748b">Submitted At:</span> <b>${esc(task.submittedAt ? new Date(task.submittedAt).toLocaleString() : "Pending")}</b></div>
-          </div>
+      const tasks = p.tasks || [];
+      const actorNameNorm = (actor.name || "").trim().toLowerCase();
+      const projLeadBase = (p.lead_name || "").split(" (")[0].trim().toLowerCase();
+      const isLead = Boolean(
+        (p.lead_id && actor.id && p.lead_id === actor.id) ||
+        (projLeadBase && actorNameNorm && projLeadBase === actorNameNorm) ||
+        (db.project_members || []).some(pm =>
+          pm.project_id === p.id &&
+          (pm.employee_id === actor.id || (actorNameNorm && pm.employee_name && pm.employee_name.trim().toLowerCase() === actorNameNorm)) &&
+          /lead/i.test(String(pm.role || pm.roleBadge || ""))
+        )
+      );
+      const canManageProject = isCeo || isLead;
+      const isAssignedToMe = (t) => {
+        const aName = String(actor.name || "").trim().toLowerCase();
+        const aEmail = String(actor.email || "").trim().toLowerCase();
+        const tAssignee = String(t.assignee || "").trim().toLowerCase();
+        const tRev = String(t.reviewer || "").trim().toLowerCase();
+        const tTest = String(t.tester || "").trim().toLowerCase();
+        if (t.assignee_id && actor.id && t.assignee_id === actor.id) return true;
+        if (aName && (tAssignee === aName || tAssignee.includes(aName) || tRev.includes(aName) || tTest.includes(aName))) return true;
+        if (aEmail && (tAssignee.includes(aEmail) || tRev.includes(aEmail) || tTest.includes(aEmail))) return true;
+        return false;
+      };
+      const completedTasks = tasks.filter(t => t.status === "Completed");
+      const inProgressTasks = tasks.filter(t => t.status === "In Progress");
+      const inReviewTasks = tasks.filter(t => t.status === "In Review");
+      const testingTasks = tasks.filter(t => t.status === "Testing");
+      const toDoTasks = tasks.filter(t => !t.status || t.status === "To Do");
+      const totalCount = tasks.length;
+      const completedCount = completedTasks.length;
+      const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+      const key = p.key || "AGENTA";
+      const leadName = p.lead_name || "Vignesh V.L (Software Engineering)";
+      const projectMemberIds = new Set((db.project_members || []).filter(pm => pm.project_id === p.id).map(pm => pm.employee_id));
+      const allocatedEmps = db.employees.filter(e => projectMemberIds.has(e.id) || (p.lead_id && e.id === p.lead_id));
+      let displayTeam = allocatedEmps.length ? allocatedEmps : db.employees;
+      if ((!displayTeam || !displayTeam.length) && (p.id === "proj_agenta" || p.key === "AGENTA")) {
+        displayTeam = DEFAULT_AGENTA_TEAM;
+      }
 
-          <div style="margin-bottom:14px">
-            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">SUBMITTED ATTACHMENTS</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${task.fileName ? `<button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'module')" style="padding:5px 11px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer">📄 Original: ${esc(task.fileName)}</button>` : '<span class="sub" style="font-size:12px">No original file</span>'}
-              ${subFile ? `<button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'submission')" style="padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>` : '<span class="sub" style="font-size:12px">No employee submission file attached yet</span>'}
-            </div>
-          </div>
+      let tabContentHtml = "";
 
-          ${isSelfSub ? `
-            <div style="padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px;font-weight:700;margin-bottom:14px">
-              ⚠ Self-review is blocked: You cannot review your own submission.
-            </div>
-          ` : `
-            <div style="display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:1px solid #ddd6fe;background:#faf8ff;margin-bottom:14px">
-              <div>
-                <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">REVIEW DECISION *</label>
-                <select id="bench-rev-decision" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;background:#fff">
-                  <option value="approved">Approve Submission (Move to Pending Testing)</option>
-                  <option value="rejected">Reject / Request Changes (Return to In Progress)</option>
-                </select>
-              </div>
-              <div>
-                <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">REVIEW COMMENTS / ISSUE DESCRIPTION (Required if rejecting)</label>
-                <textarea id="bench-rev-comment" rows="3" placeholder="Explain approval notes or the mistakes/changes required..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
-              </div>
-              <div>
-                <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">CORRECTED / REFERENCE ATTACHMENT (PDF or Image, optional)</label>
+      if (currentWorkspaceTab === "overview") {
+        const milestones = p.milestones || [];
+        const risks = p.risks || [];
+        const auditTrail = p.audit_trail || [];
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const icCheck = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`;
+        const icPlay = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+        const icAlert = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+        const icFlame = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+        const icSignpost = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6342f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h12l2 2.5-2 2.5H5z"/></svg>`;
         const icWarnTri = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
 
         tabContentHtml = `
