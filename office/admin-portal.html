@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Office Admin Portal</title>
   <script>
     (function () {
@@ -5360,7 +5361,7 @@
           Hyna Studio Admin
           <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Admin</small>
         </div>
-        <button class="logout-btn" onclick="window.location.href='/office'" title="Logout">⏻</button>
+        <button class="logout-btn" onclick="if (typeof HynaSecurity !== 'undefined') HynaSecurity.performLogout('/office/index.html'); else window.location.replace('/office/index.html');" title="Logout">⏻</button>
       </div>
     </aside>
 
@@ -5851,6 +5852,7 @@
     <button type="button" id="att-done-ok" onclick="closeAttendanceDoneOverlay()">Done</button>
   </section>
 
+  <script src="/office/hyna_security.js"></script>
   <script src="/office/hyna_supabase.js"></script>
   <script>
     const $ = s => document.querySelector(s);
@@ -15656,27 +15658,37 @@ Enterprise Administration Team`;
       const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
       if (!att || !att.name) { toast("Attachment not found"); return; }
       if (!att.url) { toast(`"${att.name}" metadata saved (no inline preview payload)`); return; }
-      const isImg = /^data:image\//i.test(att.url) || /\.(png|jpe?g|gif|webp|svg)$/i.test(att.name);
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(att.url)) {
+        toast("Blocked unsafe attachment URL", "er");
+        return;
+      }
       const wrap = document.createElement("div");
       wrap.className = "hyna-wf-modal";
       wrap.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(15,18,48,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px";
+      const safePreview = (typeof HynaSecurity !== "undefined")
+        ? HynaSecurity.createSafeAttachmentElement(att.url, att.name)
+        : null;
+      const closeModal = () => {
+        if (safePreview && typeof safePreview.revoke === "function") safePreview.revoke();
+        wrap.remove();
+      };
       wrap.innerHTML = `
         <div style="background:#fff;border-radius:18px;max-width:860px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3)">
           <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px">
             <div style="font-weight:800;font-size:14px;color:#0f1230;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📎 ${esc(att.name)}${att.size ? ` · ${esc(att.size)}` : ''}</div>
             <div style="display:flex;gap:8px;align-items:center">
               <button type="button" class="pill" onclick="downloadWorkflowAttachment('${projectId}', '${taskId}', '${kind}', ${idx})">⬇ Download</button>
-              <button type="button" class="pill" onclick="this.closest('.hyna-wf-modal').remove()">✕ Close</button>
+              <button type="button" class="pill" data-wf-close="1">✕ Close</button>
             </div>
           </div>
-          <div style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px">
-            ${isImg
-              ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
-              : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
-          </div>
+          <div class="hyna-wf-preview-host" style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px"></div>
         </div>
       `;
-      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      const host = wrap.querySelector(".hyna-wf-preview-host");
+      if (host && safePreview && safePreview.element) host.appendChild(safePreview.element);
+      const closeBtn = wrap.querySelector("[data-wf-close]");
+      if (closeBtn) closeBtn.onclick = closeModal;
+      wrap.onclick = (e) => { if (e.target === wrap) closeModal(); };
       document.body.appendChild(wrap);
     }
 
@@ -15684,17 +15696,29 @@ Enterprise Administration Team`;
       const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
       if (!att || !att.name) { toast("Attachment not found"); return; }
       if (!att.url) { toast(`"${att.name}" metadata saved (no inline payload)`); return; }
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(att.url)) {
+        toast("Blocked unsafe attachment download", "er");
+        return;
+      }
       const a = document.createElement("a");
       a.href = att.url;
       a.download = att.name;
+      a.rel = "noopener noreferrer";
       document.body.appendChild(a);
       a.click();
       a.remove();
     }
 
-    function readFileAsWorkflowPayload(file) {
+    async function readFileAsWorkflowPayload(file) {
+      if (!file) return null;
+      if (typeof HynaSecurity !== "undefined") {
+        const check = await HynaSecurity.verifyFileMagicBytes(file);
+        if (!check.ok) {
+          toast(check.error || "Invalid attachment file", "er");
+          return null;
+        }
+      }
       return new Promise(resolve => {
-        if (!file) { resolve(null); return; }
         const sizeLabel = file.size >= 1048576 ? `${(file.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
         if (file.size <= 5242880 && typeof FileReader !== "undefined") {
           const reader = new FileReader();
@@ -18295,25 +18319,39 @@ Enterprise Administration Team`;
     initSwipeInteraction();
 
     function enforceAuthenticatedAdminSession() {
-      const verified = sessionStorage.getItem("hyna_auth_verified") === "1";
-      const email = (sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
+      const authSess = typeof HynaSecurity !== "undefined" ? HynaSecurity.getStoredAuthSession() : null;
+      const hasToken = Boolean(authSess && authSess.access_token && (!authSess.expires_at || authSess.expires_at > Date.now()));
+      const email = (sessionStorage.getItem("hyna_user_email") || (authSess && authSess.email) || "").trim().toLowerCase();
       const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
-      const isAllowed = verified && email && actor && HynaDB.isAdmin(actor);
+      const isAllowed = hasToken && email && actor && HynaDB.isAdmin(actor);
       if (!isAllowed) {
-        try {
-          sessionStorage.removeItem("hyna_auth_verified");
-          sessionStorage.removeItem("hyna_role");
-          sessionStorage.removeItem("hyna_user_email");
-          sessionStorage.removeItem("hyna_user_id");
-          sessionStorage.removeItem("hyna_user_name");
-        } catch (e) { }
+        if (typeof HynaSecurity !== "undefined") HynaSecurity.clearAllAuthState();
         if (window.location && typeof window.location.replace === "function") {
           window.location.replace("/office/index.html");
         }
         return false;
       }
+      if (typeof HynaSecurity !== "undefined") {
+        HynaSecurity.verifyServerSession(["ceo", "admin"]).then(res => {
+          if (!res || !res.ok) {
+            HynaSecurity.performLogout("/office/index.html");
+          } else {
+            sessionStorage.setItem("hyna_role", res.role);
+            sessionStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
+          }
+        }).catch(() => {
+          HynaSecurity.performLogout("/office/index.html");
+        });
+        HynaSecurity.initIdleMonitor();
+      }
       return true;
     }
+
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted && typeof HynaSecurity !== "undefined" && !HynaSecurity.getStoredAuthSession()) {
+        window.location.replace("/office/index.html");
+      }
+    });
 
     /* Initialize Application */
     if (enforceAuthenticatedAdminSession()) {
