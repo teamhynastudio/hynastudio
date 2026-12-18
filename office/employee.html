@@ -2605,6 +2605,26 @@
       overflow-wrap: anywhere;
     }
 
+    .lv-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .lv-req-card {
+      background: var(--card-bg, #ffffff);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--os);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
     /* Team Allocations Chart */
     .alloc-chart-wrapper {
       background: #ffffff;
@@ -6600,30 +6620,29 @@
             </div>
           </div>
 
-          <div class="card">
-            ${activeFolderObj ? `
+          ${activeFolderObj ? `
+            <div class="card" id="emp-files-list-card">
               <div class="hd" style="align-items:center;margin-bottom:12px">
                 <div>
                   <h2 style="margin:0">${esc(activeFolderObj.name)} — Files</h2>
                   <div class="sub">${String(displayedEntries.length).padStart(2, '0')} Files inside this folder</div>
                 </div>
-                <button class="pill" id="emp-show-all-files-btn" type="button">Show All Files</button>
+                <button class="pill" id="emp-show-all-files-btn" type="button">Close Folder</button>
               </div>
-            ` : ''}
-            ${displayedEntries.map(f => `
-              <div class="row" style="margin-top:0;margin-bottom:10px">
-                <div class="gr">
-                  <div>${esc(f.name)}</div>
-                  <div class="sub">${esc(f.category || 'Documents')} • ${esc(f.projectName || 'General Workspace')}${f.sizeLabel ? ` • ${esc(f.sizeLabel)}` : ''}${f.addedAt ? ` • ${esc(f.addedAt)}` : ''}</div>
+              ${displayedEntries.length ? displayedEntries.map(f => `
+                <div class="row" style="margin-top:0;margin-bottom:10px">
+                  <div class="gr">
+                    <div>${esc(f.name)}</div>
+                    <div class="sub">${esc(f.category || 'Documents')} • ${esc(f.projectName || 'General Workspace')}${f.sizeLabel ? ` • ${esc(f.sizeLabel)}` : ''}${f.addedAt ? ` • ${esc(f.addedAt)}` : ''}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    ${f.url ? `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Open</a>` : ''}
+                    ${f.source === 'emp' ? `<button class="pill er" onclick="removeEmployeeFile(${f.empIdx})">Remove</button>` : `<span class="tag">Shared</span>`}
+                  </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px">
-                  ${f.url ? `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Open</a>` : ''}
-                  ${f.source === 'emp' ? `<button class="pill er" onclick="removeEmployeeFile(${f.empIdx})">Remove</button>` : `<span class="tag">Shared</span>`}
-                </div>
-              </div>
-            `).join('')}
-            ${!displayedEntries.length ? `<div class="empty"><b>Empty Folder</b>No files uploaded inside ${activeFolderObj ? esc(activeFolderObj.name) : 'workspace'} yet.</div>` : ''}
-          </div>`;
+              `).join('') : `<div class="empty"><b>Empty Folder</b>No files uploaded inside ${esc(activeFolderObj.name)} yet.</div>`}
+            </div>
+          ` : ''}`;
 
         document.querySelectorAll("#emp-folder-grid .hyna-folder-card[data-folder-name]").forEach(cardEl => {
           cardEl.addEventListener("click", () => {
@@ -7637,6 +7656,7 @@
 
       if (filtered.length === 0) {
         listEl.innerHTML = "";
+        listEl.classList.remove("lv-cards-grid");
         emptyEl.classList.remove("hide");
         emptyEl.innerHTML = `
           <b>No ${currentLeaveFilter === "all" ? "" : currentLeaveFilter.toLowerCase() + " "}leave requests found</b>
@@ -7646,29 +7666,33 @@
       }
 
       emptyEl.classList.add("hide");
+      listEl.classList.add("lv-cards-grid");
       listEl.innerHTML = filtered.map(req => {
         const statusClass = req.status === "Approved" ? "ok" : (req.status === "Rejected" ? "er" : "wr");
         const statusIcon = req.status === "Approved" ? "✓ APPROVED" : (req.status === "Rejected" ? "✕ REJECTED" : "◷ PENDING REVIEW");
 
         return `
-          <div class="row" style="align-items:flex-start;padding:14px 16px;border-radius:14px;margin-bottom:10px;gap:14px">
-            <div style="flex:1">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                <span style="font-weight:800;font-size:15px;color:var(--tx)">${esc(req.employee_name)}</span>
-                <span class="tag">${esc(req.leave_type)}</span>
+          <div class="lv-req-card">
+            <div style="min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+                <span style="font-weight:800;font-size:15px;color:var(--tx);margin-right:auto">${esc(req.employee_name)}</span>
                 <span class="tag ${statusClass}" style="font-weight:700">${statusIcon}</span>
               </div>
-              <div class="sub" style="font-size:12px;margin-bottom:6px">
-                <b>${req.days} Day${req.days === 1 ? '' : 's'}</b> (${esc(toDisplayDate(req.start_date))} ${req.end_date && req.end_date !== req.start_date ? 'to ' + esc(toDisplayDate(req.end_date)) : ''}) • ${esc(req.employee_email)}
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+                <span class="tag">${esc(req.leave_type)}</span>
               </div>
-              <div style="font-size:13px;color:var(--tx);background:var(--bg,#f9fafb);padding:8px 12px;border-radius:8px;border:1px solid var(--border)">
+              <div class="sub" style="font-size:12px;margin-bottom:8px;line-height:1.45">
+                <b>${req.days} Day${req.days === 1 ? '' : 's'}</b> (${esc(toDisplayDate(req.start_date))}${req.end_date && req.end_date !== req.start_date ? ' to ' + esc(toDisplayDate(req.end_date)) : ''})<br>
+                ${esc(req.employee_email || '—')}
+              </div>
+              <div style="font-size:13px;color:var(--tx);background:var(--bg,#f9fafb);padding:9px 12px;border-radius:10px;border:1px solid var(--border);word-break:break-word">
                 <b>Reason:</b> ${esc(req.reason)}
               </div>
-              ${req.decided_at ? `<div class="sub" style="font-size:11px;margin-top:6px">Reviewed by ${esc(req.decided_by || 'Executive')} on ${formatTimestamp(req.decided_at)}</div>` : ''}
+              ${req.decided_at ? `<div class="sub" style="font-size:11px;margin-top:8px">Reviewed by ${esc(req.decided_by || 'Executive')} on ${formatTimestamp(req.decided_at)}</div>` : ''}
             </div>
 
             ${isCeo && req.status === "Pending" ? `
-              <div style="display:flex;gap:6px;align-self:center">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--border)">
                 <button class="pill ok" style="padding:6px 12px;font-size:11px;font-weight:700" onclick="decideLeaveRequest('${req.id}', 'Approved')">✓ Approve</button>
                 <button class="pill er" style="padding:6px 12px;font-size:11px;font-weight:700" onclick="decideLeaveRequest('${req.id}', 'Rejected')">✕ Reject</button>
               </div>

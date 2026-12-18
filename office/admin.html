@@ -4559,6 +4559,26 @@
       align-items: center;
     }
 
+    .lv-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .lv-req-card {
+      background: var(--card-bg, #ffffff);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--os);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
     .lv-away-chip {
       display: inline-flex;
       align-items: center;
@@ -10427,7 +10447,7 @@
             </div>
           </div>
 
-          ${(filteredEntries.length || activeFolderObj) ? `
+          ${(activeFolderObj || searchTerm) ? `
             <div class="card" id="files-list-card">
               ${activeFolderObj ? `
                 <div class="hd" style="align-items:center;margin-bottom:12px">
@@ -10435,9 +10455,16 @@
                     <h2 style="margin:0">${esc(activeFolderObj.name)} — Files</h2>
                     <div class="sub">${String(filteredEntries.length).padStart(2, '0')} Files inside this folder</div>
                   </div>
-                  <button class="pill" id="list-show-all-btn" type="button">Show All Files</button>
+                  <button class="pill" id="list-show-all-btn" type="button">Close Folder</button>
                 </div>
-              ` : ''}
+              ` : `
+                <div class="hd" style="align-items:center;margin-bottom:12px">
+                  <div>
+                    <h2 style="margin:0">Search Results</h2>
+                    <div class="sub">${String(filteredEntries.length).padStart(2, '0')} matching files</div>
+                  </div>
+                </div>
+              `}
               ${filteredEntries.length ? filteredEntries.map(f => `
                 <div class="row" style="margin-top:0;margin-bottom:10px;align-items:center">
                   <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
@@ -10455,7 +10482,7 @@
               `).join("") : `
                 <div class="empty">
                   <b>Empty Folder</b>
-                  Drop a file above or click "Upload &amp; Save" to store deliverables inside ${esc(activeFolderObj.name)}.
+                  ${activeFolderObj ? `Drop a file above or click "Upload &amp; Save" to store deliverables inside ${esc(activeFolderObj.name)}.` : `No files match "${esc(window._hynaFilesSearch || "")}".`}
                 </div>
               `}
             </div>
@@ -13654,6 +13681,7 @@
 
       if (filtered.length === 0) {
         listEl.innerHTML = "";
+        listEl.classList.remove("lv-cards-grid");
         emptyEl.classList.remove("hide");
         const filterLabel = currentLeaveFilter === "ActiveToday" ? "active today " : (currentLeaveFilter === "all" ? "" : currentLeaveFilter.toLowerCase() + " ");
         emptyEl.innerHTML = `
@@ -13664,6 +13692,7 @@
       }
 
       emptyEl.classList.add("hide");
+      listEl.classList.add("lv-cards-grid");
       listEl.innerHTML = filtered.map(req => {
         const matchedEmp = empByLookup.get(req.employee_id) || empByLookup.get((req.employee_email || "").toLowerCase());
         const reqDept = (matchedEmp && matchedEmp.department) || req.employee_department || "Operations";
@@ -13674,27 +13703,29 @@
           : "";
 
         return `
-          <div class="row" style="align-items:flex-start;padding:14px 16px;border-radius:14px;margin-bottom:10px;gap:14px">
-            <div style="flex:1;min-width:0">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                <span style="font-weight:800;font-size:15px;color:var(--tx)">${esc(req.employee_name)}</span>
-                <span class="tag">${esc(reqDept)}</span>
-                <span class="tag">${esc(req.leave_type)}</span>
+          <div class="lv-req-card">
+            <div style="min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+                <span style="font-weight:800;font-size:15px;color:var(--tx);margin-right:auto">${esc(req.employee_name)}</span>
                 <span class="tag ${statusClass}" style="font-weight:700">${statusIcon}</span>
                 ${activeBadge}
               </div>
-              <div class="sub" style="font-size:12px;margin-bottom:6px">
-                <b>${req.days} Day${req.days === 1 ? '' : 's'}</b> (${esc(toDisplayDate(req.start_date))}${req.end_date && req.end_date !== req.start_date ? ' to ' + esc(toDisplayDate(req.end_date)) : ''}) · ${esc(req.employee_email || '—')}
-                ${req.submitted_at ? ` · Submitted ${formatTimestamp(req.submitted_at)}` : ''}
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+                <span class="tag">${esc(reqDept)}</span>
+                <span class="tag">${esc(req.leave_type)}</span>
               </div>
-              <div style="font-size:13px;color:var(--tx);background:var(--bg,#f9fafb);padding:8px 12px;border-radius:8px;border:1px solid var(--border)">
+              <div class="sub" style="font-size:12px;margin-bottom:8px;line-height:1.45">
+                <b>${req.days} Day${req.days === 1 ? '' : 's'}</b> (${esc(toDisplayDate(req.start_date))}${req.end_date && req.end_date !== req.start_date ? ' to ' + esc(toDisplayDate(req.end_date)) : ''})<br>
+                ${esc(req.employee_email || '—')}${req.submitted_at ? ` · Submitted ${formatTimestamp(req.submitted_at)}` : ''}
+              </div>
+              <div style="font-size:13px;color:var(--tx);background:var(--bg,#f9fafb);padding:9px 12px;border-radius:10px;border:1px solid var(--border);word-break:break-word">
                 <b>Reason:</b> ${esc(req.reason)}
               </div>
-              ${req.decided_at ? `<div class="sub" style="font-size:11px;margin-top:6px">Reviewed by ${esc(req.decided_by || 'Executive')} on ${formatTimestamp(req.decided_at)}</div>` : ''}
+              ${req.decided_at ? `<div class="sub" style="font-size:11px;margin-top:8px">Reviewed by ${esc(req.decided_by || 'Executive')} on ${formatTimestamp(req.decided_at)}</div>` : ''}
             </div>
 
             ${isCeo ? `
-              <div style="display:flex;gap:6px;align-self:center;flex-wrap:wrap">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--border)">
                 ${req.status === "Pending" ? `
                   <button class="pill ok" style="padding:6px 12px;font-size:11px;font-weight:700" onclick="decideLeaveRequest('${esc(req.id)}', 'Approved')">✓ Approve</button>
                   <button class="pill er" style="padding:6px 12px;font-size:11px;font-weight:700" onclick="decideLeaveRequest('${esc(req.id)}', 'Rejected')">✕ Reject</button>
