@@ -9044,13 +9044,14 @@ Chief Executive Officer | HynaStudio`;
       const oldStatus = task.status || "To Do";
       if (oldStatus === newStatus) return;
 
-      const isLead = isActorProjectLead(proj, actor, db);
-      const isRev = isActorTaskReviewer(task, actor, db);
-      const isTest = isActorTaskTester(task, actor, db);
-      const isAssignee = isActorTaskAssignee(task, actor, db);
+      const isCeoOrAdmin = HynaDB.isAdmin(actor);
+      const isLead = isCeoOrAdmin || isActorProjectLead(proj, actor, db);
+      const isRev = isCeoOrAdmin || isActorTaskReviewer(task, actor, db);
+      const isTest = isCeoOrAdmin || isActorTaskTester(task, actor, db);
+      const isAssignee = isCeoOrAdmin || isActorTaskAssignee(task, actor, db);
 
       if (oldStatus === "To Do" && newStatus === "In Progress") {
-        if (!task.assignee || String(task.assignee).trim().toLowerCase() === "unassigned") {
+        if (!isCeoOrAdmin && (!task.assignee || String(task.assignee).trim().toLowerCase() === "unassigned")) {
           toast("Allocate a member first — only the allocated member can start this task", "wr");
           renderProjectDetail(projectId);
           return;
@@ -9063,13 +9064,13 @@ Chief Executive Officer | HynaStudio`;
       }
 
       if (source === "select" && !isLead) {
-        toast("You cannot do this operation — only the Team Lead can select this step", "er");
+        toast("You cannot do this operation — only the Team Lead or Admin can select this step", "er");
         renderProjectDetail(projectId);
         return;
       }
 
       if (newStatus === "Testing") {
-        if (!task.reviewer) {
+        if (!isCeoOrAdmin && !task.reviewer) {
           toast("Allocate a Reviewer first — only the allocated Reviewer can pass to Testing", "wr");
           renderProjectDetail(projectId);
           return;
@@ -9082,7 +9083,7 @@ Chief Executive Officer | HynaStudio`;
       }
 
       if (newStatus === "Completed") {
-        if (!task.tester) {
+        if (!isCeoOrAdmin && !task.tester) {
           toast("Allocate a Tester first — only the allocated Tester can pass to Completed", "wr");
           renderProjectDetail(projectId);
           return;
@@ -9189,8 +9190,8 @@ Chief Executive Officer | HynaStudio`;
       const db = HynaDB.load();
       const proj = (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
-      if (!isActorProjectLead(proj, actor, db)) {
-        toast("You cannot do this operation — only the Team Lead can select Reviewer and Tester", "er");
+      if (!HynaDB.isAdmin(actor) && !isActorProjectLead(proj, actor, db)) {
+        toast("You cannot do this operation — only the Team Lead or Admin can select Reviewer and Tester", "er");
         renderProjectDetail(projectId);
         return;
       }
