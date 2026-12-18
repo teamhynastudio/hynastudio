@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Office-Portal</title>
   <script>
     (function () {
@@ -32,9 +34,11 @@
     body {
       background: #ffffff;
     }
+
     #hyna-entry-splash {
       display: none;
     }
+
     html.hyna-entering #hyna-entry-splash {
       display: block;
       position: fixed;
@@ -47,10 +51,12 @@
       will-change: opacity;
       transition: opacity .42s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .42s;
     }
+
     html.hyna-entering.hyna-reveal #hyna-entry-splash {
       opacity: 0;
       visibility: hidden;
     }
+
     .hyna-entry-core {
       position: fixed;
       left: 43px;
@@ -3480,7 +3486,9 @@
           HynaStudio
           <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Employee</small>
         </div>
-        <button class="logout-btn" onclick="if (typeof HynaSecurity !== 'undefined') HynaSecurity.performLogout('/office/index.html'); else window.location.replace('/office/index.html');" title="Logout">⏻</button>
+        <button class="logout-btn"
+          onclick="if (typeof HynaSecurity !== 'undefined') HynaSecurity.performLogout('/office/index.html'); else window.location.replace('/office/index.html');"
+          title="Logout">⏻</button>
       </div>
     </aside>
 
@@ -6407,13 +6415,13 @@
           ${isReviewMode ? `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownReviewTasks.length ? shownReviewTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
-                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+          const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6437,16 +6445,10 @@
                             ${t.submissionLink && /^https?:\/\//i.test(t.submissionLink) ? `<div style="margin-top:4px"><b>Link:</b> <a href="${esc(t.submissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#6d28d9;font-weight:700">${esc(t.submissionLink)}</a></div>` : ''}
                           </div>
                         ` : ''}
-                        ${(t.fileName || subFile) ? `
+                        ${subFile ? `
                           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-                            ${t.fileName ? `
-                              <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'module')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer">📄 Original: ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
-                              <button type="button" onclick="downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
-                            ` : ''}
-                            ${subFile ? `
-                              <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>
-                              <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
-                            ` : ''}
+                            <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>
+                            <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
                           </div>
                         ` : ''}
                         ${latestRev ? `
@@ -6467,21 +6469,21 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No review tasks found</b>No tasks are currently assigned to you for review in this filter.</div></div>
               `}
             </div>
           ` : (isApprovalMode ? `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownApprovalTasks.length ? shownApprovalTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const revOk = isApprovalReviewSubmitted(t);
-                const testOk = isApprovalTestSubmitted(t);
-                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
-                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
-                const revRejected = wfStatus === "Review Rejected / Changes Required" || (latestRev && latestRev.decision === "rejected");
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const revOk = isApprovalReviewSubmitted(t);
+          const testOk = isApprovalTestSubmitted(t);
+          const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+          const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+          const revRejected = wfStatus === "Review Rejected / Changes Required" || (latestRev && latestRev.decision === "rejected");
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6544,19 +6546,19 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No approval tasks found</b>Tasks assigned to you will show their Review &amp; Test submission status here.</div></div>
               `}
             </div>
           ` : `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownTestTasks.length ? shownTestTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6581,16 +6583,15 @@
                             ${t.testSubmissionFileName ? `<div style="margin-top:4px"><b>Test Attachment:</b> 📎 ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}</div>` : ''}
                           </div>
                         ` : ''}
-                        ${(t.fileName || subFile) ? `
+                        ${(t.testSubmissionFileName || subFile) ? `
                           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-                            ${t.fileName ? `
-                              <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'module')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer">📄 Original: ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button>
-                              <button type="button" onclick="downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
-                            ` : ''}
-                            ${subFile ? `
+                            ${t.testSubmissionFileName ? `
+                              <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'test-submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #fde68a;background:#fffbeb;color:#b45309;font-size:11.5px;font-weight:700;cursor:pointer">📎 Test Submission: ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}</button>
+                              <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'test-submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
+                            ` : `
                               <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Developer Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>
                               <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
-                            ` : ''}
+                            `}
                           </div>
                         ` : ''}
                         ${latestTest ? `
@@ -6606,7 +6607,7 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No testing tasks found</b>No tasks are currently assigned to you for testing in this filter.</div></div>
               `}
             </div>
@@ -9509,6 +9510,17 @@ Chief Executive Officer | HynaStudio`;
         }
         return { name: task.submissionFileName || task.completionFileName || (taskId + "-submission.pdf"), size: task.submissionFileSize || task.completionFileSize || "", url };
       }
+      if (kind === "test-submission") {
+        let url = task.testSubmissionFileUrl || task.submissionFileUrl || task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
+        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+          try { url = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
+        }
+        return {
+          name: task.testSubmissionFileName || task.submissionFileName || task.completionFileName || (taskId + "-test-submission.pdf"),
+          size: task.testSubmissionFileSize || task.submissionFileSize || task.completionFileSize || "",
+          url
+        };
+      }
       if (kind === "review" && Array.isArray(task.reviewHistory) && task.reviewHistory[idx]) {
         const r = task.reviewHistory[idx];
         return { name: r.attachmentName || "review-attachment", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
@@ -9672,7 +9684,7 @@ Chief Executive Officer | HynaStudio`;
         HynaDB.save(db);
       }
       if (att && att.url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertCompletionFile === "function") {
-        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.submittedBy).catch(() => {});
+        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.submittedBy).catch(() => { });
       }
       toast(`Submitted ${taskId} to Reviewer (${task.reviewer || "Unassigned"})`, "ok");
       renderEmployeeModule("bench", "Bench");
@@ -9740,7 +9752,7 @@ Chief Executive Officer | HynaStudio`;
         HynaDB.save(db);
       }
       if (att && att.url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertCompletionFile === "function") {
-        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.testSubmittedBy).catch(() => {});
+        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.testSubmittedBy).catch(() => { });
       }
       toast(`Submitted ${taskId} to Tester (${task.tester || "Unassigned"})`, "ok");
       renderEmployeeModule("bench", "Bench");
@@ -11177,12 +11189,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject || isAssignedToMe(t)) ? (() => {
-                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-                const revVal = t.reviewer || "";
-                const testVal = t.tester || "";
-                return `
+              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+              const revVal = t.reviewer || "";
+              const testVal = t.tester || "";
+              return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${(canManageProject || isAssignedToMe(t)) ? `
@@ -11206,14 +11218,14 @@ Chief Executive Officer | HynaStudio`;
                     `}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               ${isDone ? (() => {
-                const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
-                const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-                const canUploadComp = canManageProject || isAssignedToMe(t);
-                const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
-                return t.completionFileName ? `
+              const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+              const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+              const canUploadComp = canManageProject || isAssignedToMe(t);
+              const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
+              return t.completionFileName ? `
                   <div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #f1f5f9">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                       <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span>
@@ -11233,7 +11245,7 @@ Chief Executive Officer | HynaStudio`;
                     ` : ''}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${(canManageProject || isAssignedToMe(t)) ? `
