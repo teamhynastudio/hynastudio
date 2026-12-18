@@ -606,6 +606,27 @@
 
   async function pushSingleSnapshot(db) {
     const p = buildPayloadsFromDB(db);
+    // Preserve permanent employee passwords already saved in Supabase _employee_auth
+    try {
+      const csCur = await supaReq("company_settings?select=extra&id=eq.default", { _quietMissing: true });
+      const curExtra = (csCur.ok && Array.isArray(csCur.data) && csCur.data[0] && csCur.data[0].extra) ? csCur.data[0].extra : null;
+      const curAuth = (curExtra && curExtra._employee_auth && typeof curExtra._employee_auth === "object") ? curExtra._employee_auth : null;
+      if (curAuth && Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
+        const nextAuth = Object.assign({}, p.company_settings[0].extra._employee_auth || {});
+        Object.keys(curAuth).forEach(em => {
+          const cloudRec = curAuth[em];
+          const localRec = nextAuth[em];
+          if (cloudRec && cloudRec.password && (!localRec || !localRec.password)) {
+            nextAuth[em] = Object.assign({}, localRec || {}, cloudRec, {
+              temp_password: null,
+              has_temporary_password: false,
+              must_change_password: false
+            });
+          }
+        });
+        p.company_settings[0].extra._employee_auth = nextAuth;
+      }
+    } catch (e) { }
     // 1. Upsert parents before children so FK constraints never reject new child rows
     const upsertOrder = [
       ["employees", p.employees],
@@ -898,14 +919,18 @@
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
-          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
-            password: prevRec.password || null,
-            temp_password: prevRec.temp_password || null,
-            has_temporary_password: Boolean(prevRec.has_temporary_password),
-            must_change_password: Boolean(prevRec.must_change_password),
-            personalEmail: prevRec.personalEmail || ""
-          } : {},
-          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
+            prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+              password: prevRec.password || null,
+              temp_password: prevRec.password ? null : (prevRec.temp_password || null),
+              has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
+              must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
+              personalEmail: prevRec.personalEmail || ""
+            } : {},
+            authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+              ? (authRec.password
+                ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+                : (prevRec.password ? { personalEmail: authRec.personalEmail || prevRec.personalEmail || "" } : authRec))
+              : {});
         });
 
         const mappedProjs = projR.map(p => ({
@@ -1136,7 +1161,13 @@
         const em = String(cloudEmp.email || "").trim().toLowerCase();
         if (!em) return;
         const authRec = cloudAuth[em] || {};
-        byEmail[em] = Object.assign({}, byEmail[em] || {}, {
+        const prevEmp = byEmail[em] || {};
+        const mergedAuth = authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+          ? (authRec.password
+            ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+            : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
+          : {};
+        byEmail[em] = Object.assign({}, prevEmp, {
           id: cloudEmp.id,
           initials: cloudEmp.initials || "HS",
           name: cloudEmp.name,
@@ -1144,7 +1175,7 @@
           designation: cloudEmp.designation || "Staff",
           department: cloudEmp.department || "Engineering",
           role: cloudEmp.role || "employee"
-        }, authRec && (authRec.password || authRec.temp_password || authRec.personalEmail) ? authRec : {});
+        }, mergedAuth);
       });
       if (Array.isArray(localDb.deleted_employee_emails)) {
         localDb.deleted_employee_emails = localDb.deleted_employee_emails.filter(de => !byEmail[String(de || "").trim().toLowerCase()]);

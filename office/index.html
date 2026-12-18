@@ -1747,13 +1747,16 @@
         var adminAccount = adminCreds[cleanEmail] || null;
         var matchedEmp = findEmployeeByEmail(cleanEmail);
 
-        if (!adminAccount && (!matchedEmp || (!matchedEmp.temp_password && !matchedEmp.password)) && typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
-          cta.classList.add('loading');
-          try {
-            await HynaSupabase.syncLoginDirectory();
-          } catch (err) { }
-          cta.classList.remove('loading');
-          matchedEmp = findEmployeeByEmail(cleanEmail);
+        if (!adminAccount && typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
+          var needsCloudSync = !matchedEmp || (!matchedEmp.temp_password && !matchedEmp.password) || (enteredPass !== matchedEmp.password && enteredPass !== matchedEmp.temp_password);
+          if (needsCloudSync) {
+            cta.classList.add('loading');
+            try {
+              await HynaSupabase.syncLoginDirectory();
+            } catch (err) { }
+            cta.classList.remove('loading');
+            matchedEmp = findEmployeeByEmail(cleanEmail);
+          }
         }
 
         if (adminAccount) {
@@ -1771,7 +1774,9 @@
             emailError.classList.add('show');
             return;
           }
-          if (matchedEmp.temp_password) {
+          if (matchedEmp.password && enteredPass === matchedEmp.password) {
+            // Permanent password matched: sign in directly
+          } else if (matchedEmp.temp_password) {
             if (enteredPass === matchedEmp.temp_password) {
               // Valid temporary password: prompt create new password
               cta.classList.add('loading');
@@ -1782,7 +1787,9 @@
               return;
             }
             pw.classList.add('input-error');
-            pwError.textContent = "Incorrect temporary password. Check your invitation email.";
+            pwError.textContent = matchedEmp.password
+              ? "Incorrect password for this corporate account"
+              : "Incorrect temporary password. Check your invitation email.";
             pwError.classList.add('show');
             return;
           } else if (matchedEmp.password) {
@@ -1847,7 +1854,7 @@
         newPwInput.focus();
       }
 
-      saveNewPwBtn.addEventListener('click', function () {
+      saveNewPwBtn.addEventListener('click', async function () {
         if (!pendingResetEmployee) return;
 
         var p1 = newPwInput.value.trim();
@@ -1875,33 +1882,33 @@
 
         saveNewPwBtn.classList.add('loading');
 
-        setTimeout(function () {
-          var db = getDirectoryDb();
-          var emp = (db.employees || []).find(function (e) {
-            return e.id === pendingResetEmployee.id || (e.email || '').toLowerCase() === pendingResetEmployee.email.toLowerCase();
-          });
+        var db = getDirectoryDb();
+        var emp = (db.employees || []).find(function (e) {
+          return e.id === pendingResetEmployee.id || (e.email || '').toLowerCase() === pendingResetEmployee.email.toLowerCase();
+        });
 
-          if (emp) {
-            emp.password = p1;
-            emp.temp_password = null;
-            emp.has_temporary_password = false;
-            emp.must_change_password = false;
-            emp.password_updated_at = new Date().toISOString();
-            localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
-          }
-          if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
-            HynaSupabase.saveEmployeePassword(pendingResetEmployee.email, p1).catch(function () { });
-          }
+        if (emp) {
+          emp.password = p1;
+          emp.temp_password = null;
+          emp.has_temporary_password = false;
+          emp.must_change_password = false;
+          emp.password_updated_at = new Date().toISOString();
+          localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
+        }
+        if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
+          try {
+            await HynaSupabase.saveEmployeePassword(pendingResetEmployee.email, p1);
+          } catch (err) { }
+        }
 
-          // Sign in directly to employee workspace
-          sessionStorage.setItem('hyna_auth_verified', '1');
-          sessionStorage.setItem('hyna_role', 'employee');
-          sessionStorage.setItem('hyna_user_email', pendingResetEmployee.email.toLowerCase());
-          sessionStorage.setItem('hyna_user_id', pendingResetEmployee.id);
-          sessionStorage.setItem('hyna_user_name', pendingResetEmployee.name);
+        // Sign in directly to employee workspace
+        sessionStorage.setItem('hyna_auth_verified', '1');
+        sessionStorage.setItem('hyna_role', 'employee');
+        sessionStorage.setItem('hyna_user_email', pendingResetEmployee.email.toLowerCase());
+        sessionStorage.setItem('hyna_user_id', pendingResetEmployee.id);
+        sessionStorage.setItem('hyna_user_name', pendingResetEmployee.name);
 
-          navigateWithSplash(saveNewPwBtn, '/office/employee.html');
-        }, 450);
+        navigateWithSplash(saveNewPwBtn, '/office/employee.html');
       });
 
       // Allow Enter key to submit
