@@ -9238,6 +9238,39 @@ Chief Executive Officer | HynaStudio`;
     window._hynaStagedModuleFiles = window._hynaStagedModuleFiles || {};
     window._hynaStagedModulePromises = window._hynaStagedModulePromises || {};
 
+    window._hynaModuleCreatorDraft = window._hynaModuleCreatorDraft || {};
+
+    function saveModuleCreatorDraft(projectId) {
+      if (!projectId) return;
+      const titleEl = document.getElementById("ws-new-task-title");
+      const typeEl = document.getElementById("ws-new-task-type");
+      const prioEl = document.getElementById("ws-new-task-priority");
+      const assignEl = document.getElementById("ws-new-task-assignee");
+      const prev = window._hynaModuleCreatorDraft[projectId] || {};
+      window._hynaModuleCreatorDraft[projectId] = {
+        title: titleEl ? titleEl.value : (prev.title || ""),
+        type: typeEl ? typeEl.value : (prev.type || "Task"),
+        priority: prioEl ? prioEl.value : (prev.priority || "Medium"),
+        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned")
+      };
+    }
+
+    function restoreModuleCreatorDraft(projectId) {
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || null;
+      if (!draft) return;
+      const titleEl = document.getElementById("ws-new-task-title");
+      const typeEl = document.getElementById("ws-new-task-type");
+      const prioEl = document.getElementById("ws-new-task-priority");
+      const assignEl = document.getElementById("ws-new-task-assignee");
+      if (titleEl && draft.title !== undefined) titleEl.value = draft.title;
+      if (typeEl && draft.type) typeEl.value = draft.type;
+      if (prioEl && draft.priority) prioEl.value = draft.priority;
+      if (assignEl && draft.assignee) {
+        const hasOpt = Array.from(assignEl.options).some(o => o.value === draft.assignee);
+        if (hasOpt) assignEl.value = draft.assignee;
+      }
+    }
+
     function renderStagedModuleFilesBar(projectId) {
       const bar = document.getElementById("ws-staged-files-bar");
       if (!bar) return;
@@ -9247,10 +9280,11 @@ Chief Executive Officer | HynaStudio`;
         bar.style.display = "none";
         return;
       }
-      const titleVal = (document.getElementById("ws-new-task-title")?.value || "").trim();
-      const typeVal = document.getElementById("ws-new-task-type")?.value || "Task";
-      const prioVal = document.getElementById("ws-new-task-priority")?.value || "Medium";
-      const assignVal = document.getElementById("ws-new-task-assignee")?.value || "Unassigned";
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
+      const titleVal = (document.getElementById("ws-new-task-title")?.value ?? draft.title ?? "").trim();
+      const typeVal = document.getElementById("ws-new-task-type")?.value || draft.type || "Task";
+      const prioVal = document.getElementById("ws-new-task-priority")?.value || draft.priority || "Medium";
+      const assignVal = document.getElementById("ws-new-task-assignee")?.value || draft.assignee || "Unassigned";
       bar.style.display = "block";
       bar.innerHTML = `
         <div style="width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:1px solid #ddd6fe;background:#faf8ff;display:flex;flex-direction:column;gap:10px">
@@ -9294,12 +9328,13 @@ Chief Executive Officer | HynaStudio`;
       if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
         try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
       }
-      const titleInput = $("#ws-new-task-title");
-      const typeInput = $("#ws-new-task-type");
-      const priorityInput = $("#ws-new-task-priority");
-      const assigneeInput = $("#ws-new-task-assignee");
+      const titleInput = document.getElementById("ws-new-task-title");
+      const typeInput = document.getElementById("ws-new-task-type");
+      const priorityInput = document.getElementById("ws-new-task-priority");
+      const assigneeInput = document.getElementById("ws-new-task-assignee");
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
 
-      const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      const summary = ((titleInput && titleInput.value ? titleInput.value : "") || draft.title || "").trim();
       const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
 
       if (!summary && !staged.length) {
@@ -9308,9 +9343,9 @@ Chief Executive Officer | HynaStudio`;
         return;
       }
 
-      const type = typeInput ? typeInput.value : "Task";
-      const priority = priorityInput ? priorityInput.value : "Medium";
-      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const type = (typeInput && typeInput.value) || draft.type || "Task";
+      const priority = (priorityInput && priorityInput.value) || draft.priority || "Medium";
+      const assigneeName = (assigneeInput && assigneeInput.value) || draft.assignee || "Unassigned";
       const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
 
       try {
@@ -9350,6 +9385,7 @@ Chief Executive Officer | HynaStudio`;
             created.push(newTask);
           });
           window._hynaStagedModuleFiles[projectId] = [];
+          delete window._hynaModuleCreatorDraft[projectId];
           if (titleInput) titleInput.value = "";
           toast(created.length === 1 ? `Created module ${created[0].id} (${staged[0].file.name})` : `Created ${created.length} modules`);
           renderProjectDetail(projectId);
@@ -9363,6 +9399,7 @@ Chief Executive Officer | HynaStudio`;
           assignee: assigneeName,
           assigneeRole
         }, actor);
+        delete window._hynaModuleCreatorDraft[projectId];
         toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
         renderProjectDetail(projectId);
@@ -9371,12 +9408,16 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
-    function triggerUploadModulePicker() {
+    function triggerUploadModulePicker(projectId) {
+      saveModuleCreatorDraft(projectId);
+      window._hynaFilePickerOpen = true;
       const inp = document.getElementById("ws-upload-module-input");
       if (inp) inp.click();
     }
 
     function handleUploadModuleFiles(projectId, fileList) {
+      window._hynaFilePickerOpen = false;
+      saveModuleCreatorDraft(projectId);
       const files = fileList ? Array.from(fileList) : [];
       if (!files.length) return;
       const db = HynaDB.load();
@@ -9995,11 +10036,11 @@ Chief Executive Officer | HynaStudio`;
             <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
-                <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+                <input id="ws-new-task-title" oninput="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">TYPE</label>
-                <select id="ws-new-task-type" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-type" onchange="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Task">Task</option>
                   <option value="Bug">Bug</option>
                   <option value="Feature">Feature</option>
@@ -10007,7 +10048,7 @@ Chief Executive Officer | HynaStudio`;
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">PRIORITY</label>
-                <select id="ws-new-task-priority" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-priority" onchange="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Medium">Medium</option>
                   <option value="High">High</option>
                   <option value="Low">Low</option>
@@ -10015,14 +10056,14 @@ Chief Executive Officer | HynaStudio`;
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">ASSIGN</label>
-                <select id="ws-new-task-assignee" onchange="renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-assignee" onchange="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Unassigned">Unassigned</option>
                   ${allocatedEmps.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <input type="file" id="ws-upload-module-input" multiple style="display:none" onchange="handleUploadModuleFiles('${p.id}', this.files); this.value='';">
-                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker()">
+                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker('${p.id}')">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   Upload Module
                 </button>
@@ -10750,6 +10791,11 @@ Chief Executive Officer | HynaStudio`;
           ${tabContentHtml}
         </div>
       `;
+
+      if (currentWorkspaceTab === "module") {
+        restoreModuleCreatorDraft(p.id);
+        renderStagedModuleFilesBar(p.id);
+      }
 
       if (currentWorkspaceTab === "team" && canManageProject) {
         const updateAllocSelectionUI = () => {
@@ -11784,6 +11830,10 @@ Chief Executive Officer | HynaStudio`;
 
     var _hynaLastCloudPullAt = 0;
     function refreshEmployeeCloudSync() {
+      if (window._hynaFilePickerOpen) {
+        setTimeout(() => { window._hynaFilePickerOpen = false; }, 1500);
+        return;
+      }
       if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.pullFromCloud !== "function") return;
       const now = Date.now();
       if (now - _hynaLastCloudPullAt < 1000) return;
