@@ -1392,7 +1392,8 @@
                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                   </svg>
                 </span>
-                <input id="email" class="has-icon" type="email" value="" autocomplete="off">
+                <input id="email" class="has-icon" type="email" value="" autocomplete="off" readonly
+                  onfocus="this.removeAttribute('readonly')">
               </div>
               <p class="error-msg" id="emailError">Please enter a valid email address</p>
             </div>
@@ -1505,7 +1506,8 @@
   <div class="hyna-splash-transition" id="hynaSplashTransition" aria-hidden="true">
     <div class="hyna-splash-core">
       <div class="hyna-splash-mark-wrap">
-        <img class="hyna-splash-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager" alt="HynaStudio Logo">
+        <img class="hyna-splash-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          alt="HynaStudio Logo">
       </div>
       <div class="hyna-splash-word" id="hynaSplashWord">
         <span>H</span><span>Y</span><span>N</span><span>A</span><span>S</span><span>T</span><span>U</span><span>D</span><span>I</span><span>O</span>
@@ -1557,7 +1559,7 @@
       var adminCreds = {
         'vigneshvelappan73051@gmail.com': { pass: 'ceo@2026', role: 'ceo', name: 'Vignesh (CEO)' },
         'ceo@hynastudio.com': { pass: 'ceo@2026', role: 'ceo', name: 'Vignesh (CEO)' },
-        'admin@hynastudio.com': { pass: 'admin@2026', role: 'admin', name: 'Admin' }
+        'admin@hynastudio.com': { pass: 'admin@2026', role: 'admin', name: 'Hyna Studio Admin' }
       };
 
       // Start with empty fields on page load
@@ -1624,7 +1626,8 @@
       window.addEventListener('pageshow', function (e) {
         if (e.persisted) {
           pw.value = '';
-          if (!rememberMe.checked) emailInput.value = '';
+          emailInput.value = '';
+          if (rememberMe) rememberMe.checked = false;
           if (splashOverlay) {
             splashOverlay.classList.remove('active');
             splashOverlay.classList.remove('dock-top-left');
@@ -1634,14 +1637,17 @@
         }
       });
 
-      // Restore remembered email only if the user opted in via "Remember me"
+      // Always open with blank corporate email (clear any previously remembered email)
       try {
-        var rememberedEmail = localStorage.getItem('hyna_remember_email');
-        if (rememberedEmail) {
-          emailInput.value = rememberedEmail;
-          rememberMe.checked = true;
-        }
+        localStorage.removeItem('hyna_remember_email');
       } catch (err) { }
+      emailInput.value = '';
+      if (rememberMe) rememberMe.checked = false;
+      setTimeout(function () {
+        if (document.activeElement !== emailInput) {
+          emailInput.value = '';
+        }
+      }, 150);
 
       forgotBtn.addEventListener('click', function () {
         forgotNotice.classList.toggle('show');
@@ -1718,7 +1724,7 @@
       });
 
       // Get Started → validate then navigate to dashboard
-      cta.addEventListener('click', function () {
+      cta.addEventListener('click', async function () {
         var valid = true;
         var cleanEmail = emailInput.value.trim().toLowerCase();
         var enteredPass = pw.value.trim();
@@ -1741,6 +1747,18 @@
         var adminAccount = adminCreds[cleanEmail] || null;
         var matchedEmp = findEmployeeByEmail(cleanEmail);
 
+        if (!adminAccount && typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
+          var needsCloudSync = !matchedEmp || (!matchedEmp.temp_password && !matchedEmp.password) || (enteredPass !== matchedEmp.password && enteredPass !== matchedEmp.temp_password);
+          if (needsCloudSync) {
+            cta.classList.add('loading');
+            try {
+              await HynaSupabase.syncLoginDirectory();
+            } catch (err) { }
+            cta.classList.remove('loading');
+            matchedEmp = findEmployeeByEmail(cleanEmail);
+          }
+        }
+
         if (adminAccount) {
           if (enteredPass !== adminAccount.pass) {
             pw.classList.add('input-error');
@@ -1756,7 +1774,9 @@
             emailError.classList.add('show');
             return;
           }
-          if (matchedEmp.temp_password) {
+          if (matchedEmp.password && enteredPass === matchedEmp.password) {
+            // Permanent password matched: sign in directly
+          } else if (matchedEmp.temp_password) {
             if (enteredPass === matchedEmp.temp_password) {
               // Valid temporary password: prompt create new password
               cta.classList.add('loading');
@@ -1767,7 +1787,9 @@
               return;
             }
             pw.classList.add('input-error');
-            pwError.textContent = "Incorrect temporary password. Check your invitation email.";
+            pwError.textContent = matchedEmp.password
+              ? "Incorrect password for this corporate account"
+              : "Incorrect temporary password. Check your invitation email.";
             pwError.classList.add('show');
             return;
           } else if (matchedEmp.password) {
@@ -1810,13 +1832,14 @@
           sessionStorage.setItem('hyna_role', role);
           sessionStorage.setItem('hyna_user_email', cleanEmail);
           if (isAdminAccount) {
-            sessionStorage.setItem('hyna_user_id', 'ceo');
+            sessionStorage.setItem('hyna_user_id', role === 'admin' ? 'admin' : 'ceo');
             sessionStorage.setItem('hyna_user_name', adminAccount.name);
           } else {
             sessionStorage.setItem('hyna_user_id', matchedEmp.id);
             sessionStorage.setItem('hyna_user_name', matchedEmp.name);
           }
-          navigateWithSplash(cta, isAdminAccount ? '/office/admin.html' : '/office/employee.html');
+          var destPath = isAdminAccount ? (role === 'admin' ? '/office/admin-portal.html' : '/office/admin.html') : '/office/employee.html';
+          navigateWithSplash(cta, destPath);
         }, 450);
       });
 
@@ -1831,7 +1854,7 @@
         newPwInput.focus();
       }
 
-      saveNewPwBtn.addEventListener('click', function () {
+      saveNewPwBtn.addEventListener('click', async function () {
         if (!pendingResetEmployee) return;
 
         var p1 = newPwInput.value.trim();
@@ -1859,30 +1882,33 @@
 
         saveNewPwBtn.classList.add('loading');
 
-        setTimeout(function () {
-          var db = getDirectoryDb();
-          var emp = (db.employees || []).find(function (e) {
-            return e.id === pendingResetEmployee.id || (e.email || '').toLowerCase() === pendingResetEmployee.email.toLowerCase();
-          });
+        var db = getDirectoryDb();
+        var emp = (db.employees || []).find(function (e) {
+          return e.id === pendingResetEmployee.id || (e.email || '').toLowerCase() === pendingResetEmployee.email.toLowerCase();
+        });
 
-          if (emp) {
-            emp.password = p1;
-            emp.temp_password = null;
-            emp.has_temporary_password = false;
-            emp.must_change_password = false;
-            emp.password_updated_at = new Date().toISOString();
-            localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
-          }
+        if (emp) {
+          emp.password = p1;
+          emp.temp_password = null;
+          emp.has_temporary_password = false;
+          emp.must_change_password = false;
+          emp.password_updated_at = new Date().toISOString();
+          localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
+        }
+        if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
+          try {
+            await HynaSupabase.saveEmployeePassword(pendingResetEmployee.email, p1);
+          } catch (err) { }
+        }
 
-          // Sign in directly to employee workspace
-          sessionStorage.setItem('hyna_auth_verified', '1');
-          sessionStorage.setItem('hyna_role', 'employee');
-          sessionStorage.setItem('hyna_user_email', pendingResetEmployee.email.toLowerCase());
-          sessionStorage.setItem('hyna_user_id', pendingResetEmployee.id);
-          sessionStorage.setItem('hyna_user_name', pendingResetEmployee.name);
+        // Sign in directly to employee workspace
+        sessionStorage.setItem('hyna_auth_verified', '1');
+        sessionStorage.setItem('hyna_role', 'employee');
+        sessionStorage.setItem('hyna_user_email', pendingResetEmployee.email.toLowerCase());
+        sessionStorage.setItem('hyna_user_id', pendingResetEmployee.id);
+        sessionStorage.setItem('hyna_user_name', pendingResetEmployee.name);
 
-          navigateWithSplash(saveNewPwBtn, '/office/employee.html');
-        }, 450);
+        navigateWithSplash(saveNewPwBtn, '/office/employee.html');
       });
 
       // Allow Enter key to submit

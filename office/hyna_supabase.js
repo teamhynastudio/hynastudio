@@ -85,12 +85,48 @@
 
   async function upsertRows(table, rows, quietMissing) {
     if (!rows || !rows.length) return { ok: true };
-    return await supaReq(table + "?on_conflict=id", {
-      method: "POST",
-      headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
-      body: JSON.stringify(rows),
-      _quietMissing: Boolean(quietMissing)
-    });
+    let payload = rows.map(r => Object.assign({}, r));
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const res = await supaReq(table + "?on_conflict=id", {
+        method: "POST",
+        headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+        body: JSON.stringify(payload),
+        _quietMissing: Boolean(quietMissing)
+      });
+      if (res.ok) return res;
+      const errText = String(res.error || "");
+      const m = errText.match(/Could not find the '([a-zA-Z0-9_]+)' column/i) ||
+        errText.match(/column "([a-zA-Z0-9_]+)"(?: of relation)? .* does not exist/i);
+      if (m && m[1]) {
+        const badCol = m[1];
+        payload = payload.map(r => {
+          const copy = Object.assign({}, r);
+          delete copy[badCol];
+          return copy;
+        });
+        continue;
+      }
+      if (/invalid input syntax for type date|date\/time field value out of range/i.test(errText) && table === "projects") {
+        payload = payload.map(r => {
+          const copy = Object.assign({}, r);
+          if (attempt === 0) {
+            copy.start_date = copy.start_date ? toIsoDate(copy.start_date) : null;
+            copy.deadline = copy.deadline ? toIsoDate(copy.deadline) : null;
+          } else {
+            delete copy.start_date;
+            delete copy.deadline;
+          }
+          return copy;
+        });
+        continue;
+      }
+      if (/violates foreign key constraint/i.test(errText) && table === "projects") {
+        payload = payload.map(r => Object.assign({}, r, { lead_id: null }));
+        continue;
+      }
+      return res;
+    }
+    return { ok: false, error: "Upsert failed after stripping unknown columns" };
   }
 
   async function deleteRemovedRows(table, rows) {
@@ -226,8 +262,9 @@
     projs.forEach(p => {
       (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
         const tid = String(t.id || (p.key + "-" + (101 + idx)));
+        const fullTid = tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid);
         taskRows.push({
-          id: tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid),
+          id: fullTid,
           project_id: p.id,
           summary: t.summary || t.title || "Task",
           type: t.type || "Task",
@@ -235,6 +272,30 @@
           assignee: t.assignee || "Unassigned",
           status: t.status || "To Do"
         });
+        if (t.fileName) {
+          const cleanModUrl = t.fileUrl && t.fileUrl.length <= 8000000 ? t.fileUrl : "";
+          docFileRows.push({
+            id: "modfile__" + fullTid,
+            project_id: p.id,
+            name: t.fileName,
+            kind: "module_pdf",
+            url: cleanModUrl,
+            added_by: t.assignee || "Lead",
+            size_label: t.fileSize || ""
+          });
+        }
+        if (t.completionFileName) {
+          const cleanCompUrl = t.completionFileUrl && t.completionFileUrl.length <= 8000000 ? t.completionFileUrl : "";
+          docFileRows.push({
+            id: "compfile__" + fullTid,
+            project_id: p.id,
+            name: t.completionFileName,
+            kind: "completion_pdf",
+            url: cleanCompUrl,
+            added_by: t.assignee || "Employee",
+            size_label: t.completionFileSize || ""
+          });
+        }
       });
 
       (Array.isArray(p.milestones) ? p.milestones : []).forEach((ms, idx) => {
@@ -332,12 +393,37 @@
 
     const cs = db.company_settings || {};
     const empProfiles = (db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
+    const taskRoles = {};
+    projs.forEach(p => {
+      (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
+        if (t && (t.reviewer || t.tester)) {
+          const tid = String(t.id || (p.key + "-" + (101 + idx)));
+          const fullTid = tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid);
+          taskRoles[fullTid] = { reviewer: t.reviewer || "", tester: t.tester || "" };
+        }
+      });
+    });
+    const empAuth = {};
+    emps.forEach(e => {
+      const em = e && e.email ? String(e.email).trim().toLowerCase() : "";
+      if (!em) return;
+      if (e.password || e.temp_password || e.personalEmail || e.personal_email || e.has_temporary_password || e.must_change_password) {
+        empAuth[em] = {
+          password: e.password || null,
+          temp_password: e.temp_password || null,
+          has_temporary_password: Boolean(e.has_temporary_password || e.temp_password),
+          must_change_password: Boolean(e.must_change_password || e.temp_password),
+          personalEmail: e.personalEmail || e.personal_email || "",
+          password_updated_at: e.password_updated_at || null
+        };
+      }
+    });
     const settingsRow = [{
       id: "default",
       company_name: cs.companyName || "Hyna Studio",
       tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
       shift_policy: db.shift_policy || "09:00 AM",
-      extra: Object.assign({}, cs, { _employee_profiles: empProfiles })
+      extra: Object.assign({}, cs, { _employee_profiles: empProfiles, _employee_auth: empAuth, _task_roles: taskRoles })
     }];
 
     const ceoRow = [{
@@ -443,7 +529,6 @@
       metadata: ev.metadata && typeof ev.metadata === "object" ? ev.metadata : {},
       occurred_at: ev.occurred_at || new Date().toISOString()
     }));
-
     const ideAssocRows = (Array.isArray(db.ide_project_task_associations) ? db.ide_project_task_associations : []).map(a => ({
       id: a.id,
       employee_id: a.employee_id && empIds.has(a.employee_id) ? a.employee_id : null,
@@ -455,7 +540,6 @@
       task_title: a.task_title || "",
       updated_at: a.updated_at || new Date().toISOString()
     }));
-
     const ideSummaryRows = (Array.isArray(db.ide_working_hour_summaries) ? db.ide_working_hour_summaries : []).map(sm => ({
       id: sm.id,
       employee_id: sm.employee_id && empIds.has(sm.employee_id) ? sm.employee_id : null,
@@ -544,6 +628,27 @@
 
   async function pushSingleSnapshot(db) {
     const p = buildPayloadsFromDB(db);
+    // Preserve permanent employee passwords already saved in Supabase _employee_auth
+    try {
+      const csCur = await supaReq("company_settings?select=extra&id=eq.default", { _quietMissing: true });
+      const curExtra = (csCur.ok && Array.isArray(csCur.data) && csCur.data[0] && csCur.data[0].extra) ? csCur.data[0].extra : null;
+      const curAuth = (curExtra && curExtra._employee_auth && typeof curExtra._employee_auth === "object") ? curExtra._employee_auth : null;
+      if (curAuth && Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
+        const nextAuth = Object.assign({}, p.company_settings[0].extra._employee_auth || {});
+        Object.keys(curAuth).forEach(em => {
+          const cloudRec = curAuth[em];
+          const localRec = nextAuth[em];
+          if (cloudRec && cloudRec.password && (!localRec || !localRec.password)) {
+            nextAuth[em] = Object.assign({}, localRec || {}, cloudRec, {
+              temp_password: null,
+              has_temporary_password: false,
+              must_change_password: false
+            });
+          }
+        });
+        p.company_settings[0].extra._employee_auth = nextAuth;
+      }
+    } catch (e) { }
     // 1. Upsert parents before children so FK constraints never reject new child rows
     const upsertOrder = [
       ["employees", p.employees],
@@ -737,25 +842,17 @@
         "ceo_profile?select=*"
       ];
 
-      const ideTables = [
-        "ide_connections?select=*&order=updated_at.desc",
-        "ide_devices?select=*&order=last_seen_at.desc",
-        "ide_heartbeats?select=*&order=recorded_at.desc&limit=400",
-        "ide_working_sessions?select=*&order=started_at.desc&limit=400",
-        "ide_activity_events?select=*&order=occurred_at.desc&limit=400",
-        "ide_project_task_associations?select=*",
-        "ide_working_hour_summaries?select=*",
-        "ide_time_corrections?select=*&order=requested_at.desc",
-        "ide_settings?select=*",
-        "ide_audit_logs?select=*&order=created_at.desc&limit=250"
-      ];
+      const ideTables = [];
 
       const [results, ideResults] = await Promise.all([
         Promise.all(tables.map(t => supaReq(t))),
-        Promise.all(ideTables.map(t => supaReq(t, { _quietMissing: true })))
+        Promise.resolve([])
       ]);
-      const anyMissingIde = ideResults.some(r => r.missingTable);
-      HynaSupabase.ideSchemaReady = !anyMissingIde && ideResults.every(r => r.ok);
+      if (!results[1].ok) {
+        const projFallback = await supaReq("projects?select=*");
+        if (projFallback.ok) results[1] = projFallback;
+      }
+      HynaSupabase.ideSchemaReady = false;
 
       const failed = [];
       results.forEach((r, idx) => {
@@ -772,10 +869,6 @@
         empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
         wfileR, meetR, msgR, attR, lvR, xpR, bcR, csR, ceoR
       ] = results.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
-      const [
-        ideConnR, ideDevR, ideHbR, ideSessR, ideEvR, ideAssocR, ideSumR, ideCorrR, ideSetR, ideAuditR
-      ] = ideResults.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
-
       // Record tracked IDs from Supabase
       const rawSets = [
         ["employees", empR], ["projects", projR], ["project_members", memR],
@@ -783,18 +876,14 @@
         ["project_milestones", msR], ["project_risks", rkR], ["project_audit_trail", atR],
         ["project_doc_files", pdocR], ["workspace_files", wfileR], ["meetings", meetR],
         ["messages", msgR], ["attendance", attR], ["leave_requests", lvR],
-        ["xp_transactions", xpR], ["broadcasts", bcR],
-        ["ide_connections", ideConnR], ["ide_devices", ideDevR], ["ide_heartbeats", ideHbR],
-        ["ide_working_sessions", ideSessR], ["ide_activity_events", ideEvR],
-        ["ide_project_task_associations", ideAssocR], ["ide_working_hour_summaries", ideSumR],
-        ["ide_time_corrections", ideCorrR], ["ide_audit_logs", ideAuditR]
+        ["xp_transactions", xpR], ["broadcasts", bcR]
       ];
       rawSets.forEach(([name, arr]) => {
-        trackedIds[name] = new Set(arr.map(x => String(x.id)));
+        trackedIds[name] = new Set((arr || []).map(x => String(x.id)));
       });
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
-      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0 || ideSetR.length > 0;
+      const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0;
       const localHasCore = Boolean(localDb && (
         (localDb.employees && localDb.employees.length) ||
         (localDb.projects && localDb.projects.length) ||
@@ -815,25 +904,58 @@
       }
 
       if (cloudHasAny) {
-        const mappedEmps = empR.map(e => ({
-          id: e.id,
-          initials: e.initials || "HS",
-          name: e.name,
-          email: e.email,
-          designation: e.designation || "Staff",
-          department: e.department || "Engineering",
-          role: e.role || "employee",
-          roleBadge: e.role_badge || "Staff",
-          capacity: e.capacity || "40 hrs/wk",
-          availability: e.availability || "100%",
-          joined: e.joined || "",
-          badge: e.badge || "NEW",
-          ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
-          monthly: e.monthly_salary || "₹0",
-          isPaid: Boolean(e.is_paid),
-          avatarBg: e.avatar_bg || "#e0e7ff",
-          avatarColor: e.avatar_color || "#4f46e5"
-        }));
+        const cs = csR[0];
+        const ceo = ceoR[0];
+        const base = localDb || {};
+        const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
+        const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
+        const cloudEmpAuth = (rawCsExtra && rawCsExtra._employee_auth && typeof rawCsExtra._employee_auth === "object") ? rawCsExtra._employee_auth : {};
+        const cloudTaskRoles = (rawCsExtra && rawCsExtra._task_roles && typeof rawCsExtra._task_roles === "object") ? rawCsExtra._task_roles : {};
+        if (rawCsExtra) {
+          delete rawCsExtra._employee_profiles;
+          delete rawCsExtra._employee_auth;
+          delete rawCsExtra._task_roles;
+        }
+        const localEmpByEmail = {};
+        (base.employees || []).forEach(le => {
+          if (le && le.email) localEmpByEmail[String(le.email).trim().toLowerCase()] = le;
+        });
+        const mappedEmps = empR.map(e => {
+          const em = String(e.email || "").trim().toLowerCase();
+          const authRec = cloudEmpAuth[em] || {};
+          const prevRec = localEmpByEmail[em] || {};
+          return Object.assign({
+            id: e.id,
+            initials: e.initials || "HS",
+            name: e.name,
+            email: e.email,
+            designation: e.designation || "Staff",
+            department: e.department || "Engineering",
+            role: e.role || "employee",
+            roleBadge: e.role_badge || "Staff",
+            capacity: e.capacity || "40 hrs/wk",
+            availability: e.availability || "100%",
+            joined: e.joined || "",
+            badge: e.badge || "NEW",
+            ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
+            monthly: e.monthly_salary || "₹0",
+            isPaid: Boolean(e.is_paid),
+            avatarBg: e.avatar_bg || "#e0e7ff",
+            avatarColor: e.avatar_color || "#4f46e5"
+          },
+          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+            password: prevRec.password || null,
+            temp_password: prevRec.password ? null : (prevRec.temp_password || null),
+            has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
+            must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
+            personalEmail: prevRec.personalEmail || ""
+          } : {},
+          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+            ? (authRec.password
+                ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+                : (prevRec.password ? { personalEmail: authRec.personalEmail || prevRec.personalEmail || "" } : authRec))
+            : {});
+        });
 
         const mappedProjs = projR.map(p => ({
           id: p.id,
@@ -863,14 +985,43 @@
           completed_at: p.completed_at || null,
           created_by: p.created_by || "",
           created_at: p.created_at || "",
-          tasks: taskR.filter(t => t.project_id === p.id).map(t => ({
-            id: String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id,
-            summary: t.summary,
-            type: t.type || "Task",
-            priority: t.priority || "Medium",
-            assignee: t.assignee || "Unassigned",
-            status: t.status || "To Do"
-          })),
+          tasks: taskR.filter(t => t.project_id === p.id).map(t => {
+            const cleanTid = String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id;
+            const fullTid = String(t.id).startsWith(p.id + "__") ? String(t.id) : (p.id + "__" + t.id);
+            const modFile = pdocR.find(df => df.project_id === p.id && (df.id === "modfile__" + fullTid || (df.kind === "module_pdf" && df.id === "modfile__" + cleanTid)));
+            const compFile = pdocR.find(df => df.project_id === p.id && (df.id === "compfile__" + fullTid || (df.kind === "completion_pdf" && df.id === "compfile__" + cleanTid)));
+            const roleMeta = cloudTaskRoles[fullTid] || cloudTaskRoles[cleanTid] || null;
+            const out = {
+              id: cleanTid,
+              summary: t.summary,
+              type: t.type || "Task",
+              priority: t.priority || "Medium",
+              assignee: t.assignee || "Unassigned",
+              status: t.status || "To Do",
+              reviewer: (roleMeta && roleMeta.reviewer) || "",
+              tester: (roleMeta && roleMeta.tester) || ""
+            };
+            if (modFile) {
+              out.fileName = modFile.name || "";
+              out.fileSize = modFile.size_label || "";
+              out.fileUrl = modFile.url || "";
+              out.uploadedModule = true;
+              if (typeof window !== "undefined") {
+                window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
+                if (modFile.url) window._hynaModuleFileUrls[p.id + "__" + cleanTid] = modFile.url;
+              }
+            }
+            if (compFile) {
+              out.completionFileName = compFile.name || "";
+              out.completionFileSize = compFile.size_label || "";
+              out.completionFileUrl = compFile.url || "";
+              if (typeof window !== "undefined") {
+                window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+                if (compFile.url) window._hynaCompletionFileUrls[p.id + "__" + cleanTid] = compFile.url;
+              }
+            }
+            return out;
+          }),
           milestones: msR.filter(m => m.project_id === p.id).map(m => ({
             id: m.id,
             title: m.title,
@@ -890,7 +1041,7 @@
             action: a.action,
             timestamp: a.logged_at ? new Date(a.logged_at).toLocaleString("en-GB") : ""
           })),
-          doc_files: pdocR.filter(df => df.project_id === p.id).map(df => ({
+          doc_files: pdocR.filter(df => df.project_id === p.id && df.kind !== "module_pdf" && df.kind !== "completion_pdf" && !String(df.id || "").startsWith("modfile__") && !String(df.id || "").startsWith("compfile__")).map(df => ({
             id: df.id,
             name: df.name,
             kind: df.kind || "pdf",
@@ -901,12 +1052,6 @@
           }))
         }));
 
-        const cs = csR[0];
-        const ceo = ceoR[0];
-        const base = localDb || {};
-        const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
-        const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
-        if (rawCsExtra) delete rawCsExtra._employee_profiles;
         const hydratedDb = Object.assign({}, base, {
           employees: results[0].ok ? mappedEmps : (base.employees || []),
           projects: results[1].ok ? mappedProjs : (base.projects || []),
@@ -938,16 +1083,6 @@
           company_settings: (rawCsExtra && Object.keys(rawCsExtra).length) ? rawCsExtra : (base.company_settings || {}),
           employee_profiles: cloudEmpProfiles || base.employee_profiles || {},
           ceo_profile: (ceo && ceo.profile && Object.keys(ceo.profile).length) ? ceo.profile : (base.ceo_profile || {}),
-          ide_connections: ideResults[0].ok ? ideConnR : (base.ide_connections || []),
-          ide_devices: ideResults[1].ok ? ideDevR : (base.ide_devices || []),
-          ide_heartbeats: ideResults[2].ok ? ideHbR : (base.ide_heartbeats || []),
-          ide_working_sessions: ideResults[3].ok ? ideSessR : (base.ide_working_sessions || []),
-          ide_activity_events: ideResults[4].ok ? ideEvR : (base.ide_activity_events || []),
-          ide_project_task_associations: ideResults[5].ok ? ideAssocR : (base.ide_project_task_associations || []),
-          ide_working_hour_summaries: ideResults[6].ok ? ideSumR : (base.ide_working_hour_summaries || []),
-          ide_time_corrections: ideResults[7].ok ? ideCorrR : (base.ide_time_corrections || []),
-          ide_settings: (ideResults[8].ok && ideSetR[0]) ? ideSetR[0] : (base.ide_settings || null),
-          ide_audit_logs: ideResults[9].ok ? ideAuditR : (base.ide_audit_logs || []),
           seed_purged_v5: true,
           seed_purged_v6: true
         });
@@ -1003,17 +1138,113 @@
       return { ok: true, direction: "pulled_from_cloud" };
     },
 
+    async upsertModuleFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
+      if (!projectId || !taskId || !fileName) return { ok: false };
+      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
+      const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
+      if (typeof window !== "undefined" && fileUrl) {
+        window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
+        window._hynaModuleFileUrls[projectId + "__" + cleanTid] = fileUrl;
+      }
+      const cleanUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      return await upsertRows("project_doc_files", [{
+        id: "modfile__" + fullTid,
+        project_id: projectId,
+        name: fileName,
+        kind: "module_pdf",
+        url: cleanUrl,
+        added_by: addedBy || "Lead",
+        size_label: fileSize || ""
+      }], false);
+    },
+
+    async fetchModuleFileUrl(projectId, taskId) {
+      if (!projectId || !taskId) return "";
+      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
+      const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
+      const cacheKey = projectId + "__" + cleanTid;
+      if (typeof window !== "undefined" && window._hynaModuleFileUrls && window._hynaModuleFileUrls[cacheKey]) {
+        return window._hynaModuleFileUrls[cacheKey];
+      }
+      const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("modfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
+      const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
+      if (row && row.url) {
+        if (typeof window !== "undefined") {
+          window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
+          window._hynaModuleFileUrls[cacheKey] = row.url;
+        }
+        return row.url;
+      }
+      return "";
+    },
+
+    async upsertCompletionFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
+      if (!projectId || !taskId || !fileName) return { ok: false };
+      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
+      const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
+      if (typeof window !== "undefined" && fileUrl) {
+        window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+        window._hynaCompletionFileUrls[projectId + "__" + cleanTid] = fileUrl;
+      }
+      const cleanUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      return await upsertRows("project_doc_files", [{
+        id: "compfile__" + fullTid,
+        project_id: projectId,
+        name: fileName,
+        kind: "completion_pdf",
+        url: cleanUrl,
+        added_by: addedBy || "Employee",
+        size_label: fileSize || ""
+      }], false);
+    },
+
+    async fetchCompletionFileUrl(projectId, taskId) {
+      if (!projectId || !taskId) return "";
+      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
+      const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
+      const cacheKey = projectId + "__" + cleanTid;
+      if (typeof window !== "undefined" && window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[cacheKey]) {
+        return window._hynaCompletionFileUrls[cacheKey];
+      }
+      const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("compfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
+      const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
+      if (row && row.url) {
+        if (typeof window !== "undefined") {
+          window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+          window._hynaCompletionFileUrls[cacheKey] = row.url;
+        }
+        return row.url;
+      }
+      return "";
+    },
+
     async syncLoginDirectory() {
-      const res = await supaReq("employees?select=id,initials,name,email,designation,department,role");
+      const [res, csRes] = await Promise.all([
+        supaReq("employees?select=id,initials,name,email,designation,department,role"),
+        supaReq("company_settings?select=extra&id=eq.default", { _quietMissing: true })
+      ]);
       if (!res.ok || !Array.isArray(res.data) || !res.data.length) return;
-      const localDb = safeParse(localStorage.getItem(DB_KEY), { employees: [] });
+      const csRow = (csRes.ok && Array.isArray(csRes.data) && csRes.data[0]) ? csRes.data[0] : null;
+      const cloudAuth = (csRow && csRow.extra && csRow.extra._employee_auth && typeof csRow.extra._employee_auth === "object")
+        ? csRow.extra._employee_auth
+        : {};
+      const localDb = safeParse(localStorage.getItem(DB_KEY), { projects: [], employees: [] });
+      if (!Array.isArray(localDb.projects)) localDb.projects = [];
       const byEmail = {};
       (localDb.employees || []).forEach(e => {
         if (e && e.email) byEmail[String(e.email).toLowerCase()] = e;
       });
       res.data.forEach(cloudEmp => {
-        const em = String(cloudEmp.email || "").toLowerCase();
-        byEmail[em] = Object.assign({}, byEmail[em] || {}, {
+        const em = String(cloudEmp.email || "").trim().toLowerCase();
+        if (!em) return;
+        const authRec = cloudAuth[em] || {};
+        const prevEmp = byEmail[em] || {};
+        const mergedAuth = authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+          ? (authRec.password
+              ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+              : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
+          : {};
+        byEmail[em] = Object.assign({}, prevEmp, {
           id: cloudEmp.id,
           initials: cloudEmp.initials || "HS",
           name: cloudEmp.name,
@@ -1021,10 +1252,38 @@
           designation: cloudEmp.designation || "Staff",
           department: cloudEmp.department || "Engineering",
           role: cloudEmp.role || "employee"
-        });
+        }, mergedAuth);
       });
+      if (Array.isArray(localDb.deleted_employee_emails)) {
+        localDb.deleted_employee_emails = localDb.deleted_employee_emails.filter(de => !byEmail[String(de || "").trim().toLowerCase()]);
+      }
       localDb.employees = Object.values(byEmail);
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+    },
+
+    async saveEmployeePassword(email, newPassword) {
+      const em = String(email || "").trim().toLowerCase();
+      if (!em || !newPassword) return { ok: false };
+      const csRes = await supaReq("company_settings?select=*&id=eq.default", { _quietMissing: true });
+      const row = (csRes.ok && Array.isArray(csRes.data) && csRes.data[0]) ? csRes.data[0] : { id: "default", extra: {} };
+      const extra = Object.assign({}, row.extra || {});
+      const authMap = Object.assign({}, extra._employee_auth || {});
+      const prev = authMap[em] || {};
+      authMap[em] = Object.assign({}, prev, {
+        password: newPassword,
+        temp_password: null,
+        has_temporary_password: false,
+        must_change_password: false,
+        password_updated_at: new Date().toISOString()
+      });
+      extra._employee_auth = authMap;
+      return await upsertRows("company_settings", [{
+        id: row.id || "default",
+        company_name: row.company_name || "Hyna Studio",
+        tagline: row.tagline || "Product Engineering, Cloud & Agentic AI Studio",
+        shift_policy: row.shift_policy || "09:00 AM",
+        extra
+      }], true);
     },
 
     async refreshIdeData() {
@@ -1066,6 +1325,32 @@
       if (ideResults[9].ok) localDb.ide_audit_logs = ideAuditR;
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
       return { ok: true, db: localDb };
+    },
+
+    async deleteAttendance(empId = null, empEmail = null, dateStr = null) {
+      const targetDate = toIsoDate(dateStr);
+      const normEmail = (empEmail || "").trim().toLowerCase();
+      const hdrs = { "Prefer": "return=minimal" };
+      if (!empId && !normEmail) {
+        const res = await supaReq("attendance?att_date=eq." + encodeURIComponent(targetDate), {
+          method: "DELETE",
+          headers: headers(hdrs)
+        });
+        if (res.ok && trackedIds.attendance) trackedIds.attendance.clear();
+        return res;
+      }
+      const queries = [];
+      if (empId) {
+        queries.push("attendance?att_date=eq." + encodeURIComponent(targetDate) + "&employee_id=eq." + encodeURIComponent(empId));
+      }
+      if (normEmail) {
+        queries.push("attendance?att_date=eq." + encodeURIComponent(targetDate) + "&employee_email=eq." + encodeURIComponent(normEmail));
+      }
+      let lastRes = { ok: true };
+      for (const q of queries) {
+        lastRes = await supaReq(q, { method: "DELETE", headers: headers(hdrs) });
+      }
+      return lastRes;
     },
 
     init(opts) {
