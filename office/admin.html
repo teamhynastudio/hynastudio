@@ -14898,8 +14898,24 @@ Enterprise Administration Team`;
       refreshActiveWorkspace(projectId);
     }
 
+    function canActorManageKanban(project) {
+      const actor = HynaDB.resolveCurrentUser();
+      if (!actor) return false;
+      if (HynaDB.isAdmin(actor)) return true;
+      const actorName = String(actor.name || "").trim().toLowerCase();
+      const leadRaw = String((project && project.lead_name) || "").split(" (")[0].trim().toLowerCase();
+      return Boolean((project && project.lead_id && actor.id === project.lead_id) || (actorName && leadRaw && actorName === leadRaw));
+    }
+
     function onKanbanStatusChange(projectId, taskId, newStatus) {
       const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!canActorManageKanban(proj)) {
+        toast("Only Team Lead or Admin can edit the Kanban board");
+        refreshActiveWorkspace(projectId);
+        return;
+      }
       try {
         HynaDB.updateProjectTaskStatus(projectId, taskId, newStatus, actor);
         toast("Updated " + taskId + " to " + newStatus);
@@ -14914,6 +14930,11 @@ Enterprise Administration Team`;
       const db = HynaDB.load();
       const proj = (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
+      if (!canActorManageKanban(proj)) {
+        toast("Only Team Lead or Admin can edit the Kanban board");
+        refreshActiveWorkspace(projectId);
+        return;
+      }
       const task = (proj.tasks || []).find(t => t.id === taskId);
       if (!task) return;
       task[field] = value || "";
@@ -15941,14 +15962,19 @@ Enterprise Administration Team`;
               })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
-                <select onchange="onKanbanStatusChange('${p.id}', '${t.id}', this.value)" style="border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;color:var(--tx);background:#fff">
-                  <option value="To Do" ${t.status === 'To Do' ? 'selected' : ''}>To Do</option>
-                  <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                  <option value="In Review" ${t.status === 'In Review' ? 'selected' : ''}>In Review</option>
-                  <option value="Testing" ${t.status === 'Testing' ? 'selected' : ''}>Testing</option>
-                  <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
-                </select>
-                ${nextBtn}
+                ${canManageProject ? `
+                  <select onchange="onKanbanStatusChange('${p.id}', '${t.id}', this.value)" style="border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;color:var(--tx);background:#fff">
+                    <option value="To Do" ${t.status === 'To Do' ? 'selected' : ''}>To Do</option>
+                    <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                    <option value="In Review" ${t.status === 'In Review' ? 'selected' : ''}>In Review</option>
+                    <option value="Testing" ${t.status === 'Testing' ? 'selected' : ''}>Testing</option>
+                    <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                  </select>
+                  ${nextBtn}
+                ` : `
+                  <span class="tag" style="font-size:10.5px">${esc(t.status || 'To Do')}</span>
+                  <span class="sub" style="font-size:10.5px;font-weight:600">View Only</span>
+                `}
               </div>
             </div>
           `;
