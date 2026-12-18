@@ -6293,20 +6293,7 @@
             };
           });
 
-        const benchRows = staffRows.filter(r => r.isBench);
-        const allocatedRows = staffRows.filter(r => !r.isBench);
-        const viewTab = window._hynaBenchTab || "bench";
-        const q = (window._hynaBenchSearch || "").trim().toLowerCase();
-        const deptFilter = window._hynaBenchDept || "All";
-        const depts = Array.from(new Set(staffRows.map(r => (r.prof.department || r.emp.department || "Engineering").trim()).filter(Boolean)));
-        const baseList = viewTab === "allocated" ? allocatedRows : (viewTab === "all" ? staffRows : benchRows);
-        const filtered = baseList.filter(r => {
-          const dept = (r.prof.department || r.emp.department || "Engineering").trim();
-          if (deptFilter !== "All" && dept.toLowerCase() !== deptFilter.toLowerCase()) return false;
-          if (!q) return true;
-          return [r.prof.fullName, r.prof.designation, dept, r.prof.email, r.prof.skills, r.prof.location]
-            .some(v => String(v || "").toLowerCase().includes(q));
-        });
+        const viewTab = (window._hynaBenchTab === "my-test") ? "my-test" : "my-review";
 
         const allProjectsList = Array.isArray(db.projects) ? db.projects : [];
         const reviewTasks = [];
@@ -6337,14 +6324,12 @@
 
         const reviewFilter = window._hynaBenchReviewFilter || "pending";
         const testFilter = window._hynaBenchTestFilter || "test";
-        const pendingReviewTasks = reviewTasks.filter(({ task }) => {
-          const wf = getEffectiveWfStatus(task);
-          return task.status === "In Review" || wf === "In Review" || wf === "Submitted" || wf === "Review Rejected / Changes Required";
-        });
-        const approvedReviewTasks = reviewTasks.filter(({ task }) => {
+        const isReviewApprovedTask = (task) => {
           const wf = getEffectiveWfStatus(task);
           return wf === "Review Approved" || wf === "Pending Testing" || wf === "Testing" || wf === "Testing Completed" || wf === "Completed" || task.status === "Testing" || task.status === "Completed";
-        });
+        };
+        const pendingReviewTasks = reviewTasks.filter(({ task }) => !isReviewApprovedTask(task));
+        const approvedReviewTasks = reviewTasks.filter(({ task }) => isReviewApprovedTask(task));
         const shownReviewTasks = reviewFilter === "approved" ? approvedReviewTasks : (reviewFilter === "all" ? reviewTasks : pendingReviewTasks);
 
         const activeTestTasks = testTasks.filter(({ task }) => {
@@ -6358,17 +6343,14 @@
         const shownTestTasks = testFilter === "completed" ? completedTestTasks : (testFilter === "all" ? testTasks : activeTestTasks);
 
         const isReviewMode = viewTab === "my-review";
-        const isTestMode = viewTab === "my-test";
 
         root.innerHTML = `
           <div class="hd" style="flex-wrap:wrap;gap:12px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">${isReviewMode ? "My Review — Inspect assigned submissions, approve or request changes with feedback & reference files." : (isTestMode ? "My Test — Verify assigned tasks, upload PDF/image testing evidence, and submit observations." : "Team members not currently allocated to an active project — plus your assigned Review & Testing bench.")}</div>
+              <div class="sub">${isReviewMode ? "My Review — Tasks assigned to you by Team Lead for review. Inspect submissions, approve, or request changes." : "My Test — Tasks assigned to you by Team Lead for testing. Verify deliverables, upload PDF/image evidence, and submit observations."}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="tag ok">${benchRows.length} On Bench</span>
-              <span class="tag p">${allocatedRows.length} Allocated</span>
               <span class="tag" style="background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe">👁 My Review (${pendingReviewTasks.length} Pending)</span>
               <span class="tag" style="background:#fffbeb;color:#d97706;border:1px solid #fde68a">🧪 My Test (${activeTestTasks.length} Active)</span>
             </div>
@@ -6376,19 +6358,10 @@
 
           <div class="card" style="padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#f1f5f9;border:1px solid #e2e8f0;flex-wrap:wrap">
-              <button type="button" class="pill ${viewTab === 'bench' ? 'on' : ''}" data-bench-tab="bench" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'bench' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">On Bench (${benchRows.length})</button>
-              <button type="button" class="pill ${viewTab === 'allocated' ? 'on' : ''}" data-bench-tab="allocated" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'allocated' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">Allocated (${allocatedRows.length})</button>
-              <button type="button" class="pill ${viewTab === 'all' ? 'on' : ''}" data-bench-tab="all" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'all' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">All (${staffRows.length})</button>
-              <button type="button" class="pill ${viewTab === 'my-review' ? 'on' : ''}" data-bench-tab="my-review" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'my-review' ? 'background:#7c3aed;box-shadow:0 1px 3px rgba(124,58,237,.22);color:#fff' : 'background:transparent;color:#6d28d9'}">My Review (${reviewTasks.length})</button>
-              <button type="button" class="pill ${viewTab === 'my-test' ? 'on' : ''}" data-bench-tab="my-test" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'my-test' ? 'background:#d97706;box-shadow:0 1px 3px rgba(217,119,6,.22);color:#fff' : 'background:transparent;color:#b45309'}">My Test (${testTasks.length})</button>
+              <button type="button" class="pill ${viewTab === 'my-review' ? 'on' : ''}" data-bench-tab="my-review" style="border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;${viewTab === 'my-review' ? 'background:#7c3aed;box-shadow:0 1px 3px rgba(124,58,237,.22);color:#fff' : 'background:transparent;color:#6d28d9'}">My Review (${reviewTasks.length})</button>
+              <button type="button" class="pill ${viewTab === 'my-test' ? 'on' : ''}" data-bench-tab="my-test" style="border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;${viewTab === 'my-test' ? 'background:#d97706;box-shadow:0 1px 3px rgba(217,119,6,.22);color:#fff' : 'background:transparent;color:#b45309'}">My Test (${testTasks.length})</button>
             </div>
-            ${(!isReviewMode && !isTestMode) ? `
-              <input id="bench-search-inp" class="search" style="flex:1;min-width:200px;margin:0" placeholder="Search bench by name, role, or skill..." value="${esc(window._hynaBenchSearch || "")}">
-              <select id="bench-dept-sel" style="padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font:inherit;font-size:13px;color:var(--tx)">
-                <option value="All">All Departments</option>
-                ${depts.map(d => `<option value="${esc(d)}"${deptFilter === d ? " selected" : ""}>${esc(d)}</option>`).join("")}
-              </select>
-            ` : (isReviewMode ? `
+            ${isReviewMode ? `
               <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;margin-left:auto">
                 <button type="button" class="pill" data-bench-rev-filter="pending" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${reviewFilter === 'pending' ? 'background:#7c3aed;color:#fff' : 'background:transparent;color:#6d28d9'}">Pending (${pendingReviewTasks.length})</button>
                 <button type="button" class="pill" data-bench-rev-filter="approved" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${reviewFilter === 'approved' ? 'background:#16a34a;color:#fff' : 'background:transparent;color:#15803d'}">Approved (${approvedReviewTasks.length})</button>
@@ -6400,19 +6373,19 @@
                 <button type="button" class="pill" data-bench-test-filter="completed" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${testFilter === 'completed' ? 'background:#16a34a;color:#fff' : 'background:transparent;color:#15803d'}">Completed (${completedTestTasks.length})</button>
                 <button type="button" class="pill" data-bench-test-filter="all" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${testFilter === 'all' ? 'background:#0f1230;color:#fff' : 'background:transparent;color:#475569'}">All (${testTasks.length})</button>
               </div>
-            `)}
+            `}
           </div>
 
           ${isReviewMode ? `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownReviewTasks.length ? shownReviewTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
-                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+          const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6460,19 +6433,19 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No review tasks found</b>No tasks are currently assigned to you for review in this filter.</div></div>
               `}
             </div>
-          ` : (isTestMode ? `
+          ` : `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownTestTasks.length ? shownTestTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6515,67 +6488,16 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No testing tasks found</b>No tasks are currently assigned to you for testing in this filter.</div></div>
               `}
             </div>
-          ` : (filtered.length ? `
-            <div class="team-grid">
-              ${filtered.map(row => {
-                const emp = row.emp;
-                const prof = row.prof;
-                const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
-                const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-                const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
-                const isMe = emp.id === actor.id || (actor.email && prof.email && prof.email.toLowerCase() === actor.email.toLowerCase());
-                const statusBadge = row.isBench
-                  ? `<span class="tag ok" style="font-size:10px;padding:2px 8px">On Bench</span>`
-                  : `<span class="tag p" style="font-size:10px;padding:2px 8px">${row.activeProjList.length} Project${row.activeProjList.length === 1 ? "" : "s"}</span>`;
-                return `
-                  <div class="team-card" data-bench-emp="${esc(emp.id)}" role="button" tabindex="0">
-                    <div class="team-card-top">
-                      <div class="team-avatar-sq" style="background:${emp.avatarBg || '#fde8d7'};color:${emp.avatarColor || '#0f1230'}">
-                        ${hasPhoto ? `<img src="${prof.photoDataUrl}" alt="${esc(prof.fullName)}">` : esc(initials)}
-                      </div>
-                      <div style="flex:1;min-width:0">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                          <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                            <span class="team-card-name">${esc(prof.fullName)}</span>
-                            <span class="team-verified" title="Verified Team Member">✓</span>
-                            ${isMe ? `<span class="tag ok" style="font-size:10px;padding:2px 7px">You</span>` : ""}
-                          </div>
-                          ${statusBadge}
-                        </div>
-                        <div class="team-card-role">${esc(prof.designation || "Employee")} · ${esc(prof.department || emp.department || "Engineering")}</div>
-                        <div class="team-card-xp">
-                          <span style="color:#f59e0b">★</span>
-                          <span>${row.xp} XP</span>
-                          <span class="team-xp-muted">${row.isBench ? "Available for allocation" : esc(row.activeProjList.map(p => p.name).slice(0, 2).join(", "))}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="team-card-foot">
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
-                        ${skillList.length ? skillList.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="team-skill-pill">${esc(prof.location || prof.department || "Staff")}</span>`}
-                      </div>
-                      <span class="team-view-pill">View Profile →</span>
-                    </div>
-                  </div>`;
-              }).join("")}
-            </div>
-          ` : `
-            <div class="card">
-              <div class="empty">
-                <b>${viewTab === "bench" ? "No employees currently on the bench" : "No matching staff members"}</b>
-                ${viewTab === "bench" ? "All registered team members are currently assigned to active projects." : "Try clearing the search or department filter."}
-              </div>
-            </div>
-          `))}
+          `}
         `;
 
         root.querySelectorAll("[data-bench-tab]").forEach(btn => {
           btn.onclick = () => {
-            window._hynaBenchTab = btn.getAttribute("data-bench-tab") || "bench";
+            window._hynaBenchTab = btn.getAttribute("data-bench-tab") || "my-review";
             renderEmployeeModule("bench", "Bench");
           };
         });
@@ -6590,22 +6512,6 @@
             window._hynaBenchTestFilter = btn.getAttribute("data-bench-test-filter") || "test";
             renderEmployeeModule("bench", "Bench");
           };
-        });
-        const bsEl = document.getElementById("bench-search-inp");
-        if (bsEl) bsEl.oninput = ev => {
-          window._hynaBenchSearch = ev.target.value || "";
-          renderEmployeeModule("bench", "Bench");
-          const re = document.getElementById("bench-search-inp");
-          if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.length); } catch (e) { } }
-        };
-        const bdEl = document.getElementById("bench-dept-sel");
-        if (bdEl) bdEl.onchange = ev => {
-          window._hynaBenchDept = ev.target.value || "All";
-          renderEmployeeModule("bench", "Bench");
-        };
-        root.querySelectorAll("[data-bench-emp]").forEach(card => {
-          card.onclick = () => openTeamMemberModal(card.dataset.benchEmp);
-          card.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openTeamMemberModal(card.dataset.benchEmp); } };
         });
         return;
       }
@@ -9512,8 +9418,8 @@ Chief Executive Officer | HynaStudio`;
           </div>
           <div style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px">
             ${isImg
-              ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
-              : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
+          ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
+          : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
           </div>
         </div>
       `;
@@ -10552,12 +10458,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject || isAssignedToMe(t)) ? (() => {
-                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-                const revVal = t.reviewer || "";
-                const testVal = t.tester || "";
-                return `
+              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+              const revVal = t.reviewer || "";
+              const testVal = t.tester || "";
+              return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${(canManageProject || isAssignedToMe(t)) ? `
@@ -10581,14 +10487,14 @@ Chief Executive Officer | HynaStudio`;
                     `}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               ${isDone ? (() => {
-                const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
-                const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-                const canUploadComp = canManageProject || isAssignedToMe(t);
-                const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
-                return t.completionFileName ? `
+              const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+              const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+              const canUploadComp = canManageProject || isAssignedToMe(t);
+              const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
+              return t.completionFileName ? `
                   <div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #f1f5f9">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                       <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span>
@@ -10608,7 +10514,7 @@ Chief Executive Officer | HynaStudio`;
                     ` : ''}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${(canManageProject || isAssignedToMe(t)) ? `
