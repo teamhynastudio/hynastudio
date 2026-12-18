@@ -9595,12 +9595,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject) ? (() => {
-                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-                const revVal = t.reviewer || "";
-                const testVal = t.tester || "";
-                return `
+              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+              const revVal = t.reviewer || "";
+              const testVal = t.tester || "";
+              return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${canManageProject ? `
@@ -9624,7 +9624,7 @@ Chief Executive Officer | HynaStudio`;
                     `}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 <select onchange="onKanbanStatusChange('${p.id}', '${t.id}', this.value)" style="border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;color:var(--tx);background:#fff">
@@ -9821,12 +9821,12 @@ Chief Executive Officer | HynaStudio`;
 
             <div class="ws-alloc-grid" id="ws-alloc-grid">
               ${filteredPool.length ? filteredPool.map(emp => {
-                const isInt = isInternEmp(emp);
-                const isAllocated = Boolean(memberRecordById[emp.id]);
-                const isSelected = selSet.has(emp.id);
-                const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
-                const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
-                return `
+          const isInt = isInternEmp(emp);
+          const isAllocated = Boolean(memberRecordById[emp.id]);
+          const isSelected = selSet.has(emp.id);
+          const capText = (emp.capacity || "35h").replace(/\s*hrs?\/wk/i, "h");
+          const subInfo = [emp.designation || (isInt ? "Intern" : "Staff"), emp.department || emp.email || ""].filter(Boolean).join(" • ");
+          return `
                   <div class="ws-alloc-item ${isAllocated ? 'is-allocated' : (isSelected ? 'selected' : '')}"
                     data-emp-id="${esc(emp.id)}" data-allocated="${isAllocated ? '1' : '0'}">
                     <div style="display:flex;align-items:center;gap:12px;min-width:0">
@@ -9853,7 +9853,7 @@ Chief Executive Officer | HynaStudio`;
                     </div>
                   </div>
                 `;
-              }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
+        }).join("") : `<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:13px">No matching associates found in directory.</div>`}
             </div>
 
             <div class="ws-alloc-foot">
