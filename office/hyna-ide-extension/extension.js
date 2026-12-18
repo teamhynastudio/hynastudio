@@ -105,13 +105,38 @@ function createTracker(vscodeApi, context, customFetch) {
   let timer = null;
   let flushing = false;
 
+  const SECRET_TOKEN_KEY = "hynaIde.pairingToken";
+  let cachedSecretToken = "";
+
+  async function resolvePairingToken(cfg) {
+    if (context && context.secrets && typeof context.secrets.get === "function") {
+      try {
+        const stored = await context.secrets.get(SECRET_TOKEN_KEY);
+        if (stored) {
+          cachedSecretToken = String(stored).trim();
+          return cachedSecretToken;
+        }
+        if (cfg && cfg.apiToken) {
+          cachedSecretToken = String(cfg.apiToken).trim();
+          await context.secrets.store(SECRET_TOKEN_KEY, cachedSecretToken);
+          const wsCfg = vscodeApi.workspace.getConfiguration("hynaIde");
+          if (wsCfg && typeof wsCfg.update === "function") {
+            await wsCfg.update("apiToken", undefined, true).catch(() => {});
+          }
+          return cachedSecretToken;
+        }
+      } catch (e) { /* fall back to cachedSecretToken */ }
+    }
+    return cachedSecretToken || (cfg && cfg.apiToken) || "";
+  }
+
   function getConfig() {
     const cfg = vscodeApi.workspace.getConfiguration("hynaIde");
     return {
       supabaseUrl: String(cfg.get("supabaseUrl") || "").replace(/\/+$/, ""),
       supabaseAnonKey: String(cfg.get("supabaseAnonKey") || ""),
       employeeId: String(cfg.get("employeeId") || "").trim(),
-      apiToken: String(cfg.get("apiToken") || "").trim(),
+      apiToken: cachedSecretToken || String(cfg.get("apiToken") || "").trim(),
       projectName: String(cfg.get("projectName") || "").trim(),
       taskTitle: String(cfg.get("taskTitle") || "Active Development").trim(),
       heartbeatIntervalSeconds: Math.max(20, Number(cfg.get("heartbeatIntervalSeconds")) || 60),
@@ -209,8 +234,9 @@ function createTracker(vscodeApi, context, customFetch) {
 
   async function syncTick(forcedState, explicitReason) {
     const cfg = getConfig();
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !cfg.employeeId || !cfg.apiToken) {
-      updateStatusBar("Unpaired", "Configure hynaIde.employeeId and hynaIde.apiToken in settings.");
+    const pairingToken = await resolvePairingToken(cfg);
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !pairingToken) {
+      updateStatusBar("Unpaired", "Run 'Hyna Studio: Configure Pairing Token' to pair securely.");
       return { skipped: "missing_config" };
     }
 
@@ -227,26 +253,31 @@ function createTracker(vscodeApi, context, customFetch) {
     try {
       await flushQueue(cfg);
 
-      // Verify pairing token & device revocation status
-      const conns = await supaReq(
-        cfg,
-        `ide_connections?employee_id=eq.${encodeURIComponent(cfg.employeeId)}&api_token=eq.${encodeURIComponent(cfg.apiToken)}&select=*`
-      );
-      const conn = Array.isArray(conns) && conns[0] ? conns[0] : null;
-      if (!conn) {
-        updateStatusBar("Invalid Token", "Pairing token does not match an active employee record.");
-        return { error: "invalid_token" };
+      // Secure RPC: pairing token sent in POST body (never URL query params); employee_id derived server-side
+      const rpcRes = await supaReq(cfg, "rpc/hyna_ide_heartbeat_rpc", {
+        method: "POST",
+        body: {
+          p_pairing_token: pairingToken,
+          p_device_id: deviceId,
+          p_ide_name: ideName,
+          p_activity_state: nextState,
+          p_project_name: meta.projectName,
+          p_task_title: meta.taskTitle,
+          p_workspace_name: meta.workspaceName,
+          p_git_branch: meta.gitBranch,
+          p_client_seq: ++clientSeq,
+          p_machine_label: machineLabel,
+          p_os_name: osName
+        }
+      });
+      if (!rpcRes || rpcRes.ok === false) {
+        const errCode = (rpcRes && rpcRes.error) || "invalid_token";
+        updateStatusBar(errCode === "device_revoked" ? "Revoked" : "Invalid Token", "Workstation pairing check failed.");
+        return { error: errCode };
       }
-
-      const devs = await supaReq(
-        cfg,
-        `ide_devices?employee_id=eq.${encodeURIComponent(cfg.employeeId)}&device_identifier=eq.${encodeURIComponent(deviceId)}&select=*`
-      );
-      const existingDev = Array.isArray(devs) && devs[0] ? devs[0] : null;
-      if (existingDev && existingDev.is_revoked) {
-        updateStatusBar("Revoked", "This workstation has been revoked by Administrator.");
-        return { error: "device_revoked" };
-      }
+      const verifiedEmployeeId = rpcRes.employee_id || cfg.employeeId;
+      const conn = { id: "conn_" + verifiedEmployeeId, employee_id: verifiedEmployeeId };
+      const existingDev = null;
 
       const wasDisconnected = !session || conn.status === "disconnected";
       const prevState = currentState;
@@ -259,7 +290,7 @@ function createTracker(vscodeApi, context, customFetch) {
       if (session && session.lastHeartbeatMs && nowMs - session.lastHeartbeatMs > offlineCutoffMs && nextState !== "disconnected") {
         await sendOrQueue(cfg, "ide_working_sessions?on_conflict=id", {
           id: session.id,
-          employee_id: cfg.employeeId,
+          employee_id: verifiedEmployeeId,
           connection_id: conn.id,
           device_id: deviceId,
           ide_name: ideName,
@@ -327,7 +358,7 @@ function createTracker(vscodeApi, context, customFetch) {
       // Persist connection record
       await sendOrQueue(cfg, "ide_connections?on_conflict=id", {
         id: conn.id,
-        employee_id: cfg.employeeId,
+        employee_id: verifiedEmployeeId,
         employee_name: conn.employee_name || "Developer",
         employee_email: conn.employee_email || "",
         employee_designation: conn.employee_designation || "Developer",
@@ -372,7 +403,7 @@ function createTracker(vscodeApi, context, customFetch) {
       if (session) {
         await sendOrQueue(cfg, "ide_working_sessions?on_conflict=id", {
           id: session.id,
-          employee_id: cfg.employeeId,
+          employee_id: verifiedEmployeeId,
           connection_id: conn.id,
           device_id: deviceId,
           ide_name: ideName,
@@ -527,6 +558,17 @@ function activate(context) {
       vscodeApi.window.showInformationMessage(
         `Hyna Studio (${st.ideName}) | Status: ${st.currentState} | Active Session: ${mins}m | Device: ${st.deviceId} | Strict Metadata-Only Mode`
       );
+    }),
+    vscodeApi.commands.registerCommand("hynaIde.configurePairing", async () => {
+      const token = await vscodeApi.window.showInputBox({
+        prompt: "Enter your Hyna Studio IDE Pairing Token (stored securely in SecretStorage)",
+        password: true
+      });
+      if (token && context.secrets && typeof context.secrets.store === "function") {
+        await context.secrets.store("hynaIde.pairingToken", token.trim());
+        vscodeApi.window.showInformationMessage("Hyna Studio pairing token saved securely.");
+        await activeTracker.syncTick("active");
+      }
     }),
     vscodeApi.commands.registerCommand("hynaIde.disconnect", async () => {
       await activeTracker.syncTick("disconnected", "manual_disconnect");

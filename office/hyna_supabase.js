@@ -1162,13 +1162,24 @@
           }))
         }));
 
+        const mergedDeletedAtt = new Set([...(Array.isArray(base.deleted_attendance_keys) ? base.deleted_attendance_keys : []), ...cloudDeletedAttKeys]);
+        const isAttDeleted = (a) => {
+          if (!a) return true;
+          const idKey = a.id ? ("id:" + String(a.id)) : "";
+          const d = a.att_date || a.date || "";
+          const empKey = a.employee_id ? ("emp:" + a.employee_id + "@" + d) : "";
+          const emKey = a.employee_email ? ("em:" + String(a.employee_email).toLowerCase() + "@" + d) : "";
+          return (idKey && mergedDeletedAtt.has(idKey)) || (empKey && mergedDeletedAtt.has(empKey)) || (emKey && mergedDeletedAtt.has(emKey)) || mergedDeletedAtt.has("date:" + d);
+        };
         const hydratedDb = Object.assign({}, base, {
+          _sync_version: cloudSyncVersion,
+          deleted_attendance_keys: Array.from(mergedDeletedAtt).slice(-200),
           employees: results[0].ok ? mappedEmps : (base.employees || []),
           projects: results[1].ok ? mappedProjs : (base.projects || []),
           project_members: results[2].ok ? memR : (base.project_members || []),
           project_modules: results[3].ok ? modR : (base.project_modules || []),
           module_assignments: results[4].ok ? maR : (base.module_assignments || []),
-          attendance: results[13].ok ? attR.map(a => ({
+          attendance: results[13].ok ? attR.filter(a => !isAttDeleted(a)).map(a => ({
             id: a.id,
             employee_id: a.employee_id,
             employee_name: a.employee_name,
@@ -1349,12 +1360,16 @@
         if (!em) return;
         const authRec = cloudAuth[em] || {};
         const prevEmp = byEmail[em] || {};
-        const mergedAuth = authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
-          ? (authRec.password
-            ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
-            : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
-          : {};
-        byEmail[em] = Object.assign({}, prevEmp, {
+        const mergedAuth = {
+          has_temporary_password: Boolean(authRec.has_temporary_password),
+          must_change_password: Boolean(authRec.must_change_password),
+          personalEmail: authRec.personalEmail || prevEmp.personalEmail || "",
+          password_updated_at: authRec.password_updated_at || prevEmp.password_updated_at || null
+        };
+        const cleanPrev = Object.assign({}, prevEmp);
+        delete cleanPrev.password;
+        delete cleanPrev.temp_password;
+        byEmail[em] = Object.assign({}, cleanPrev, {
           id: cloudEmp.id,
           initials: cloudEmp.initials || "HS",
           name: cloudEmp.name,
@@ -1371,21 +1386,22 @@
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
     },
 
-    async saveEmployeePassword(email, newPassword) {
+    async saveEmployeePassword(email) {
       const em = String(email || "").trim().toLowerCase();
-      if (!em || !newPassword) return { ok: false };
-      const csRes = await supaReq("company_settings?select=*&id=eq.default", { _quietMissing: true });
+      if (!em) return { ok: false };
+      const csRes = await supaReq("company_settings?select=id,company_name,tagline,shift_policy,extra&id=eq.default", { _quietMissing: true });
       const row = (csRes.ok && Array.isArray(csRes.data) && csRes.data[0]) ? csRes.data[0] : { id: "default", extra: {} };
       const extra = Object.assign({}, row.extra || {});
       const authMap = Object.assign({}, extra._employee_auth || {});
       const prev = authMap[em] || {};
-      authMap[em] = Object.assign({}, prev, {
-        password: newPassword,
-        temp_password: null,
+      const nextRec = Object.assign({}, prev, {
         has_temporary_password: false,
         must_change_password: false,
         password_updated_at: new Date().toISOString()
       });
+      delete nextRec.password;
+      delete nextRec.temp_password;
+      authMap[em] = nextRec;
       extra._employee_auth = authMap;
       return await upsertRows("company_settings", [{
         id: row.id || "default",
@@ -1441,6 +1457,16 @@
       const targetDate = toIsoDate(dateStr);
       const normEmail = (empEmail || "").trim().toLowerCase();
       const hdrs = { "Prefer": "return=minimal" };
+      const localDb = safeParse(localStorage.getItem(DB_KEY), {});
+      const delSet = new Set(Array.isArray(localDb.deleted_attendance_keys) ? localDb.deleted_attendance_keys : []);
+      if (!empId && !normEmail) {
+        delSet.add("date:" + targetDate);
+      } else {
+        if (empId) delSet.add("emp:" + empId + "@" + targetDate);
+        if (normEmail) delSet.add("em:" + normEmail + "@" + targetDate);
+      }
+      localDb.deleted_attendance_keys = Array.from(delSet).slice(-200);
+      try { localStorage.setItem(DB_KEY, JSON.stringify(localDb)); } catch (e) { notifyError("Failed saving attendance tombstone", e); }
       if (!empId && !normEmail) {
         const res = await supaReq("attendance?att_date=eq." + encodeURIComponent(targetDate), {
           method: "DELETE",
@@ -1463,6 +1489,39 @@
       return lastRes;
     },
 
+    getPublicConfig() {
+      return { url: SUPABASE_URL, anonKey: SUPABASE_KEY };
+    },
+
+    sanitizeDto,
+    ALLOWLIST_DTOS,
+
+    async uploadAttachmentToStorage(bucket, objectPath, file) {
+      if (!file || typeof fetch !== "function") return { ok: false, error: "Storage upload unavailable" };
+      const cleanBucket = String(bucket || "hyna-attachments").replace(/[^a-z0-9_-]/gi, "");
+      const cleanPath = String(objectPath || (Date.now() + "_" + file.name)).replace(/[^a-zA-Z0-9._/-]/g, "_");
+      try {
+        const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${cleanBucket}/${cleanPath}`, {
+          method: "POST",
+          headers: Object.assign(headers({ "x-upsert": "true" }), { "Content-Type": file.type || "application/octet-stream" }),
+          body: file
+        });
+        if (!upRes.ok) {
+          return { ok: false, status: upRes.status, error: "Storage upload HTTP " + upRes.status };
+        }
+        const signRes = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${cleanBucket}/${cleanPath}`, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ expiresIn: 3600 })
+        });
+        const signData = await signRes.json().catch(() => null);
+        const signedUrl = signData && signData.signedURL ? (SUPABASE_URL + "/storage/v1" + signData.signedURL) : "";
+        return { ok: true, path: cleanPath, signedUrl };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : "Storage upload failed" };
+      }
+    },
+
     init(opts) {
       opts = opts || {};
       hydrateHandler = opts.onHydrated || null;
@@ -1475,5 +1534,8 @@
     }
   };
 
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = HynaSupabase;
+  }
   global.HynaSupabase = HynaSupabase;
 })(typeof window !== "undefined" ? window : globalThis);

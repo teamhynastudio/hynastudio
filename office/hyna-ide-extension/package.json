@@ -29,6 +29,10 @@
         "title": "Hyna Studio: Show Connection Status"
       },
       {
+        "command": "hynaIde.configurePairing",
+        "title": "Hyna Studio: Configure Pairing Token (Secure)"
+      },
+      {
         "command": "hynaIde.disconnect",
         "title": "Hyna Studio: End Active IDE Session"
       }
@@ -54,7 +58,8 @@
         "hynaIde.apiToken": {
           "type": "string",
           "default": "",
-          "description": "Your personal IDE pairing token provisioned in Hyna Studio Admin."
+          "deprecationMessage": "Use 'Hyna Studio: Configure Pairing Token (Secure)' instead so tokens are stored in OS SecretStorage.",
+          "description": "Legacy pairing token (automatically migrated to SecretStorage)."
         },
         "hynaIde.projectName": {
           "type": "string",
