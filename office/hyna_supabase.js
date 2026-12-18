@@ -284,6 +284,18 @@
             size_label: t.fileSize || ""
           });
         }
+        if (t.completionFileName) {
+          const cleanCompUrl = t.completionFileUrl && t.completionFileUrl.length <= 8000000 ? t.completionFileUrl : "";
+          docFileRows.push({
+            id: "compfile__" + fullTid,
+            project_id: p.id,
+            name: t.completionFileName,
+            kind: "completion_pdf",
+            url: cleanCompUrl,
+            added_by: t.assignee || "Employee",
+            size_label: t.completionFileSize || ""
+          });
+        }
       });
 
       (Array.isArray(p.milestones) ? p.milestones : []).forEach((ms, idx) => {
@@ -977,6 +989,7 @@
             const cleanTid = String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id;
             const fullTid = String(t.id).startsWith(p.id + "__") ? String(t.id) : (p.id + "__" + t.id);
             const modFile = pdocR.find(df => df.project_id === p.id && (df.id === "modfile__" + fullTid || (df.kind === "module_pdf" && df.id === "modfile__" + cleanTid)));
+            const compFile = pdocR.find(df => df.project_id === p.id && (df.id === "compfile__" + fullTid || (df.kind === "completion_pdf" && df.id === "compfile__" + cleanTid)));
             const roleMeta = cloudTaskRoles[fullTid] || cloudTaskRoles[cleanTid] || null;
             const out = {
               id: cleanTid,
@@ -996,6 +1009,15 @@
               if (typeof window !== "undefined") {
                 window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
                 if (modFile.url) window._hynaModuleFileUrls[p.id + "__" + cleanTid] = modFile.url;
+              }
+            }
+            if (compFile) {
+              out.completionFileName = compFile.name || "";
+              out.completionFileSize = compFile.size_label || "";
+              out.completionFileUrl = compFile.url || "";
+              if (typeof window !== "undefined") {
+                window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+                if (compFile.url) window._hynaCompletionFileUrls[p.id + "__" + cleanTid] = compFile.url;
               }
             }
             return out;
@@ -1019,7 +1041,7 @@
             action: a.action,
             timestamp: a.logged_at ? new Date(a.logged_at).toLocaleString("en-GB") : ""
           })),
-          doc_files: pdocR.filter(df => df.project_id === p.id && df.kind !== "module_pdf" && !String(df.id || "").startsWith("modfile__")).map(df => ({
+          doc_files: pdocR.filter(df => df.project_id === p.id && df.kind !== "module_pdf" && df.kind !== "completion_pdf" && !String(df.id || "").startsWith("modfile__") && !String(df.id || "").startsWith("compfile__")).map(df => ({
             id: df.id,
             name: df.name,
             kind: df.kind || "pdf",
@@ -1150,6 +1172,46 @@
         if (typeof window !== "undefined") {
           window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
           window._hynaModuleFileUrls[cacheKey] = row.url;
+        }
+        return row.url;
+      }
+      return "";
+    },
+
+    async upsertCompletionFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
+      if (!projectId || !taskId || !fileName) return { ok: false };
+      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
+      const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
+      if (typeof window !== "undefined" && fileUrl) {
+        window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+        window._hynaCompletionFileUrls[projectId + "__" + cleanTid] = fileUrl;
+      }
+      const cleanUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      return await upsertRows("project_doc_files", [{
+        id: "compfile__" + fullTid,
+        project_id: projectId,
+        name: fileName,
+        kind: "completion_pdf",
+        url: cleanUrl,
+        added_by: addedBy || "Employee",
+        size_label: fileSize || ""
+      }], false);
+    },
+
+    async fetchCompletionFileUrl(projectId, taskId) {
+      if (!projectId || !taskId) return "";
+      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
+      const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
+      const cacheKey = projectId + "__" + cleanTid;
+      if (typeof window !== "undefined" && window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[cacheKey]) {
+        return window._hynaCompletionFileUrls[cacheKey];
+      }
+      const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("compfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
+      const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
+      if (row && row.url) {
+        if (typeof window !== "undefined") {
+          window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+          window._hynaCompletionFileUrls[cacheKey] = row.url;
         }
         return row.url;
       }
