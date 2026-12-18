@@ -381,6 +381,16 @@
 
     const cs = db.company_settings || {};
     const empProfiles = (db.employee_profiles && typeof db.employee_profiles === "object") ? db.employee_profiles : {};
+    const taskRoles = {};
+    projs.forEach(p => {
+      (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
+        if (t && (t.reviewer || t.tester)) {
+          const tid = String(t.id || (p.key + "-" + (101 + idx)));
+          const fullTid = tid.startsWith(p.id + "__") ? tid : (p.id + "__" + tid);
+          taskRoles[fullTid] = { reviewer: t.reviewer || "", tester: t.tester || "" };
+        }
+      });
+    });
     const empAuth = {};
     emps.forEach(e => {
       const em = e && e.email ? String(e.email).trim().toLowerCase() : "";
@@ -401,7 +411,7 @@
       company_name: cs.companyName || "Hyna Studio",
       tagline: cs.tagline || "Product Engineering, Cloud & Agentic AI Studio",
       shift_policy: db.shift_policy || "09:00 AM",
-      extra: Object.assign({}, cs, { _employee_profiles: empProfiles, _employee_auth: empAuth })
+      extra: Object.assign({}, cs, { _employee_profiles: empProfiles, _employee_auth: empAuth, _task_roles: taskRoles })
     }];
 
     const ceoRow = [{
@@ -888,9 +898,11 @@
         const rawCsExtra = (cs && cs.extra && typeof cs.extra === "object") ? Object.assign({}, cs.extra) : null;
         const cloudEmpProfiles = (rawCsExtra && rawCsExtra._employee_profiles && typeof rawCsExtra._employee_profiles === "object") ? rawCsExtra._employee_profiles : null;
         const cloudEmpAuth = (rawCsExtra && rawCsExtra._employee_auth && typeof rawCsExtra._employee_auth === "object") ? rawCsExtra._employee_auth : {};
+        const cloudTaskRoles = (rawCsExtra && rawCsExtra._task_roles && typeof rawCsExtra._task_roles === "object") ? rawCsExtra._task_roles : {};
         if (rawCsExtra) {
           delete rawCsExtra._employee_profiles;
           delete rawCsExtra._employee_auth;
+          delete rawCsExtra._task_roles;
         }
         const localEmpByEmail = {};
         (base.employees || []).forEach(le => {
@@ -919,18 +931,18 @@
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
-          prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
-            password: prevRec.password || null,
-            temp_password: prevRec.password ? null : (prevRec.temp_password || null),
-            has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
-            must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
-            personalEmail: prevRec.personalEmail || ""
-          } : {},
-          authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
-            ? (authRec.password
+            prevRec.password || prevRec.temp_password || prevRec.personalEmail ? {
+              password: prevRec.password || null,
+              temp_password: prevRec.password ? null : (prevRec.temp_password || null),
+              has_temporary_password: prevRec.password ? false : Boolean(prevRec.has_temporary_password),
+              must_change_password: prevRec.password ? false : Boolean(prevRec.must_change_password),
+              personalEmail: prevRec.personalEmail || ""
+            } : {},
+            authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
+              ? (authRec.password
                 ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
                 : (prevRec.password ? { personalEmail: authRec.personalEmail || prevRec.personalEmail || "" } : authRec))
-            : {});
+              : {});
         });
 
         const mappedProjs = projR.map(p => ({
@@ -965,13 +977,16 @@
             const cleanTid = String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id;
             const fullTid = String(t.id).startsWith(p.id + "__") ? String(t.id) : (p.id + "__" + t.id);
             const modFile = pdocR.find(df => df.project_id === p.id && (df.id === "modfile__" + fullTid || (df.kind === "module_pdf" && df.id === "modfile__" + cleanTid)));
+            const roleMeta = cloudTaskRoles[fullTid] || cloudTaskRoles[cleanTid] || null;
             const out = {
               id: cleanTid,
               summary: t.summary,
               type: t.type || "Task",
               priority: t.priority || "Medium",
               assignee: t.assignee || "Unassigned",
-              status: t.status || "To Do"
+              status: t.status || "To Do",
+              reviewer: (roleMeta && roleMeta.reviewer) || "",
+              tester: (roleMeta && roleMeta.tester) || ""
             };
             if (modFile) {
               out.fileName = modFile.name || "";
@@ -1164,8 +1179,8 @@
         const prevEmp = byEmail[em] || {};
         const mergedAuth = authRec && (authRec.password || authRec.temp_password || authRec.personalEmail)
           ? (authRec.password
-              ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
-              : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
+            ? Object.assign({}, authRec, { temp_password: null, has_temporary_password: false, must_change_password: false })
+            : (prevEmp.password ? { personalEmail: authRec.personalEmail || prevEmp.personalEmail || "" } : authRec))
           : {};
         byEmail[em] = Object.assign({}, prevEmp, {
           id: cloudEmp.id,
