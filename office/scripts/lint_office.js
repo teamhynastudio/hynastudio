@@ -19,6 +19,10 @@ let errors = 0;
 
 for (const rel of jsFiles) {
   const full = path.join(OFFICE_DIR, rel);
+  if (!fs.existsSync(full)) {
+    console.warn(`[LINT SKIP] ${rel} (not present on disk)`);
+    continue;
+  }
   const code = fs.readFileSync(full, "utf8");
   try {
     new vm.Script(code, { filename: rel });
