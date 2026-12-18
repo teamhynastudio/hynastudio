@@ -6379,13 +6379,13 @@
           ${isReviewMode ? `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownReviewTasks.length ? shownReviewTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
-                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+          const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6433,19 +6433,19 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No review tasks found</b>No tasks are currently assigned to you for review in this filter.</div></div>
               `}
             </div>
           ` : `
             <div style="display:flex;flex-direction:column;gap:14px">
               ${shownTestTasks.length ? shownTestTasks.map(({ project: p, task: t }) => {
-                const wfStatus = getEffectiveWfStatus(t);
-                const wfStyle = getWfBadgeStyle(wfStatus);
-                const subFile = t.submissionFileName || t.completionFileName || "";
-                const subSize = t.submissionFileSize || t.completionFileSize || "";
-                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
-                return `
+          const wfStatus = getEffectiveWfStatus(t);
+          const wfStyle = getWfBadgeStyle(wfStatus);
+          const subFile = t.submissionFileName || t.completionFileName || "";
+          const subSize = t.submissionFileSize || t.completionFileSize || "";
+          const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+          return `
                   <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
                       <div style="flex:1;min-width:240px">
@@ -6488,7 +6488,7 @@
                     </div>
                   </div>
                 `;
-              }).join("") : `
+        }).join("") : `
                 <div class="card"><div class="empty"><b>No testing tasks found</b>No tasks are currently assigned to you for testing in this filter.</div></div>
               `}
             </div>
@@ -9418,8 +9418,8 @@ Chief Executive Officer | HynaStudio`;
           </div>
           <div style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px">
             ${isImg
-              ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
-              : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
+          ? `<img src="${att.url}" alt="${esc(att.name)}" style="max-width:100%;max-height:74vh;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.12)">`
+          : `<iframe src="${att.url}" title="${esc(att.name)}" style="width:100%;height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff"></iframe>`}
           </div>
         </div>
       `;
@@ -9887,6 +9887,427 @@ Chief Executive Officer | HynaStudio`;
       `;
       modal.onclick = (e) => { if (e.target === modal) closeBenchWorkflowModal(); };
       document.body.appendChild(modal);
+    }
+
+    function onKanbanRoleChange(projectId, taskId, field, value) {
+      if (field !== "reviewer" && field !== "tester") return;
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!proj) return;
+      if (!HynaDB.isAdmin(actor) && !isActorProjectLead(proj, actor, db)) {
+        toast("You cannot do this operation — only the Team Lead or Admin can select Reviewer and Tester", "er");
+        renderProjectDetail(projectId);
+        return;
+      }
+      const task = (proj.tasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      task[field] = value || "";
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: (actor && actor.name) || "Team Lead",
+        action: `Assigned ${field === "reviewer" ? "Reviewer" : "Tester"}: ${value || "Unassigned"}`,
+        workflowStatus: task.workflowStatus || task.status || "To Do",
+        timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      HynaDB.save(db);
+      toast(`${field === "reviewer" ? "Reviewer" : "Tester"} updated for ${taskId}`, "ok");
+      renderProjectDetail(projectId);
+    }
+
+    window._hynaStagedModuleFiles = window._hynaStagedModuleFiles || {};
+    window._hynaStagedModulePromises = window._hynaStagedModulePromises || {};
+    window._hynaModuleCreatorDraft = window._hynaModuleCreatorDraft || {};
+
+    function saveModuleCreatorDraft(projectId) {
+      if (!projectId) return;
+      const titleEl = document.getElementById("ws-new-task-title");
+      const typeEl = document.getElementById("ws-new-task-type");
+      const prioEl = document.getElementById("ws-new-task-priority");
+      const assignEl = document.getElementById("ws-new-task-assignee");
+      const prev = window._hynaModuleCreatorDraft[projectId] || {};
+      window._hynaModuleCreatorDraft[projectId] = {
+        title: titleEl ? titleEl.value : (prev.title || ""),
+        type: typeEl ? typeEl.value : (prev.type || "Task"),
+        priority: prioEl ? prioEl.value : (prev.priority || "Medium"),
+        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned")
+      };
+    }
+
+    function restoreModuleCreatorDraft(projectId) {
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || null;
+      if (!draft) return;
+      const titleEl = document.getElementById("ws-new-task-title");
+      const typeEl = document.getElementById("ws-new-task-type");
+      const prioEl = document.getElementById("ws-new-task-priority");
+      const assignEl = document.getElementById("ws-new-task-assignee");
+      if (titleEl && draft.title !== undefined) titleEl.value = draft.title;
+      if (typeEl && draft.type) typeEl.value = draft.type;
+      if (prioEl && draft.priority) prioEl.value = draft.priority;
+      if (assignEl && draft.assignee) {
+        const hasOpt = Array.from(assignEl.options).some(o => o.value === draft.assignee);
+        if (hasOpt) assignEl.value = draft.assignee;
+      }
+    }
+
+    function renderStagedModuleFilesBar(projectId) {
+      const bar = document.getElementById("ws-staged-files-bar");
+      if (!bar) return;
+      const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
+      if (!staged.length) {
+        bar.innerHTML = "";
+        bar.style.display = "none";
+        return;
+      }
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
+      const titleVal = (document.getElementById("ws-new-task-title")?.value ?? draft.title ?? "").trim();
+      const typeVal = document.getElementById("ws-new-task-type")?.value || draft.type || "Task";
+      const prioVal = document.getElementById("ws-new-task-priority")?.value || draft.priority || "Medium";
+      const assignVal = document.getElementById("ws-new-task-assignee")?.value || draft.assignee || "Unassigned";
+      bar.style.display = "block";
+      bar.innerHTML = `
+        <div style="width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:1px solid #ddd6fe;background:#faf8ff;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d28d9">STAGED MODULE DETAILS (READY TO CREATE)</span>
+            <span style="font-size:11px;font-weight:600;color:#64748b">Click <b>+ Create Module</b> to confirm and create</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${staged.map((item, idx) => `
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700">
+                📄 ${esc(item.file.name)} (${esc(item.sizeLabel)})
+                <button type="button" onclick="removeStagedModuleFile('${projectId}', ${idx})" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:900;padding:0 2px" title="Remove">✕</button>
+              </span>
+            `).join("")}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding-top:8px;border-top:1px solid #ede9fe;font-size:12px">
+            <div><span style="color:#64748b;font-weight:600">Title:</span> <b style="color:#0f1230">${esc(titleVal || staged[0].file.name)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Type:</span> <b style="color:#0f1230">${esc(typeVal)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Priority:</span> <b style="color:#0f1230">${esc(prioVal)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Assign:</span> <b style="color:#0f1230">${esc(assignVal)}</b></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function removeStagedModuleFile(projectId, idx) {
+      const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
+      staged.splice(idx, 1);
+      window._hynaStagedModuleFiles[projectId] = staged;
+      renderStagedModuleFilesBar(projectId);
+    }
+
+    async function quickCreateModuleIssue(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!canActorManageKanban(proj)) {
+        toast("Only Team Lead or Admin can create modules");
+        return;
+      }
+      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
+        try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
+      }
+      const titleInput = document.getElementById("ws-new-task-title");
+      const typeInput = document.getElementById("ws-new-task-type");
+      const priorityInput = document.getElementById("ws-new-task-priority");
+      const assigneeInput = document.getElementById("ws-new-task-assignee");
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
+
+      const summary = ((titleInput && titleInput.value ? titleInput.value : "") || draft.title || "").trim();
+      const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
+
+      if (!summary && !staged.length) {
+        toast("Module title or uploaded file is required");
+        if (titleInput) titleInput.focus();
+        return;
+      }
+
+      const type = (typeInput && typeInput.value) || draft.type || "Task";
+      const priority = (priorityInput && priorityInput.value) || draft.priority || "Medium";
+      const assigneeName = (assigneeInput && assigneeInput.value) || draft.assignee || "Unassigned";
+      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
+
+      try {
+        if (staged.length) {
+          const created = [];
+          staged.forEach(item => {
+            const taskSummary = (staged.length === 1 && summary) ? summary : (summary ? `${summary} — ${item.file.name}` : item.file.name);
+            let newTask;
+            try {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary: taskSummary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: item.fileUrl,
+                uploadedModule: true
+              }, actor);
+            } catch (quotaErr) {
+              newTask = HynaDB.createProjectTask(projectId, {
+                summary: taskSummary,
+                type,
+                priority,
+                assignee: assigneeName,
+                assigneeRole,
+                fileName: item.file.name,
+                fileSize: item.sizeLabel,
+                fileUrl: "",
+                uploadedModule: true
+              }, actor);
+            }
+            if (item.fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertModuleFile === "function") {
+              HynaSupabase.upsertModuleFile(projectId, newTask.id, item.file.name, item.sizeLabel, item.fileUrl, actor.name || "Lead").catch(() => { });
+            }
+            created.push(newTask);
+          });
+          window._hynaStagedModuleFiles[projectId] = [];
+          delete window._hynaModuleCreatorDraft[projectId];
+          if (titleInput) titleInput.value = "";
+          toast(created.length === 1 ? `Created module ${created[0].id} (${staged[0].file.name})` : `Created ${created.length} modules`);
+          renderProjectDetail(projectId);
+          return;
+        }
+
+        const newTask = HynaDB.createProjectTask(projectId, {
+          summary,
+          type,
+          priority,
+          assignee: assigneeName,
+          assigneeRole
+        }, actor);
+        delete window._hynaModuleCreatorDraft[projectId];
+        toast("Created module " + newTask.id);
+        if (titleInput) titleInput.value = "";
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function triggerUploadModulePicker(projectId) {
+      saveModuleCreatorDraft(projectId);
+      window._hynaFilePickerOpen = true;
+      const inp = document.getElementById("ws-upload-module-input");
+      if (inp) inp.click();
+    }
+
+    function handleUploadModuleFiles(projectId, fileList) {
+      window._hynaFilePickerOpen = false;
+      saveModuleCreatorDraft(projectId);
+      const files = fileList ? Array.from(fileList) : [];
+      if (!files.length) return;
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      if (!canActorManageKanban(proj)) {
+        toast("Only Team Lead or Admin can upload modules");
+        return;
+      }
+
+      const readPromise = Promise.all(files.map(file => new Promise(resolve => {
+        const sizeLabel = file.size >= 1048576
+          ? `${(file.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (file.size <= 5242880 && typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            file,
+            sizeLabel,
+            fileUrl: typeof reader.result === "string" ? reader.result : ""
+          });
+          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.readAsDataURL(file);
+        } else {
+          resolve({ file, sizeLabel, fileUrl: "" });
+        }
+      }))).then(items => {
+        window._hynaStagedModuleFiles[projectId] = items;
+        delete window._hynaStagedModulePromises[projectId];
+        renderStagedModuleFilesBar(projectId);
+        toast(items.length === 1
+          ? `Attached "${items[0].file.name}" — click + Create Module to save`
+          : `Attached ${items.length} files — click + Create Module to save`);
+      });
+      window._hynaStagedModulePromises[projectId] = readPromise;
+    }
+
+    function buildModulePdfBlob(project, task) {
+      const escPdf = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const lines = [
+        "HYNA STUDIO - MODULE BRIEF",
+        "----------------------------------------",
+        "Project: " + (project ? project.name : "Workspace"),
+        "Module ID: " + (task.id || ""),
+        "Summary: " + (task.summary || ""),
+        "Type: " + (task.type || "Task"),
+        "Priority: " + (task.priority || "Medium"),
+        "Assignee: " + (task.assignee || "Unassigned"),
+        "Status: " + (task.status || "To Do"),
+        task.fileName ? ("Attachment: " + task.fileName + (task.fileSize ? " (" + task.fileSize + ")" : "")) : "Attachment: Module Specification"
+      ];
+      let stream = "BT\n/F1 14 Tf\n50 750 Td\n(" + escPdf(lines[0]) + ") Tj\n/F1 11 Tf\n0 -24 Td\n";
+      for (let i = 1; i < lines.length; i++) {
+        stream += "(" + escPdf(lines[i]) + ") Tj\n0 -18 Td\n";
+      }
+      stream += "ET";
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n",
+        "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+        "5 0 obj << /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream\nendobj\n"
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      for (const o of objs) { offsets.push(pdf.length); pdf += o; }
+      const xrefPos = pdf.length;
+      pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+      }
+      pdf += "trailer << /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+
+    async function downloadUploadedModule(projectId, taskId) {
+      const db = HynaDB.load();
+      const project = (db.projects || []).find(proj => proj.id === projectId) || null;
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      if (!task) { toast("Module not found"); return; }
+      let fileUrl = task.fileUrl || (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || "";
+      if (!fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
+        try {
+          fileUrl = await HynaSupabase.fetchModuleFileUrl(projectId, taskId);
+        } catch (e) { }
+      }
+      const a = document.createElement("a");
+      if (fileUrl) {
+        a.href = fileUrl;
+        a.download = task.fileName || (task.id + ".pdf");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      const blob = buildModulePdfBlob(project, task);
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = (task.fileName && /\.pdf$/i.test(task.fileName)) ? task.fileName : (task.id + "-module.pdf");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function toggleSelectModuleRow(projectId, taskId, checked) {
+      if (checked) selectedModuleIds.add(taskId);
+      else selectedModuleIds.delete(taskId);
+      renderProjectDetail(projectId);
+    }
+
+    function toggleSelectAllModules(projectId, checked) {
+      document.querySelectorAll(".ws-mod-row-cb").forEach(cb => {
+        const tid = cb.getAttribute("data-module-id");
+        if (!tid) return;
+        if (checked) selectedModuleIds.add(tid);
+        else selectedModuleIds.delete(tid);
+      });
+      renderProjectDetail(projectId);
+    }
+
+    function deleteSingleModule(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const project = (db.projects || []).find(proj => proj.id === projectId) || null;
+      const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
+      const label = task ? `${task.id} (${task.summary})` : taskId;
+      if (!confirm(`Delete module ${label}?`)) return;
+      try {
+        HynaDB.deleteProjectTasks(projectId, [taskId], actor);
+        selectedModuleIds.delete(taskId);
+        toast("Deleted module " + taskId);
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error deleting module: " + err.message);
+      }
+    }
+
+    function deleteSelectedModules(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const ids = Array.from(document.querySelectorAll(".ws-mod-row-cb:checked"))
+        .map(cb => cb.getAttribute("data-module-id"))
+        .filter(Boolean);
+      if (!ids.length) {
+        toast("Select at least one module to delete");
+        return;
+      }
+      if (!confirm(`Delete ${ids.length} selected module${ids.length === 1 ? "" : "s"}?`)) return;
+      try {
+        const removed = HynaDB.deleteProjectTasks(projectId, ids, actor);
+        ids.forEach(id => selectedModuleIds.delete(id));
+        toast(`Deleted ${removed.length} module${removed.length === 1 ? "" : "s"}`);
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error deleting modules: " + err.message);
+      }
+    }
+
+    function addWorkspaceMilestone(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-ms-title");
+      const dateInput = $("#ws-ms-date");
+      const title = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      if (!title) {
+        toast("Milestone title is required");
+        return;
+      }
+      const dueDate = (dateInput && dateInput.value ? dateInput.value : "") || new Date().toISOString().slice(0, 10);
+      try {
+        HynaDB.addProjectMilestone(projectId, { title, dueDate }, actor);
+        toast("Milestone added: " + title);
+        if (titleInput) titleInput.value = "";
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function logWorkspaceRisk(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const titleInput = $("#ws-risk-title");
+      const impactInput = $("#ws-risk-impact");
+      const likelihoodInput = $("#ws-risk-likelihood");
+      const title = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      if (!title) {
+        toast("Risk description is required");
+        return;
+      }
+      const impact = impactInput ? impactInput.value : "Medium";
+      const likelihood = likelihoodInput ? likelihoodInput.value : "Medium";
+      try {
+        HynaDB.addProjectRisk(projectId, { title, impact, likelihood }, actor);
+        toast("Impediment risk logged");
+        if (titleInput) titleInput.value = "";
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function saveWorkspaceDocs(projectId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const docsArea = $("#ws-docs-textarea");
+      const content = docsArea ? docsArea.value : "";
+      try {
+        HynaDB.saveProjectDocs(projectId, content, actor);
+        toast("Documentation saved");
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
     }
 
     function renderProjectsSection() {
@@ -10458,12 +10879,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject || isAssignedToMe(t)) ? (() => {
-                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-                const revVal = t.reviewer || "";
-                const testVal = t.tester || "";
-                return `
+              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+              const revVal = t.reviewer || "";
+              const testVal = t.tester || "";
+              return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${(canManageProject || isAssignedToMe(t)) ? `
@@ -10487,14 +10908,14 @@ Chief Executive Officer | HynaStudio`;
                     `}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               ${isDone ? (() => {
-                const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
-                const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-                const canUploadComp = canManageProject || isAssignedToMe(t);
-                const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
-                return t.completionFileName ? `
+              const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+              const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+              const canUploadComp = canManageProject || isAssignedToMe(t);
+              const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
+              return t.completionFileName ? `
                   <div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #f1f5f9">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                       <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span>
@@ -10514,7 +10935,7 @@ Chief Executive Officer | HynaStudio`;
                     ` : ''}
                   </div>
                 `;
-              })() : ""}
+            })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${(canManageProject || isAssignedToMe(t)) ? `
