@@ -9498,6 +9498,39 @@ Chief Executive Officer | HynaStudio`;
       if (kind === "submission") {
         let url = task.submissionFileUrl || task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
         if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+          try { url = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
+        }
+        return { name: task.submissionFileName || task.completionFileName || (taskId + "-submission.pdf"), size: task.submissionFileSize || task.completionFileSize || "", url };
+      }
+      if (kind === "test-submission") {
+        let url = task.testSubmissionFileUrl || task.submissionFileUrl || task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
+        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+          try { url = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
+        }
+        return {
+          name: task.testSubmissionFileName || task.submissionFileName || task.completionFileName || (taskId + "-test-submission.pdf"),
+          size: task.testSubmissionFileSize || task.submissionFileSize || task.completionFileSize || "",
+          url
+        };
+      }
+      if (kind === "review" && Array.isArray(task.reviewHistory) && task.reviewHistory[idx]) {
+        const r = task.reviewHistory[idx];
+        return { name: r.attachmentName || "review-attachment", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
+      }
+      if (kind === "test" && Array.isArray(task.testingHistory) && task.testingHistory[idx]) {
+        const r = task.testingHistory[idx];
+        return { name: r.attachmentName || "test-evidence", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
+      }
+      return null;
+    }
+
+    async function openWorkflowAttachment(projectId, taskId, kind, idx = 0) {
+      const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
+      if (!att || !att.name) { toast("Attachment not found"); return; }
+      if (!att.url) {
+        toast(`"${att.name}" metadata saved (no inline preview payload)`);
+        return;
+      }
       if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(att.url)) {
         toast("Blocked unsafe attachment URL", "er");
         return;
