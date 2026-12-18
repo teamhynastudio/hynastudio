@@ -6309,16 +6309,16 @@
           ${filtered.length ? `
             <div class="team-grid">
               ${filtered.map(row => {
-          const emp = row.emp;
-          const prof = row.prof;
-          const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
-          const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-          const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
-          const isMe = emp.id === actor.id || (actor.email && prof.email && prof.email.toLowerCase() === actor.email.toLowerCase());
-          const statusBadge = row.isBench
-            ? `<span class="tag ok" style="font-size:10px;padding:2px 8px">On Bench</span>`
-            : `<span class="tag p" style="font-size:10px;padding:2px 8px">${row.activeProjList.length} Project${row.activeProjList.length === 1 ? "" : "s"}</span>`;
-          return `
+                const emp = row.emp;
+                const prof = row.prof;
+                const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
+                const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+                const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
+                const isMe = emp.id === actor.id || (actor.email && prof.email && prof.email.toLowerCase() === actor.email.toLowerCase());
+                const statusBadge = row.isBench
+                  ? `<span class="tag ok" style="font-size:10px;padding:2px 8px">On Bench</span>`
+                  : `<span class="tag p" style="font-size:10px;padding:2px 8px">${row.activeProjList.length} Project${row.activeProjList.length === 1 ? "" : "s"}</span>`;
+                return `
                   <div class="team-card" data-bench-emp="${esc(emp.id)}" role="button" tabindex="0">
                     <div class="team-card-top">
                       <div class="team-avatar-sq" style="background:${emp.avatarBg || '#fde8d7'};color:${emp.avatarColor || '#0f1230'}">
@@ -6348,7 +6348,7 @@
                       <span class="team-view-pill">View Profile →</span>
                     </div>
                   </div>`;
-        }).join("")}
+              }).join("")}
             </div>
           ` : `
             <div class="card">
@@ -10132,12 +10132,12 @@ Chief Executive Officer | HynaStudio`;
               </div>
 
               ${(t.status === 'In Review' || t.status === 'Testing' || t.reviewer || t.tester || canManageProject || isAssignedToMe(t)) ? (() => {
-              const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-              const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
-              const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
-              const revVal = t.reviewer || "";
-              const testVal = t.tester || "";
-              return `
+                const eyeSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+                const shieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+                const empOpts = (db.employees || []).map(e => `${e.name}${e.designation ? ' (' + e.designation + ')' : ''}`);
+                const revVal = t.reviewer || "";
+                const testVal = t.tester || "";
+                return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;min-width:0;max-width:100%">
                     <span style="display:inline-flex;align-items:center;gap:5px;color:#64748b;font-weight:500;flex-shrink:0">${eyeSvg} Reviewer:</span>
                     ${(canManageProject || isAssignedToMe(t)) ? `
@@ -10161,14 +10161,14 @@ Chief Executive Officer | HynaStudio`;
                     `}
                   </div>
                 `;
-            })() : ""}
+              })() : ""}
 
               ${isDone ? (() => {
-              const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
-              const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-              const canUploadComp = canManageProject || isAssignedToMe(t);
-              const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
-              return t.completionFileName ? `
+                const upSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`;
+                const dlSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+                const canUploadComp = canManageProject || isAssignedToMe(t);
+                const inpId = `kb-comp-up-${esc(p.id)}-${esc(t.id)}`;
+                return t.completionFileName ? `
                   <div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #f1f5f9">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                       <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span>
@@ -10188,7 +10188,7 @@ Chief Executive Officer | HynaStudio`;
                     ` : ''}
                   </div>
                 `;
-            })() : ""}
+              })() : ""}
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px solid #f1f5f9">
                 ${(canManageProject || isAssignedToMe(t)) ? `
