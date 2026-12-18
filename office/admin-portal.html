@@ -15032,6 +15032,7 @@ Enterprise Administration Team`;
     }
 
     window._hynaStagedModuleFiles = window._hynaStagedModuleFiles || {};
+    window._hynaStagedModulePromises = window._hynaStagedModulePromises || {};
 
     function renderStagedModuleFilesBar(projectId) {
       const bar = document.getElementById("ws-staged-files-bar");
@@ -15058,13 +15059,18 @@ Enterprise Administration Team`;
       renderStagedModuleFilesBar(projectId);
     }
 
-    function quickCreateModuleIssue(projectId) {
+    async function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!canActorManageKanban(proj)) {
         toast("Only Team Lead or Admin can create modules");
         return;
+      }
+      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
+        try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
       }
       const titleInput = $("#ws-new-task-title");
       const typeInput = $("#ws-new-task-type");
@@ -15152,13 +15158,15 @@ Enterprise Administration Team`;
       const files = fileList ? Array.from(fileList) : [];
       if (!files.length) return;
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!canActorManageKanban(proj)) {
         toast("Only Team Lead or Admin can upload modules");
         return;
       }
 
-      Promise.all(files.map(file => new Promise(resolve => {
+      const readPromise = Promise.all(files.map(file => new Promise(resolve => {
         const sizeLabel = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
@@ -15176,11 +15184,13 @@ Enterprise Administration Team`;
         }
       }))).then(items => {
         window._hynaStagedModuleFiles[projectId] = items;
+        delete window._hynaStagedModulePromises[projectId];
         renderStagedModuleFilesBar(projectId);
         toast(items.length === 1
           ? `Attached "${items[0].file.name}" — click + Create Module to save`
           : `Attached ${items.length} files — click + Create Module to save`);
       });
+      window._hynaStagedModulePromises[projectId] = readPromise;
     }
 
     function buildModulePdfBlob(project, task) {
@@ -15920,7 +15930,7 @@ Enterprise Administration Team`;
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">ASSIGN</label>
                 <select id="ws-new-task-assignee" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Unassigned">Unassigned</option>
-                  ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
+                  ${((db.employees && db.employees.length) ? db.employees : displayTeam).map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
