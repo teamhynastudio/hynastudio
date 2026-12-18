@@ -476,6 +476,8 @@
             workflowStatus: t.workflowStatus || "",
             submittedBy: t.submittedBy || "",
             submittedAt: t.submittedAt || "",
+            submissionDescription: t.submissionDescription || "",
+            submissionLink: t.submissionLink || "",
             submissionFileName: t.submissionFileName || "",
             submissionFileSize: t.submissionFileSize || "",
             submissionFileUrl: (t.submissionFileUrl && t.submissionFileUrl.length <= 400000) ? t.submissionFileUrl : "",
@@ -1103,6 +1105,8 @@
               if (wfMeta.workflowStatus) out.workflowStatus = wfMeta.workflowStatus;
               if (wfMeta.submittedBy) out.submittedBy = wfMeta.submittedBy;
               if (wfMeta.submittedAt) out.submittedAt = wfMeta.submittedAt;
+              if (wfMeta.submissionDescription) out.submissionDescription = wfMeta.submissionDescription;
+              if (wfMeta.submissionLink) out.submissionLink = wfMeta.submissionLink;
               if (wfMeta.submissionFileName) out.submissionFileName = wfMeta.submissionFileName;
               if (wfMeta.submissionFileSize) out.submissionFileSize = wfMeta.submissionFileSize;
               if (wfMeta.submissionFileUrl) out.submissionFileUrl = wfMeta.submissionFileUrl;
