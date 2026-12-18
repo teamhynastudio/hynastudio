@@ -10945,24 +10945,6 @@
 
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px">
                 <button type="button" id="adm-meet-cancel-btn" class="pill" style="padding:9px 18px;border-radius:10px;font-weight:700">Cancel</button>
-                <button type="button" id="adm-meet-submit-btn" class="pill p" style="background:#0f1230;border-color:#0f1230;color:#ffffff;padding:9px 20px;border-radius:10px;font-weight:700">Create &amp; Invite</button>
-              </div>
-            </div>
-          </div>
-        `;
-
-        const modalSelParts = new Set();
-        const modalEl = document.getElementById("adm-schedule-modal");
-        const openMeetModal = () => {
-          if (modalEl) modalEl.style.display = "flex";
-          const ti = document.getElementById("adm-meet-title-inp");
-          if (ti) ti.focus();
-        };
-        const closeMeetModal = () => { if (modalEl) modalEl.style.display = "none"; };
-
-        const addBtn = document.getElementById("add-meeting-btn");
-        if (addBtn) addBtn.onclick = openMeetModal;
-        const emptyCreateBtn = document.getElementById("adm-meet-empty-create-btn");
         const cancelModalBtn = document.getElementById("adm-meet-cancel-btn");
         if (cancelModalBtn) cancelModalBtn.onclick = closeMeetModal;
         if (modalEl) modalEl.onclick = (ev) => { if (ev.target === modalEl) closeMeetModal(); };
