@@ -6718,7 +6718,7 @@
           const endDt = p.deadline || "—";
 
           return `
-                  <div class="tasks-proj-card" onclick="go('projects','Projects'); openProjectWorkspace('${esc(p.id)}')">
+                  <div class="tasks-proj-card" onclick="enterTaskWorkspace('${esc(p.id)}')">
                     <div class="tasks-proj-stripe" style="background:${st.stripe}"></div>
                     <div class="tasks-proj-body">
                       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
@@ -6747,7 +6747,7 @@
                       </div>
                     </div>
                     <div class="tasks-proj-foot">
-                      <button type="button" class="tasks-proj-open-btn" onclick="event.stopPropagation(); go('projects','Projects'); openProjectWorkspace('${esc(p.id)}')">
+                      <button type="button" class="tasks-proj-open-btn" onclick="event.stopPropagation(); enterTaskWorkspace('${esc(p.id)}')">
                         Enter Workspace →
                       </button>
                     </div>
@@ -9154,7 +9154,42 @@ Chief Executive Officer | HynaStudio`;
       openProjectWorkspace(projectId);
     }
 
+    function hasMarkedAttendanceToday(actor) {
+      if (typeof HynaDB === "undefined") return true;
+      const user = actor || HynaDB.resolveCurrentUser();
+      if (!user || HynaDB.isAdmin(user)) return true;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayLogs = HynaDB.getTodayAttendance(todayStr) || [];
+      const uEmail = (user.email || "").toLowerCase();
+      return todayLogs.some(log => {
+        const matchId = log.employee_id && user.id && log.employee_id === user.id;
+        const matchEmail = uEmail && (log.employee_email || "").toLowerCase() === uEmail;
+        if (!matchId && !matchEmail) return false;
+        const st = String(log.status || "").toLowerCase();
+        if (st === "absent" || st === "leave" || st === "on leave") return false;
+        return Boolean(log.punch_in || log.check_in || log.punchIn || st === "present" || st === "late" || st === "remote" || st === "half-day" || st === "half day" || st === "checked_in" || st);
+      });
+    }
+
+    function enterTaskWorkspace(projectId) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!hasMarkedAttendanceToday(actor)) {
+        toast("Please mark your attendance first before entering a project workspace.");
+        if (typeof go === "function") go("attendance", "Attendance");
+        return false;
+      }
+      if (typeof go === "function") go("projects", "Projects");
+      openProjectWorkspace(projectId);
+      return true;
+    }
+
     function openProjectWorkspace(projectId) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!hasMarkedAttendanceToday(actor)) {
+        toast("Please mark your attendance first before entering a project workspace.");
+        if (typeof go === "function") go("attendance", "Attendance");
+        return false;
+      }
       activeProjectId = projectId;
       currentWorkspaceTab = "board";
       renderProjectsSection();
