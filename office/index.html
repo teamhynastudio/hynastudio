@@ -1878,6 +1878,16 @@
           localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
         }
 
+        if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
+          try {
+            await HynaSupabase.saveEmployeePassword((emp && emp.email) || pendingResetEmployee.email);
+          } catch (err) {
+            if (typeof console !== 'undefined' && console.warn) {
+              console.warn('[Login] Failed to persist password reset flag to Supabase:', err && err.message ? err.message : err);
+            }
+          }
+        }
+
         navigateWithSplash(saveNewPwBtn, '/office/employee.html');
       });
 
