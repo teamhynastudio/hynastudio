@@ -319,7 +319,15 @@
       _lastVerifiedAt = Date.now();
       return { ok: true, session: sessionObj, user: data.user || null };
     } catch (err) {
-      return { ok: false, error: (err && err.message) || "Authentication request failed" };
+      const msg = (err && err.message) || "";
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        return {
+          ok: false,
+          networkError: true,
+          error: "Unable to reach the authentication server. Check your internet connection or verify that the Supabase project is active."
+        };
+      }
+      return { ok: false, error: msg || "Authentication request failed" };
     }
   }
 
