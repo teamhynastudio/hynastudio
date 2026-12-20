@@ -499,6 +499,112 @@
       display: none;
     }
 
+    .notif-popup {
+      position: fixed;
+      top: 68px;
+      right: 20px;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, .14);
+      padding: 14px 16px;
+      z-index: 950;
+      animation: notifSlideIn .22s ease-out;
+    }
+
+    .notif-popup.hide {
+      display: none;
+    }
+
+    @keyframes notifSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .notif-popup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .notif-popup-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ac);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .notif-popup-close {
+      border: none;
+      background: transparent;
+      color: var(--mu);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .notif-popup-close:hover {
+      background: #f3f4f6;
+      color: var(--tx);
+    }
+
+    .notif-popup-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--tx);
+      margin-bottom: 4px;
+    }
+
+    .notif-popup-msg {
+      font-size: 12.5px;
+      color: var(--mu);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .notif-popup-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--mu);
+    }
+
+    .notif-popup-btn {
+      border: none;
+      background: transparent;
+      color: var(--ac);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .notif-popup-btn:hover {
+      text-decoration: underline;
+    }
+
     .tb-profile {
       display: flex;
       align-items: center;
@@ -3532,6 +3638,22 @@
           </div>
         </div>
       </header>
+
+      <div id="notif-popup" class="notif-popup hide" role="alert" aria-live="polite">
+        <div class="notif-popup-head">
+          <div class="notif-popup-meta">
+            <span id="notif-popup-author">Announcement by CEO</span>
+            <span id="notif-popup-tag" class="tag" style="font-size:10px;padding:2px 6px">NOTICE</span>
+          </div>
+          <button type="button" class="notif-popup-close" id="notif-popup-close" title="Dismiss" aria-label="Dismiss announcement">✕</button>
+        </div>
+        <div id="notif-popup-title" class="notif-popup-title"></div>
+        <div id="notif-popup-msg" class="notif-popup-msg"></div>
+        <div class="notif-popup-foot">
+          <span id="notif-popup-date"></span>
+          <button type="button" class="notif-popup-btn" id="notif-popup-view">View announcement →</button>
+        </div>
+      </div>
 
       <!-- Content Area (Scrolls independently within viewport) -->
       <div class="content-area">
@@ -7332,6 +7454,7 @@
 
       if (k === "announcements") {
         const list = db.broadcasts || [];
+        if (typeof markAnnouncementsSeen === "function") markAnnouncementsSeen(list);
         root.innerHTML = `
           <div class="hd">
             <div>
@@ -7864,7 +7987,115 @@
       closeModal();
       toast("Bulletin published");
       initDashboardView();
+      checkAnnouncementNotifications();
     }
+
+    function getSeenBroadcastKey() {
+      const actor = typeof HynaDB !== "undefined" && HynaDB.resolveCurrentUser ? HynaDB.resolveCurrentUser() : {};
+      const uidPart = actor.id || actor.email || "guest";
+      return "hyna_seen_broadcasts_" + String(uidPart).toLowerCase();
+    }
+
+    function getSeenBroadcastIds() {
+      try {
+        const raw = localStorage.getItem(getSeenBroadcastKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markAnnouncementsSeen(list) {
+      const ids = (list || []).map(b => b && b.id).filter(Boolean);
+      try {
+        localStorage.setItem(getSeenBroadcastKey(), JSON.stringify(ids));
+      } catch (e) {}
+      const badge = $("#notif-count");
+      if (badge) {
+        badge.textContent = "0";
+        badge.classList.add("hide");
+      }
+      hideNotifPopup();
+    }
+
+    let lastDismissedPopupId = null;
+
+    function hideNotifPopup() {
+      const popup = $("#notif-popup");
+      if (popup) popup.classList.add("hide");
+    }
+
+    function checkAnnouncementNotifications() {
+      const badge = $("#notif-count");
+      const popup = $("#notif-popup");
+      if (!badge && !popup) return;
+
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { broadcasts: [] };
+      const list = Array.isArray(db.broadcasts) ? db.broadcasts : [];
+      const seenSet = new Set(getSeenBroadcastIds());
+      const unseen = list.filter(b => b && b.id && !seenSet.has(b.id));
+
+      if (badge) {
+        if (unseen.length > 0) {
+          badge.textContent = unseen.length > 99 ? "99+" : String(unseen.length);
+          badge.classList.remove("hide");
+        } else {
+          badge.textContent = "0";
+          badge.classList.add("hide");
+        }
+      }
+
+      if (!popup) return;
+      const latest = unseen[0];
+      if (!latest || latest.id === lastDismissedPopupId) {
+        popup.classList.add("hide");
+        return;
+      }
+
+      const authorEl = $("#notif-popup-author");
+      const tagEl = $("#notif-popup-tag");
+      const titleEl = $("#notif-popup-title");
+      const msgEl = $("#notif-popup-msg");
+      const dateEl = $("#notif-popup-date");
+
+      if (authorEl) {
+        const author = (latest.author || "").trim();
+        authorEl.textContent = author && author.toLowerCase().includes("ceo")
+          ? "Announcement by CEO"
+          : (author ? `Announcement by ${author}` : "Announcement by CEO");
+      }
+      if (tagEl) tagEl.textContent = latest.tag || "NOTICE";
+      if (titleEl) titleEl.textContent = latest.title || "New Announcement";
+      if (msgEl) msgEl.textContent = latest.message || "Open Announcements to read the full message.";
+      if (dateEl) dateEl.textContent = latest.date || "";
+
+      popup.dataset.broadcastId = latest.id;
+      popup.classList.remove("hide");
+    }
+
+    (function initAnnouncementNotifications() {
+      const closeBtn = $("#notif-popup-close");
+      const viewBtn = $("#notif-popup-view");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          const popup = $("#notif-popup");
+          if (popup && popup.dataset.broadcastId) {
+            lastDismissedPopupId = popup.dataset.broadcastId;
+          }
+          hideNotifPopup();
+        });
+      }
+      if (viewBtn) {
+        viewBtn.addEventListener("click", () => {
+          hideNotifPopup();
+          go("announcements", "Announcement");
+        });
+      }
+      window.addEventListener("storage", () => checkAnnouncementNotifications());
+      checkAnnouncementNotifications();
+      setInterval(checkAnnouncementNotifications, 5000);
+    })();
 
     let currentLeaveFilter = "all";
 
