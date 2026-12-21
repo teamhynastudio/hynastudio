@@ -6,6 +6,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co https://api.emailjs.com; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>HynaStudio – Welcome Back</title>
+  <script>
+    (function () {
+      function checkScripts() {
+        var missingFiles = [];
+        if (!window.HynaSecurity) missingFiles.push('/office/hyna_security.js');
+        if (!window.HynaSupabase) missingFiles.push('/office/hyna_supabase.js');
+        if (!missingFiles.length) return;
+        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '));
+        if (document.getElementById('hyna-head-script-error')) return;
+        var banner = document.createElement('div');
+        banner.id = 'hyna-head-script-error';
+        banner.setAttribute('role', 'alert');
+        banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7ff;color:#111827;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:540px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
+        var title = document.createElement('h2');
+        title.style.cssText = 'margin:0 0 10px;font-size:18px;color:#b91c1c;';
+        title.textContent = 'Portal scripts failed to load';
+        var msg = document.createElement('p');
+        msg.style.cssText = 'margin:0 0 12px;font-size:14px;line-height:1.55;color:#374151;';
+        msg.textContent = 'Script failed to load. Open the project from the repo root, or use office/.vscode/settings.json mount, and start from /office/index.html.';
+        var detail = document.createElement('p');
+        detail.style.cssText = 'margin:0;font-size:12px;color:#6b7280;';
+        detail.textContent = 'Missing: ' + missingFiles.join(', ');
+        box.appendChild(title);
+        box.appendChild(msg);
+        box.appendChild(detail);
+        banner.appendChild(box);
+        (document.body || document.documentElement).appendChild(banner);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkScripts);
+      } else {
+        checkScripts();
+      }
+    })();
+  </script>
   <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
