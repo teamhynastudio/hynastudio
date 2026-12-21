@@ -8,28 +8,44 @@
   <title>HynaStudio – Welcome Back</title>
   <script>
     (function () {
+      var p = location.pathname;
+      if (p === '/office' || p.indexOf('/office/') === 0) {
+        window.HYNA_BASE = '/office/';          // Vercel and repo-root servers (keep production unchanged)
+      } else {
+        window.HYNA_BASE = p.substring(0, p.lastIndexOf('/') + 1);  // folder of the current page
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      function resolveScriptUrl(file) {
+        var rel = HYNA_BASE + file;
+        try { return new URL(rel, location.href).href; } catch (e) { return rel; }
+      }
       function checkScripts() {
         var missingFiles = [];
-        if (!window.HynaSecurity) missingFiles.push('/office/hyna_security.js');
-        if (!window.HynaSupabase) missingFiles.push('/office/hyna_supabase.js');
+        if (!window.HynaSecurity) missingFiles.push(resolveScriptUrl('hyna_security.js'));
+        if (!window.HynaSupabase) missingFiles.push(resolveScriptUrl('hyna_supabase.js'));
         if (!missingFiles.length) return;
-        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '));
+        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '), '| page:', location.href, '| HYNA_BASE:', HYNA_BASE);
         if (document.getElementById('hyna-head-script-error')) return;
         var banner = document.createElement('div');
         banner.id = 'hyna-head-script-error';
         banner.setAttribute('role', 'alert');
         banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7ff;color:#111827;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
         var box = document.createElement('div');
-        box.style.cssText = 'max-width:540px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
+        box.style.cssText = 'max-width:600px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
         var title = document.createElement('h2');
         title.style.cssText = 'margin:0 0 10px;font-size:18px;color:#b91c1c;';
         title.textContent = 'Portal scripts failed to load';
         var msg = document.createElement('p');
         msg.style.cssText = 'margin:0 0 12px;font-size:14px;line-height:1.55;color:#374151;';
-        msg.textContent = 'Script failed to load. Open the project from the repo root, or use office/.vscode/settings.json mount, and start from /office/index.html.';
-        var detail = document.createElement('p');
-        detail.style.cssText = 'margin:0;font-size:12px;color:#6b7280;';
-        detail.textContent = 'Missing: ' + missingFiles.join(', ');
+        msg.textContent = location.protocol === 'file:'
+          ? 'Open this page through Live Server (Go Live), not by double-clicking the file.'
+          : ('Script failed to load. Start from ' + HYNA_BASE + 'index.html.');
+        var detail = document.createElement('div');
+        detail.style.cssText = 'margin:0;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;text-align:left;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;';
+        detail.textContent = 'Page: ' + location.href + ' | HYNA_BASE: ' + HYNA_BASE + ' | Failed: ' + missingFiles.join(', ');
         box.appendChild(title);
         box.appendChild(msg);
         box.appendChild(detail);
@@ -43,7 +59,7 @@
       }
     })();
   </script>
-  <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
+  <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
@@ -1394,7 +1410,7 @@
       <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i>
       <i class="blob b5"></i><i class="blob b6"></i><i class="blob b7"></i>
       <div class="logo-wrap">
-        <img class="logo-img" src="/office/assets/hyna_logo.jpg" alt="HynaStudio">
+        <img class="logo-img" data-hyna-src="assets/hyna_logo.jpg" alt="HynaStudio">
         <span class="logo-text">HYNA<span>STUDIO</span></span>
       </div>
     </section>
@@ -1544,7 +1560,7 @@
   <div class="hyna-splash-transition" id="hynaSplashTransition" aria-hidden="true">
     <div class="hyna-splash-core">
       <div class="hyna-splash-mark-wrap">
-        <img class="hyna-splash-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+        <img class="hyna-splash-mark" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
           alt="HynaStudio Logo">
       </div>
       <div class="hyna-splash-word" id="hynaSplashWord">
@@ -1552,8 +1568,15 @@
       </div>
     </div>
   </div>
-  <script src="/office/hyna_security.js"></script>
-  <script src="/office/hyna_supabase.js"></script>
+  <script>
+    document.querySelectorAll('img[data-hyna-src]').forEach(function (el) {
+      el.src = HYNA_BASE + el.getAttribute('data-hyna-src');
+    });
+    if (typeof document.write === 'function') {
+      document.write('<script src="' + HYNA_BASE + 'hyna_security.js"><\/script>');
+      document.write('<script src="' + HYNA_BASE + 'hyna_supabase.js"><\/script>');
+    }
+  </script>
   <script>
     (function () {
       var dotsHost = document.getElementById('dots');
@@ -1603,7 +1626,7 @@
       var splashLetters = splashWord ? Array.prototype.slice.call(splashWord.querySelectorAll('span')) : [];
 
       function navigateWithSplash(triggerBtn, targetUrl) {
-        var dest = targetUrl || '/office/employee.html';
+        var dest = targetUrl || (HYNA_BASE + 'employee.html');
         try {
           sessionStorage.setItem('hyna_transition_in', '1');
         } catch (err) { }
@@ -1811,7 +1834,7 @@
           var empStatus = String(matchedEmp.status || '').toLowerCase();
           if (empStatus === 'inactive' || empStatus === 'terminated' || empStatus === 'suspended') {
             cta.classList.remove('loading');
-            await HynaSecurity.performLogout('/office/index.html');
+            await HynaSecurity.performLogout(HYNA_BASE + 'index.html');
             emailInput.classList.add('input-error');
             emailError.textContent = "This employee account is inactive. Contact Admin.";
             emailError.classList.add('show');
@@ -1846,8 +1869,8 @@
         }
 
         var destPath = verifiedRole === 'admin'
-          ? '/office/admin-portal.html'
-          : (verifiedRole === 'ceo' ? '/office/admin.html' : '/office/employee.html');
+          ? (HYNA_BASE + 'admin-portal.html')
+          : (verifiedRole === 'ceo' ? (HYNA_BASE + 'admin.html') : (HYNA_BASE + 'employee.html'));
         navigateWithSplash(cta, destPath);
       });
 
@@ -1925,7 +1948,7 @@
           }
         }
 
-        navigateWithSplash(saveNewPwBtn, '/office/employee.html');
+        navigateWithSplash(saveNewPwBtn, HYNA_BASE + 'employee.html');
       });
 
       // Allow Enter key to submit
@@ -1947,7 +1970,7 @@
         if (formHost) {
           var banner = document.createElement('div');
           banner.style.cssText = 'margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font:13px/1.5 Inter,system-ui,sans-serif';
-          banner.innerHTML = '<strong>Portal scripts failed to load (' + missingScripts.join(', ') + ').</strong> Run <code>npm run dev</code> in <code>office/</code> and open <code>http://localhost:5500/office/</code>.';
+          banner.innerHTML = '<strong>Portal scripts failed to load (' + missingScripts.join(', ') + ').</strong> Start from <code>' + HYNA_BASE + 'index.html</code>.';
           formHost.prepend(banner);
         }
       }

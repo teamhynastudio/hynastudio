@@ -8,28 +8,44 @@
   <title>Office Portal</title>
   <script>
     (function () {
+      var p = location.pathname;
+      if (p === '/office' || p.indexOf('/office/') === 0) {
+        window.HYNA_BASE = '/office/';          // Vercel and repo-root servers (keep production unchanged)
+      } else {
+        window.HYNA_BASE = p.substring(0, p.lastIndexOf('/') + 1);  // folder of the current page
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      function resolveScriptUrl(file) {
+        var rel = HYNA_BASE + file;
+        try { return new URL(rel, location.href).href; } catch (e) { return rel; }
+      }
       function checkScripts() {
         var missingFiles = [];
-        if (!window.HynaSecurity) missingFiles.push('/office/hyna_security.js');
-        if (!window.HynaSupabase) missingFiles.push('/office/hyna_supabase.js');
+        if (!window.HynaSecurity) missingFiles.push(resolveScriptUrl('hyna_security.js'));
+        if (!window.HynaSupabase) missingFiles.push(resolveScriptUrl('hyna_supabase.js'));
         if (!missingFiles.length) return;
-        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '));
+        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '), '| page:', location.href, '| HYNA_BASE:', HYNA_BASE);
         if (document.getElementById('hyna-head-script-error')) return;
         var banner = document.createElement('div');
         banner.id = 'hyna-head-script-error';
         banner.setAttribute('role', 'alert');
         banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7ff;color:#111827;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
         var box = document.createElement('div');
-        box.style.cssText = 'max-width:540px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
+        box.style.cssText = 'max-width:600px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
         var title = document.createElement('h2');
         title.style.cssText = 'margin:0 0 10px;font-size:18px;color:#b91c1c;';
         title.textContent = 'Portal scripts failed to load';
         var msg = document.createElement('p');
         msg.style.cssText = 'margin:0 0 12px;font-size:14px;line-height:1.55;color:#374151;';
-        msg.textContent = 'Script failed to load. Open the project from the repo root, or use office/.vscode/settings.json mount, and start from /office/index.html.';
-        var detail = document.createElement('p');
-        detail.style.cssText = 'margin:0;font-size:12px;color:#6b7280;';
-        detail.textContent = 'Missing: ' + missingFiles.join(', ');
+        msg.textContent = location.protocol === 'file:'
+          ? 'Open this page through Live Server (Go Live), not by double-clicking the file.'
+          : ('Script failed to load. Start from ' + HYNA_BASE + 'index.html.');
+        var detail = document.createElement('div');
+        detail.style.cssText = 'margin:0;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;text-align:left;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;';
+        detail.textContent = 'Page: ' + location.href + ' | HYNA_BASE: ' + HYNA_BASE + ' | Failed: ' + missingFiles.join(', ');
         box.appendChild(title);
         box.appendChild(msg);
         box.appendChild(detail);
@@ -51,7 +67,7 @@
         var uid = sessionStorage.getItem('hyna_user_id') || '';
         var isAdm = rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com';
         if (!isAdm && (em || rl)) {
-          window.location.replace('/office/employee.html');
+          window.location.replace(HYNA_BASE + 'employee.html');
           return;
         }
         if (sessionStorage.getItem('hyna_transition_in') === '1') {
@@ -149,7 +165,7 @@
       background: #ffffff;
     }
   </style>
-  <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
+  <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -5621,7 +5637,7 @@
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
       <div class="hyna-entry-mark-wrap">
-        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+        <img class="hyna-entry-mark" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
           alt="HynaStudio Logo">
       </div>
       <div class="hyna-entry-word">HYNASTUDIO</div>
@@ -5636,7 +5652,7 @@
     <aside class="side" id="app-sidebar">
       <div class="brand">
         <div class="brand-frame">
-          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          <img class="brand-logo-img" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
             alt="HynaStudio Logo">
         </div>
         <div class="brand-text">HYNA<span>STUDIO</span></div>
@@ -5644,13 +5660,13 @@
       </div>
       <div class="nav-container" id="nav"></div>
       <div class="side-footer">
-        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" src="/office/assets/hyna_logo.jpg"
+        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" data-hyna-src="assets/hyna_logo.jpg"
             alt="HynaStudio"></div>
         <div class="nm" style="font-size:12px;flex:1">
           Vignesh V L
           <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Founder &amp; CEO</small>
         </div>
-        <button class="logout-btn" onclick="if (typeof HynaSecurity !== 'undefined') HynaSecurity.performLogout('/office/index.html'); else window.location.replace('/office/index.html');" title="Logout">⏻</button>
+        <button class="logout-btn" onclick="if (typeof HynaSecurity !== 'undefined') HynaSecurity.performLogout(HYNA_BASE + 'index.html'); else window.location.replace(HYNA_BASE + 'index.html');" title="Logout">⏻</button>
       </div>
     </aside>
 
@@ -5689,7 +5705,7 @@
             <span id="notif-count" class="tb-notif-badge hide">0</span>
           </button>
           <div class="tb-profile" onclick="go('settings','Setting')" title="Account Settings">
-            <div class="av"><img id="tb-user-av" src="/office/assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
+            <div class="av"><img id="tb-user-av" data-hyna-src="assets/hyna_logo.jpg" alt="HynaStudio Admin"></div>
             <div class="tb-user-meta">
               <div class="tb-user-name" id="tb-user-name">Vignesh (CEO)</div>
               <div class="tb-user-email" id="tb-user-email">ceo@hynastudio.com</div>
@@ -6141,8 +6157,15 @@
     <button type="button" id="att-done-ok" onclick="closeAttendanceDoneOverlay()">Done</button>
   </section>
 
-  <script src="/office/hyna_security.js"></script>
-  <script src="/office/hyna_supabase.js"></script>
+  <script>
+    document.querySelectorAll('img[data-hyna-src]').forEach(function (el) {
+      el.src = HYNA_BASE + el.getAttribute('data-hyna-src');
+    });
+    if (typeof document.write === 'function') {
+      document.write('<script src="' + HYNA_BASE + 'hyna_security.js"><\/script>');
+      document.write('<script src="' + HYNA_BASE + 'hyna_supabase.js"><\/script>');
+    }
+  </script>
   <script>
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
@@ -6152,7 +6175,7 @@
     const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
     const isCeoUser = !storedUserEmail || storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
     if (!isCeoUser) {
-      window.location.replace('/office/employee.html');
+      window.location.replace(HYNA_BASE + 'employee.html');
     }
     const userRole = storedRoleRaw === 'admin' ? 'admin' : 'ceo';
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
@@ -12500,7 +12523,7 @@
         if (tbE) tbE.textContent = profile.email || actor.email || "ceo@hynastudio.com";
         const avatarSrc = (profile.photoDataUrl && HynaDB.isSafeImageDataUrl(profile.photoDataUrl))
           ? profile.photoDataUrl
-          : "/office/assets/hyna_logo.jpg";
+          : (HYNA_BASE + "assets/hyna_logo.jpg");
         if (tbAv) tbAv.src = avatarSrc;
         if (sfAv) sfAv.src = avatarSrc;
         if (sideNmEl) {
@@ -18720,7 +18743,7 @@ Enterprise Administration Team`;
         const msg = document.createElement('div');
         msg.style.cssText = 'margin:24px auto;max-width:620px;padding:20px 24px;border-radius:16px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font:14px/1.6 system-ui,sans-serif';
         msg.innerHTML = `<strong style="display:block;font-size:16px;margin-bottom:6px">Portal scripts failed to load (${missing.join(', ')})</strong>` +
-          `<div>Make sure you serve the repository root (run <code>npm run dev</code> in <code>office/</code>) and open <code>http://localhost:5500/office/</code> instead of opening the HTML file directly or serving a subfolder.</div>`;
+          `<div>Tried loading from <code>${HYNA_BASE}</code>. Start from <code>${HYNA_BASE}index.html</code> and ensure the server is serving the portal files.</div>`;
         host.innerHTML = '';
         host.appendChild(msg);
       } catch (e) { }
@@ -18739,20 +18762,20 @@ Enterprise Administration Team`;
       if (!isAllowed) {
         if (typeof HynaSecurity !== "undefined") HynaSecurity.clearAllAuthState();
         if (window.location && typeof window.location.replace === "function") {
-          window.location.replace("/office/index.html");
+          window.location.replace(HYNA_BASE + "index.html");
         }
         return false;
       }
       if (typeof HynaSecurity !== "undefined") {
         HynaSecurity.verifyServerSession(["ceo", "admin"]).then(res => {
           if (!res || !res.ok) {
-            HynaSecurity.performLogout("/office/index.html");
+            HynaSecurity.performLogout(HYNA_BASE + "index.html");
           } else {
             sessionStorage.setItem("hyna_role", res.role);
             sessionStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
           }
         }).catch(() => {
-          HynaSecurity.performLogout("/office/index.html");
+          HynaSecurity.performLogout(HYNA_BASE + "index.html");
         });
         HynaSecurity.initIdleMonitor();
       }
@@ -18761,7 +18784,7 @@ Enterprise Administration Team`;
 
     window.addEventListener("pageshow", function (e) {
       if (e.persisted && typeof HynaSecurity !== "undefined" && !HynaSecurity.getStoredAuthSession()) {
-        window.location.replace("/office/index.html");
+        window.location.replace(HYNA_BASE + "index.html");
       }
     });
 

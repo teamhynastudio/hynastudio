@@ -470,7 +470,7 @@
     }
     clearAllAuthState();
     if (global.location && typeof global.location.replace === "function") {
-      global.location.replace(redirectUrl || "/office/index.html");
+      global.location.replace(redirectUrl || ((global.HYNA_BASE || "/office/") + "index.html"));
     }
   }
 
@@ -480,7 +480,7 @@
     const reset = () => {
       if (_idleTimer) global.clearTimeout(_idleTimer);
       _idleTimer = global.setTimeout(() => {
-        performLogout("/office/index.html");
+        performLogout((global.HYNA_BASE || "/office/") + "index.html");
       }, limit);
     };
     ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach(evt => {

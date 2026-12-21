@@ -1,20 +1,24 @@
 # Local Development Guide — Hyna Studio Office Portal
 
-The Office portal (`office/`) is a static HTML/vanilla JS application deployed on Vercel with `vercel.json` in the repository root. Its pages load shared scripts using root-absolute paths (`/office/hyna_security.js`, `/office/hyna_supabase.js`) and redirect to `/office/index.html`, `/office/admin.html`, or `/office/employee.html` so that trailing-slash routes on Vercel work cleanly.
+The Office portal (`office/`) is a static HTML/vanilla JS application deployed on Vercel with `vercel.json` in the repository root. Each page computes `window.HYNA_BASE` at startup:
+- `'/office/'` when served under `/office/...` (Vercel production or repo-root servers),
+- `p.substring(0, p.lastIndexOf('/') + 1)` (the folder of the current page) when served from `office/` directly or any parent folder.
 
-> **Important:** `localhost` / `127.0.0.1` starts with no active Supabase session and no cached `localStorage` data (`hyna_office_db_v1`). Always start at **`/office/index.html`** and log in first — do not open `admin.html`, `admin-portal.html`, or `employee.html` directly before signing in.
+> **Important:**
+> - `localhost` / `127.0.0.1` starts with no active Supabase session and no cached `localStorage` data (`hyna_office_db_v1`). Always start at the login page (**`index.html`**) and log in first — do not open `admin.html`, `admin-portal.html`, or `employee.html` directly before signing in.
+> - Do **not** open HTML files by double-clicking (`file://`); always serve them over HTTP using Live Server (**Go Live**) or `dev-server.js`.
 
 ## Three Ways to Run Locally
 
 ### (a) VS Code Live Server with the Repository Root Opened
-1. Open the **repository root** folder (`hynastudio/`) in VS Code. The root `.vscode/settings.json` configures `liveServer.settings.root` to `"/"` on port `5501`.
+1. Open the **repository root** folder (`hynastudio/`) in VS Code.
 2. Right-click `office/index.html` and select **Open with Live Server**.
-3. Open `http://127.0.0.1:5501/office/index.html` and log in.
+3. Open `http://127.0.0.1:5501/office/index.html` and log in. (`HYNA_BASE` resolves to `'/office/'`.)
 
-### (b) VS Code Live Server with `office/` Opened
-1. Open the **`office/`** folder in VS Code.
-2. `office/.vscode/settings.json` mounts `"./"` at `"/office"` on port `5501` (`"liveServer.settings.mount": [["/office", "./"]]`) so `/office/...` script paths and redirects resolve.
-3. Right-click `index.html` and select **Open with Live Server**, then navigate to `http://127.0.0.1:5501/office/index.html` and log in.
+### (b) VS Code Live Server with `office/` (or a Parent Folder) Opened
+1. Open the **`office/`** folder (or any parent folder) in VS Code.
+2. Right-click `index.html` and select **Open with Live Server**.
+3. Open `http://127.0.0.1:5501/index.html` (or the served subfolder URL) and log in. (`HYNA_BASE` resolves to the folder containing the current page.)
 
 ### (c) Node Dev Server (`dev-server.js`)
 Run from `office/`:
