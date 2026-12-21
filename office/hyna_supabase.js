@@ -127,6 +127,9 @@
         const isMissingTbl = res.status === 404 || (parsed && parsed.code === "PGRST205");
         const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
         const fullErr = msg + (parsed && parsed.code ? " (" + parsed.code + ")" : "");
+        if ((res.status === 401 || res.status === 403) && typeof console !== "undefined" && console.error) {
+          console.error(`[HynaSupabase] HTTP ${res.status} (${res.status === 401 ? "Unauthorized" : "Forbidden"}) on ${path}: ${fullErr}. Sign in again or verify Supabase RLS policies.`);
+        }
         if (!(quietMissing && isMissingTbl)) {
           notifyError(fullErr, {
             method: reqOpts.method,
@@ -964,6 +967,10 @@
         if (!r.ok) failed.push({ table: tables[idx].split("?")[0], status: r.status, error: r.error });
       });
       if (failed.length) {
+        const authFailed = failed.filter(f => f.status === 401 || f.status === 403);
+        if (authFailed.length && typeof console !== "undefined" && console.error) {
+          console.error("[HynaSupabase pullFromCloud] Supabase returned 401/403 (Unauthorized/Forbidden) for tables:", authFailed.map(f => `${f.table} (${f.status})`).join(", "));
+        }
         console.error("[HynaSupabase pullFromCloud] Failed table queries:", failed);
       }
       if (!results[0].ok && !results[1].ok && failed.length === tables.length) {
@@ -989,6 +996,9 @@
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
       const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0;
+      if (!cloudHasAny && typeof console !== "undefined" && console.error) {
+        console.error("[HynaSupabase pullFromCloud] Supabase pull returned an empty result (0 rows across all tables). Verify database records or RLS SELECT policies for this session.");
+      }
       const localHasCore = Boolean(localDb && (
         (localDb.employees && localDb.employees.length) ||
         (localDb.projects && localDb.projects.length) ||

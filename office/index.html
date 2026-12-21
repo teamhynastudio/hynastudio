@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co https://api.emailjs.com; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>HynaStudio – Welcome Back</title>
   <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1901,6 +1901,19 @@
           }
         }
       });
+
+      if (typeof HynaSecurity === 'undefined' || typeof HynaSupabase === 'undefined') {
+        var missingScripts = [];
+        if (typeof HynaSecurity === 'undefined') missingScripts.push('HynaSecurity');
+        if (typeof HynaSupabase === 'undefined') missingScripts.push('HynaSupabase');
+        var formHost = document.querySelector('.form') || document.body;
+        if (formHost) {
+          var banner = document.createElement('div');
+          banner.style.cssText = 'margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font:13px/1.5 Inter,system-ui,sans-serif';
+          banner.innerHTML = '<strong>Portal scripts failed to load (' + missingScripts.join(', ') + ').</strong> Run <code>npm run dev</code> in <code>office/</code> and open <code>http://localhost:5500/office/</code>.';
+          formHost.prepend(banner);
+        }
+      }
 
       if (typeof HynaSupabase !== "undefined") {
         HynaSupabase.syncLoginDirectory();
