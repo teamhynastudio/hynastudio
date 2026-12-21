@@ -162,7 +162,7 @@
   <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <style>
     :root {
@@ -2846,6 +2846,7 @@
     }
 
     html.hyna-anim-prep .top-bar>*,
+    html.hyna-anim-prep #v-dashboard .emp-welcome-ticket,
     html.hyna-anim-prep #v-dashboard>.hd,
     html.hyna-anim-prep #v-dashboard>.card,
     html.hyna-anim-prep #v-dashboard .dash-layout-grid .card {
@@ -2856,6 +2857,7 @@
 
     html.hyna-anim-go .side,
     html.hyna-anim-go .top-bar>*,
+    html.hyna-anim-go #v-dashboard .emp-welcome-ticket,
     html.hyna-anim-go #v-dashboard>.hd,
     html.hyna-anim-go #v-dashboard>.card,
     html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
@@ -2863,6 +2865,7 @@
       transform: translate3d(0, 0, 0);
     }
 
+    html.hyna-anim-go #v-dashboard .emp-welcome-ticket,
     html.hyna-anim-go #v-dashboard>.hd {
       transition-delay: .04s;
     }
@@ -2940,6 +2943,245 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    #v-dashboard .emp-welcome-ticket {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 32px;
+      align-items: center;
+      background: #add8f7;
+      color: #0f2a43;
+      border-radius: 20px;
+      padding: 0 40px;
+      margin-bottom: 0;
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+      letter-spacing: normal;
+      container-type: inline-size;
+      position: relative;
+    }
+
+    #v-dashboard .emp-wt-main {
+      padding: 28px 0;
+      min-width: 0;
+    }
+
+    #v-dashboard .emp-wt-title {
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+      font-size: clamp(34px, 4.8vw, 60px);
+      font-size: clamp(34px, 5.8cqi, 60px);
+      line-height: .94;
+      font-weight: 800;
+      letter-spacing: -.035em;
+      color: #0f2a43;
+      margin: 0;
+      overflow-wrap: break-word;
+    }
+
+    #v-dashboard .emp-wt-desc {
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.45;
+      max-width: 48ch;
+      margin: 14px 0 0;
+      color: #0f2a43;
+    }
+
+    #v-dashboard .emp-wt-stub {
+      position: relative;
+      align-self: start;
+      padding-top: 64px;
+      margin-bottom: 20px;
+      color: #14201d;
+      text-align: center;
+      transform-origin: top;
+      perspective: 1000px;
+      animation: empWtShake 2.4s ease-in-out infinite;
+    }
+
+    #v-dashboard .emp-wt-strap {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 26px;
+      height: 52px;
+      margin-left: -13px;
+      background: #111;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      writing-mode: vertical-rl;
+      line-height: 26px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #v-dashboard .emp-wt-clip {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      width: 34px;
+      height: 22px;
+      margin-left: -17px;
+      border-radius: 6px;
+      background: linear-gradient(#e8e8e8, #8d8d8d);
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    #v-dashboard .emp-wt-flip {
+      display: grid;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform .8s;
+      border-radius: 16px;
+      user-select: none;
+    }
+
+    #v-dashboard .emp-wt-flip.on {
+      transform: rotateY(180deg);
+    }
+
+    #v-dashboard .emp-wt-flip:focus-visible {
+      outline: 3px solid #ff8fb1;
+      outline-offset: 4px;
+    }
+
+    #v-dashboard .emp-wt-card {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px;
+      padding: 20px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(115deg, #0000 30%, #ffffff2e 42%, #ffffff0d 50%, #0000 51%), linear-gradient(160deg, #3a3a3e, #0c0c0e 45%, #000);
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.35;
+      border: 1px solid #ffffff30;
+      box-shadow: inset 0 1px 0 #ffffff55, 0 12px 22px #0006;
+    }
+
+    #v-dashboard .emp-wt-card.emp-wt-back {
+      transform: rotateY(180deg);
+      justify-content: center;
+    }
+
+    #v-dashboard .emp-wt-brand {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    #v-dashboard .emp-wt-face {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: #ff8fb1;
+      display: block;
+      object-fit: cover;
+      border: 2px solid #ffffff40;
+      flex-shrink: 0;
+    }
+
+    #v-dashboard .emp-wt-face.emp-wt-face-initials {
+      display: grid;
+      place-items: center;
+      color: #14201d;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    #v-dashboard .emp-wt-name {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    #v-dashboard .emp-wt-role {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    #v-dashboard .emp-wt-bars {
+      width: 100%;
+      height: 22px;
+      background: repeating-linear-gradient(90deg, #fff 0 3px, #0000 3px 6px, #fff 6px 7px, #0000 7px 12px);
+    }
+
+    @keyframes empWtShake {
+      0%, 100% { transform: rotate(0); }
+      10% { transform: rotate(5deg); }
+      20% { transform: rotate(-5deg); }
+      30% { transform: rotate(3deg); }
+      40% { transform: rotate(-3deg); }
+      50% { transform: rotate(1deg); }
+      60% { transform: rotate(0); }
+    }
+
+    @media (max-width: 1120px) {
+      #v-dashboard .emp-welcome-ticket {
+        grid-template-columns: 1fr 186px;
+        gap: 24px;
+        padding: 0 28px;
+      }
+
+      #v-dashboard .emp-wt-main {
+        padding: 24px 0;
+      }
+
+      #v-dashboard .emp-wt-brand {
+        font-size: 18px;
+      }
+
+      #v-dashboard .emp-wt-name {
+        font-size: 15.5px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      #v-dashboard .emp-welcome-ticket {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 0 24px;
+      }
+
+      #v-dashboard .emp-wt-main {
+        padding: 18px 0 24px;
+      }
+
+      #v-dashboard .emp-wt-stub {
+        width: min(200px, 100%);
+        justify-self: center;
+        order: -1;
+        margin: 0;
+      }
+
+      #v-dashboard .emp-wt-brand {
+        font-size: 20px;
+      }
+
+      #v-dashboard .emp-wt-name {
+        font-size: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #v-dashboard .emp-wt-stub {
+        animation: none;
+      }
+
+      #v-dashboard .emp-wt-flip {
+        transition: none;
+      }
     }
 
     .emp-hero-card {
@@ -5863,6 +6105,59 @@
       }
     }
 
+    function resolveEmployeeWelcomeIdentity(db, empRec, actor) {
+      const prof = (typeof HynaDB !== "undefined" && typeof HynaDB.getEmployeeProfile === "function" && empRec)
+        ? (HynaDB.getEmployeeProfile(db, empRec) || {})
+        : {};
+      const brandName = String(((db && db.ceo_profile && db.ceo_profile.organization) || "Hyna Studio")).trim() || "Hyna Studio";
+      const fallbackName = (empRec && empRec.name) || (actor && actor.name && actor.name !== "CEO" ? actor.name : "Employee");
+      const cardName = String(prof.fullName || fallbackName).trim() || "Employee";
+      const firstName = cardName.split(/\s+/)[0] || "Employee";
+      const cardRole = String(prof.designation || (empRec && empRec.designation) || (actor && actor.designation) || "Employee").trim() || "Employee";
+      const initials = cardName.split(/\s+/).filter(Boolean).map(w => w[0]).join("").toUpperCase().slice(0, 2) || "HS";
+      const customPhoto = String(prof.photoDataUrl || "").trim();
+      const isSafeCustom = customPhoto && typeof HynaDB !== "undefined" && typeof HynaDB.isSafeImageDataUrl === "function" && HynaDB.isSafeImageDataUrl(customPhoto);
+      return {
+        firstName,
+        brandName,
+        cardName,
+        cardRole,
+        initials,
+        photoSrc: isSafeCustom ? customPhoto : ""
+      };
+    }
+
+    function bindEmployeeWelcomeCard(root, fallbackInitials) {
+      if (!root) return;
+      const flip = root.querySelector(".emp-wt-flip");
+      if (flip) {
+        const turn = () => {
+          flip.setAttribute("aria-pressed", String(flip.classList.toggle("on")));
+        };
+        flip.onclick = turn;
+        const clip = root.querySelector(".emp-wt-clip");
+        const strap = root.querySelector(".emp-wt-strap");
+        if (clip) clip.onclick = turn;
+        if (strap) strap.onclick = turn;
+        flip.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            turn();
+          }
+        };
+      }
+      const faceImg = root.querySelector("img.emp-wt-face");
+      if (faceImg) {
+        faceImg.addEventListener("error", () => {
+          const badge = document.createElement("div");
+          badge.className = "emp-wt-face emp-wt-face-initials";
+          badge.setAttribute("aria-hidden", "true");
+          badge.textContent = fallbackInitials || "HS";
+          faceImg.replaceWith(badge);
+        }, { once: true });
+      }
+    }
+
     // Render dashboard content based on role: CEO gets Command Center, Employees get Personal Workspace
     function initDashboardView() {
       const vDash = document.getElementById("v-dashboard");
@@ -6067,27 +6362,43 @@
         let upcomingMeetings = [];
         try { upcomingMeetings = JSON.parse(localStorage.getItem("hyna_admin_meetings") || "[]"); } catch (e) { }
 
+        const empWelcome = resolveEmployeeWelcomeIdentity(db, empRec, actor);
         const now = new Date();
         const timeNowStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
         const dateNowStr = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
         vDash.innerHTML = `
           <div class="emp-dash-stack">
-            <!-- Top Welcome Banner (Employee White Theme) -->
-            <div class="emp-hero-card">
-              <div>
-                <div class="emp-hero-pills">
-                  <span class="emp-ws-pill">${esc(wsBadgeLabel)}</span>
-                  <span class="sub" style="font-size:12.5px;font-weight:600">Department: <b style="color:var(--tx)">${esc(dept)}</b></span>
+            <!-- Top Welcome Banner -->
+            <section class="emp-welcome-ticket" aria-label="Workspace Welcome Banner">
+              <div class="emp-wt-main">
+                <h1 class="emp-wt-title" id="dash-welcome-title">Welcome,<br>${esc(empWelcome.firstName)}</h1>
+                <p class="emp-wt-desc" id="dash-date-subtitle">Your workspace is ready. Explore your assigned projects, manage tasks, track your progress, and collaborate with the Hyna Studio team. Your contributions and performance matter.</p>
+              </div>
+              <aside class="emp-wt-stub">
+                <div class="emp-wt-strap" aria-hidden="true">hyna</div>
+                <div class="emp-wt-clip" aria-hidden="true"></div>
+                <div class="emp-wt-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip ID card">
+                  <div class="emp-wt-card">
+                    <div class="emp-wt-brand">${esc(empWelcome.brandName)}</div>
+                    ${empWelcome.photoSrc
+                      ? `<img class="emp-wt-face" src="${esc(empWelcome.photoSrc)}" alt="${esc(empWelcome.cardName)}">`
+                      : `<div class="emp-wt-face emp-wt-face-initials" aria-hidden="true">${esc(empWelcome.initials)}</div>`}
+                    <div>
+                      <div class="emp-wt-name">${esc(empWelcome.cardName)}</div>
+                      <div class="emp-wt-role">${esc(empWelcome.cardRole)}</div>
+                    </div>
+                    <div class="emp-wt-bars" aria-hidden="true"></div>
+                  </div>
+                  <div class="emp-wt-card emp-wt-back">
+                    <div class="emp-wt-brand">${esc(empWelcome.brandName)}</div>
+                    <div class="emp-wt-name">${esc(empWelcome.cardName)}</div>
+                    <div class="emp-wt-role">${esc(empWelcome.cardRole)}</div>
+                    <div class="emp-wt-bars" aria-hidden="true"></div>
+                  </div>
                 </div>
-                <h1 style="font-size:25px;font-weight:800;color:var(--tx);margin:0" id="dash-welcome-title">Welcome back, ${esc(firstName)}</h1>
-                <div class="sub" style="font-size:13px;color:var(--mu);margin-top:5px" id="dash-date-subtitle">Track your sprint progress, review task deliverables, and maintain cross-module momentum.</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <button class="pill" onclick="go('projects','Projects')" style="background:#ffffff;border-color:#dbe4f2;font-weight:600">All Projects</button>
-                <button class="pill p" onclick="go('tasks','Tasks')" style="background:#0f1230;border-color:#0f1230;color:#ffffff;font-weight:700">+ View Tasks</button>
-              </div>
-            </div>
+              </aside>
+            </section>
 
             <!-- Live Clock & Punch In Strip -->
             <div class="emp-clock-bar">
@@ -6247,6 +6558,7 @@
             </div>
           </div>
         `;
+        bindEmployeeWelcomeCard(vDash, empWelcome.initials);
 
         if (window._empDashClockTimer) clearInterval(window._empDashClockTimer);
         window._empDashClockTimer = setInterval(() => {
