@@ -1,10 +1,63 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co https://api.emailjs.com; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Office-Portal</title>
+  <script>
+    (function () {
+      var p = location.pathname;
+      if (p === '/office' || p.indexOf('/office/') === 0) {
+        window.HYNA_BASE = '/office/';          // Vercel and repo-root servers (keep production unchanged)
+      } else {
+        window.HYNA_BASE = p.substring(0, p.lastIndexOf('/') + 1);  // folder of the current page
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      function resolveScriptUrl(file) {
+        var rel = HYNA_BASE + file;
+        try { return new URL(rel, location.href).href; } catch (e) { return rel; }
+      }
+      function checkScripts() {
+        var missingFiles = [];
+        if (!window.HynaSecurity) missingFiles.push(resolveScriptUrl('hyna_security.js'));
+        if (!window.HynaSupabase) missingFiles.push(resolveScriptUrl('hyna_supabase.js'));
+        if (!missingFiles.length) return;
+        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '), '| page:', location.href, '| HYNA_BASE:', HYNA_BASE);
+        if (document.getElementById('hyna-head-script-error')) return;
+        var banner = document.createElement('div');
+        banner.id = 'hyna-head-script-error';
+        banner.setAttribute('role', 'alert');
+        banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7ff;color:#111827;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:600px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
+        var title = document.createElement('h2');
+        title.style.cssText = 'margin:0 0 10px;font-size:18px;color:#b91c1c;';
+        title.textContent = 'Portal scripts failed to load';
+        var msg = document.createElement('p');
+        msg.style.cssText = 'margin:0 0 12px;font-size:14px;line-height:1.55;color:#374151;';
+        msg.textContent = location.protocol === 'file:'
+          ? 'Open this page through Live Server (Go Live), not by double-clicking the file.'
+          : ('Script failed to load. Start from ' + HYNA_BASE + 'index.html.');
+        var detail = document.createElement('div');
+        detail.style.cssText = 'margin:0;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;text-align:left;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;';
+        detail.textContent = 'Page: ' + location.href + ' | HYNA_BASE: ' + HYNA_BASE + ' | Failed: ' + missingFiles.join(', ');
+        box.appendChild(title);
+        box.appendChild(msg);
+        box.appendChild(detail);
+        banner.appendChild(box);
+        (document.body || document.documentElement).appendChild(banner);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkScripts);
+      } else {
+        checkScripts();
+      }
+    })();
+  </script>
   <script>
     (function () {
       try {
@@ -12,7 +65,7 @@
         var rl = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
         var uid = sessionStorage.getItem('hyna_user_id') || '';
         if (rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com') {
-          window.location.replace('/office/admin.html');
+          window.location.replace(HYNA_BASE + 'admin.html');
           return;
         }
         if (sessionStorage.getItem('hyna_transition_in') === '1') {
@@ -32,11 +85,9 @@
     body {
       background: #ffffff;
     }
-
     #hyna-entry-splash {
       display: none;
     }
-
     html.hyna-entering #hyna-entry-splash {
       display: block;
       position: fixed;
@@ -49,12 +100,10 @@
       will-change: opacity;
       transition: opacity .42s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .42s;
     }
-
     html.hyna-entering.hyna-reveal #hyna-entry-splash {
       opacity: 0;
       visibility: hidden;
     }
-
     .hyna-entry-core {
       position: fixed;
       left: 43px;
@@ -110,10 +159,10 @@
       background: #eef4ff;
     }
   </style>
-  <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
+  <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <style>
     :root {
@@ -501,6 +550,112 @@
 
     .tb-notif-badge.hide {
       display: none;
+    }
+
+    .notif-popup {
+      position: fixed;
+      top: 68px;
+      right: 20px;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, .14);
+      padding: 14px 16px;
+      z-index: 950;
+      animation: notifSlideIn .22s ease-out;
+    }
+
+    .notif-popup.hide {
+      display: none;
+    }
+
+    @keyframes notifSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .notif-popup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .notif-popup-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ac);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .notif-popup-close {
+      border: none;
+      background: transparent;
+      color: var(--mu);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .notif-popup-close:hover {
+      background: #f3f4f6;
+      color: var(--tx);
+    }
+
+    .notif-popup-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--tx);
+      margin-bottom: 4px;
+    }
+
+    .notif-popup-msg {
+      font-size: 12.5px;
+      color: var(--mu);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .notif-popup-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--mu);
+    }
+
+    .notif-popup-btn {
+      border: none;
+      background: transparent;
+      color: var(--ac);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .notif-popup-btn:hover {
+      text-decoration: underline;
     }
 
     .tb-profile {
@@ -2691,6 +2846,7 @@
     }
 
     html.hyna-anim-prep .top-bar>*,
+    html.hyna-anim-prep #v-dashboard .emp-welcome-ticket,
     html.hyna-anim-prep #v-dashboard>.hd,
     html.hyna-anim-prep #v-dashboard>.card,
     html.hyna-anim-prep #v-dashboard .dash-layout-grid .card {
@@ -2701,6 +2857,7 @@
 
     html.hyna-anim-go .side,
     html.hyna-anim-go .top-bar>*,
+    html.hyna-anim-go #v-dashboard .emp-welcome-ticket,
     html.hyna-anim-go #v-dashboard>.hd,
     html.hyna-anim-go #v-dashboard>.card,
     html.hyna-anim-go #v-dashboard .dash-layout-grid .card {
@@ -2708,6 +2865,7 @@
       transform: translate3d(0, 0, 0);
     }
 
+    html.hyna-anim-go #v-dashboard .emp-welcome-ticket,
     html.hyna-anim-go #v-dashboard>.hd {
       transition-delay: .04s;
     }
@@ -2785,6 +2943,245 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    #v-dashboard .emp-welcome-ticket {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 32px;
+      align-items: center;
+      background: #add8f7;
+      color: #0f2a43;
+      border-radius: 20px;
+      padding: 0 40px;
+      margin-bottom: 0;
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+      letter-spacing: normal;
+      container-type: inline-size;
+      position: relative;
+    }
+
+    #v-dashboard .emp-wt-main {
+      padding: 28px 0;
+      min-width: 0;
+    }
+
+    #v-dashboard .emp-wt-title {
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+      font-size: clamp(34px, 4.8vw, 60px);
+      font-size: clamp(34px, 5.8cqi, 60px);
+      line-height: .94;
+      font-weight: 800;
+      letter-spacing: -.035em;
+      color: #0f2a43;
+      margin: 0;
+      overflow-wrap: break-word;
+    }
+
+    #v-dashboard .emp-wt-desc {
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.45;
+      max-width: 48ch;
+      margin: 14px 0 0;
+      color: #0f2a43;
+    }
+
+    #v-dashboard .emp-wt-stub {
+      position: relative;
+      align-self: start;
+      padding-top: 64px;
+      margin-bottom: 20px;
+      color: #14201d;
+      text-align: center;
+      transform-origin: top;
+      perspective: 1000px;
+      animation: empWtShake 2.4s ease-in-out infinite;
+    }
+
+    #v-dashboard .emp-wt-strap {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 26px;
+      height: 52px;
+      margin-left: -13px;
+      background: #111;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      writing-mode: vertical-rl;
+      line-height: 26px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #v-dashboard .emp-wt-clip {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      width: 34px;
+      height: 22px;
+      margin-left: -17px;
+      border-radius: 6px;
+      background: linear-gradient(#e8e8e8, #8d8d8d);
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    #v-dashboard .emp-wt-flip {
+      display: grid;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform .8s;
+      border-radius: 16px;
+      user-select: none;
+    }
+
+    #v-dashboard .emp-wt-flip.on {
+      transform: rotateY(180deg);
+    }
+
+    #v-dashboard .emp-wt-flip:focus-visible {
+      outline: 3px solid #ff8fb1;
+      outline-offset: 4px;
+    }
+
+    #v-dashboard .emp-wt-card {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px;
+      padding: 20px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(115deg, #0000 30%, #ffffff2e 42%, #ffffff0d 50%, #0000 51%), linear-gradient(160deg, #3a3a3e, #0c0c0e 45%, #000);
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.35;
+      border: 1px solid #ffffff30;
+      box-shadow: inset 0 1px 0 #ffffff55, 0 12px 22px #0006;
+    }
+
+    #v-dashboard .emp-wt-card.emp-wt-back {
+      transform: rotateY(180deg);
+      justify-content: center;
+    }
+
+    #v-dashboard .emp-wt-brand {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    #v-dashboard .emp-wt-face {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: #ff8fb1;
+      display: block;
+      object-fit: cover;
+      border: 2px solid #ffffff40;
+      flex-shrink: 0;
+    }
+
+    #v-dashboard .emp-wt-face.emp-wt-face-initials {
+      display: grid;
+      place-items: center;
+      color: #14201d;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    #v-dashboard .emp-wt-name {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    #v-dashboard .emp-wt-role {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    #v-dashboard .emp-wt-bars {
+      width: 100%;
+      height: 22px;
+      background: repeating-linear-gradient(90deg, #fff 0 3px, #0000 3px 6px, #fff 6px 7px, #0000 7px 12px);
+    }
+
+    @keyframes empWtShake {
+      0%, 100% { transform: rotate(0); }
+      10% { transform: rotate(5deg); }
+      20% { transform: rotate(-5deg); }
+      30% { transform: rotate(3deg); }
+      40% { transform: rotate(-3deg); }
+      50% { transform: rotate(1deg); }
+      60% { transform: rotate(0); }
+    }
+
+    @media (max-width: 1120px) {
+      #v-dashboard .emp-welcome-ticket {
+        grid-template-columns: 1fr 186px;
+        gap: 24px;
+        padding: 0 28px;
+      }
+
+      #v-dashboard .emp-wt-main {
+        padding: 24px 0;
+      }
+
+      #v-dashboard .emp-wt-brand {
+        font-size: 18px;
+      }
+
+      #v-dashboard .emp-wt-name {
+        font-size: 15.5px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      #v-dashboard .emp-welcome-ticket {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 0 24px;
+      }
+
+      #v-dashboard .emp-wt-main {
+        padding: 18px 0 24px;
+      }
+
+      #v-dashboard .emp-wt-stub {
+        width: min(200px, 100%);
+        justify-self: center;
+        order: -1;
+        margin: 0;
+      }
+
+      #v-dashboard .emp-wt-brand {
+        font-size: 20px;
+      }
+
+      #v-dashboard .emp-wt-name {
+        font-size: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #v-dashboard .emp-wt-stub {
+        animation: none;
+      }
+
+      #v-dashboard .emp-wt-flip {
+        transition: none;
+      }
     }
 
     .emp-hero-card {
@@ -3455,7 +3852,7 @@
   <div id="hyna-entry-splash" aria-hidden="true">
     <div class="hyna-entry-core">
       <div class="hyna-entry-mark-wrap">
-        <img class="hyna-entry-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+        <img class="hyna-entry-mark" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
           alt="HynaStudio Logo">
       </div>
       <div class="hyna-entry-word">HYNASTUDIO</div>
@@ -3470,7 +3867,7 @@
     <aside class="side" id="app-sidebar">
       <div class="brand">
         <div class="brand-frame">
-          <img class="brand-logo-img" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          <img class="brand-logo-img" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
             alt="HynaStudio Logo">
         </div>
         <div class="brand-text">HYNA<span>STUDIO</span></div>
@@ -3478,13 +3875,13 @@
       </div>
       <div class="nav-container" id="nav"></div>
       <div class="side-footer">
-        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" src="/office/assets/hyna_logo.jpg"
+        <div class="av" style="width:34px;height:34px"><img id="sf-user-av" data-hyna-src="assets/hyna_logo.jpg"
             alt="HynaStudio"></div>
         <div class="nm" style="font-size:12px;flex:1">
           HynaStudio
           <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">Employee</small>
         </div>
-        <button class="logout-btn" onclick="window.location.href='/office'" title="Logout">⏻</button>
+        <button class="logout-btn" onclick="if (typeof HynaSecurity !== 'undefined') HynaSecurity.performLogout(HYNA_BASE + 'index.html'); else window.location.replace(HYNA_BASE + 'index.html');" title="Logout">⏻</button>
       </div>
     </aside>
 
@@ -3528,7 +3925,7 @@
             <span id="notif-count" class="tb-notif-badge hide">0</span>
           </button>
           <div class="tb-profile" onclick="go('settings','Setting')" title="Account Settings">
-            <div class="av"><img id="tb-user-av" src="/office/assets/hyna_logo.jpg" alt="HynaStudio Employee"></div>
+            <div class="av"><img id="tb-user-av" data-hyna-src="assets/hyna_logo.jpg" alt="HynaStudio Employee"></div>
             <div class="tb-user-meta">
               <div class="tb-user-name" id="tb-user-name">Staff Member</div>
               <div class="tb-user-email" id="tb-user-email">employee@hynastudio.com</div>
@@ -3536,6 +3933,22 @@
           </div>
         </div>
       </header>
+
+      <div id="notif-popup" class="notif-popup hide" role="alert" aria-live="polite">
+        <div class="notif-popup-head">
+          <div class="notif-popup-meta">
+            <span id="notif-popup-author">Announcement by CEO</span>
+            <span id="notif-popup-tag" class="tag" style="font-size:10px;padding:2px 6px">NOTICE</span>
+          </div>
+          <button type="button" class="notif-popup-close" id="notif-popup-close" title="Dismiss" aria-label="Dismiss announcement">✕</button>
+        </div>
+        <div id="notif-popup-title" class="notif-popup-title"></div>
+        <div id="notif-popup-msg" class="notif-popup-msg"></div>
+        <div class="notif-popup-foot">
+          <span id="notif-popup-date"></span>
+          <button type="button" class="notif-popup-btn" id="notif-popup-view">View announcement →</button>
+        </div>
+      </div>
 
       <!-- Content Area (Scrolls independently within viewport) -->
       <div class="content-area">
@@ -3847,7 +4260,15 @@
     <button type="button" id="att-done-ok" onclick="closeAttendanceDoneOverlay()">Done</button>
   </section>
 
-  <script src="/office/hyna_supabase.js"></script>
+  <script>
+    document.querySelectorAll('img[data-hyna-src]').forEach(function (el) {
+      el.src = HYNA_BASE + el.getAttribute('data-hyna-src');
+    });
+    if (typeof document.write === 'function') {
+      document.write('<script src="' + HYNA_BASE + 'hyna_security.js"><\/script>');
+      document.write('<script src="' + HYNA_BASE + 'hyna_supabase.js"><\/script>');
+    }
+  </script>
   <script>
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
@@ -3857,7 +4278,7 @@
     const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'employee').trim().toLowerCase();
     const isCeoUser = storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
     if (isCeoUser) {
-      window.location.replace('/office/admin.html');
+      window.location.replace(HYNA_BASE + 'admin.html');
     }
     const userRole = isCeoUser ? 'ceo' : (storedRoleRaw || 'employee');
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
@@ -4196,6 +4617,34 @@
         if (!task) throw new Error("Task not found");
         const oldStatus = task.status;
         task.status = newStatus;
+        if (!task.workflowStatus || newStatus === "In Progress") {
+          task.workflowStatus = newStatus === "In Progress" ? "In Progress" : (newStatus === "In Review" ? "In Review" : (newStatus === "Testing" ? "Pending Testing" : (newStatus === "Completed" ? "Completed" : newStatus)));
+        } else if (newStatus === "In Review") {
+          task.workflowStatus = "In Review";
+        } else if (newStatus === "Testing") {
+          task.workflowStatus = "Pending Testing";
+        } else if (newStatus === "Completed") {
+          task.workflowStatus = "Completed";
+        } else if (newStatus === "To Do") {
+          task.workflowStatus = "To Do";
+        }
+        if (newStatus === "In Review") {
+          task.submittedBy = (actor && actor.name) || task.assignee || "Employee";
+          task.submittedAt = new Date().toISOString();
+          if (task.completionFileName && !task.submissionFileName) {
+            task.submissionFileName = task.completionFileName;
+            task.submissionFileSize = task.completionFileSize || "";
+            task.submissionFileUrl = task.completionFileUrl || "";
+          }
+        }
+        task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+        task.activityHistory.unshift({
+          id: uid("act"),
+          actor: (actor && actor.name) || "Team Member",
+          action: "Moved task from \"" + oldStatus + "\" to \"" + newStatus + "\"",
+          workflowStatus: task.workflowStatus,
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
         project.audit_trail = project.audit_trail || [];
         project.audit_trail.unshift({
           id: uid("at"),
@@ -4635,12 +5084,45 @@
         return db.employees.filter(e => memberIds.has(e.id));
       },
 
+      isActorAllottedToProject(db, project, actor) {
+        if (!project || !actor) return false;
+        if (this.isAdmin(actor)) return true;
+        const actorName = String(actor.name || "").trim().toLowerCase();
+        const actorEmail = String(actor.email || "").trim().toLowerCase();
+        const empRec = (db.employees || []).find(e =>
+          (actor.id && e.id === actor.id) ||
+          (actorEmail && e.email && String(e.email).trim().toLowerCase() === actorEmail) ||
+          (actorName && e.name && String(e.name).trim().toLowerCase() === actorName)
+        );
+        const empIds = new Set([actor.id, empRec && empRec.id].filter(Boolean));
+        const names = new Set([actorName, empRec && String(empRec.name || "").trim().toLowerCase()].filter(Boolean));
+        const matchesLabel = (lbl) => {
+          const raw = String(lbl || "").trim().toLowerCase();
+          if (!raw) return false;
+          const base = raw.split(" (")[0].trim();
+          if (names.has(raw) || names.has(base)) return true;
+          if (actorEmail && raw.includes(actorEmail)) return true;
+          return false;
+        };
+        if (project.lead_id && empIds.has(project.lead_id)) return true;
+        if (project.lead_name && matchesLabel(project.lead_name)) return true;
+        if ((db.project_members || []).some(pm =>
+          pm.project_id === project.id &&
+          ((pm.employee_id && empIds.has(pm.employee_id)) || matchesLabel(pm.employee_name))
+        )) return true;
+        if ((project.tasks || []).some(t =>
+          (t.assignee_id && empIds.has(t.assignee_id)) ||
+          matchesLabel(t.assignee) || matchesLabel(t.reviewer) || matchesLabel(t.tester)
+        )) return true;
+        return false;
+      },
+
       getVisibleProjects(actor) {
         const db = this.load();
         const isCeo = this.isAdmin(actor);
         const projects = isCeo
           ? db.projects
-          : db.projects.filter(p => this.isProjectMember(db, p.id, actor.id));
+          : db.projects.filter(p => this.isActorAllottedToProject(db, p, actor));
 
         return projects.map(p => {
           this.recalculateProjectProgressInDB(db, p.id);
@@ -5623,6 +6105,59 @@
       }
     }
 
+    function resolveEmployeeWelcomeIdentity(db, empRec, actor) {
+      const prof = (typeof HynaDB !== "undefined" && typeof HynaDB.getEmployeeProfile === "function" && empRec)
+        ? (HynaDB.getEmployeeProfile(db, empRec) || {})
+        : {};
+      const brandName = String(((db && db.ceo_profile && db.ceo_profile.organization) || "Hyna Studio")).trim() || "Hyna Studio";
+      const fallbackName = (empRec && empRec.name) || (actor && actor.name && actor.name !== "CEO" ? actor.name : "Employee");
+      const cardName = String(prof.fullName || fallbackName).trim() || "Employee";
+      const firstName = cardName.split(/\s+/)[0] || "Employee";
+      const cardRole = String(prof.designation || (empRec && empRec.designation) || (actor && actor.designation) || "Employee").trim() || "Employee";
+      const initials = cardName.split(/\s+/).filter(Boolean).map(w => w[0]).join("").toUpperCase().slice(0, 2) || "HS";
+      const customPhoto = String(prof.photoDataUrl || "").trim();
+      const isSafeCustom = customPhoto && typeof HynaDB !== "undefined" && typeof HynaDB.isSafeImageDataUrl === "function" && HynaDB.isSafeImageDataUrl(customPhoto);
+      return {
+        firstName,
+        brandName,
+        cardName,
+        cardRole,
+        initials,
+        photoSrc: isSafeCustom ? customPhoto : ""
+      };
+    }
+
+    function bindEmployeeWelcomeCard(root, fallbackInitials) {
+      if (!root) return;
+      const flip = root.querySelector(".emp-wt-flip");
+      if (flip) {
+        const turn = () => {
+          flip.setAttribute("aria-pressed", String(flip.classList.toggle("on")));
+        };
+        flip.onclick = turn;
+        const clip = root.querySelector(".emp-wt-clip");
+        const strap = root.querySelector(".emp-wt-strap");
+        if (clip) clip.onclick = turn;
+        if (strap) strap.onclick = turn;
+        flip.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            turn();
+          }
+        };
+      }
+      const faceImg = root.querySelector("img.emp-wt-face");
+      if (faceImg) {
+        faceImg.addEventListener("error", () => {
+          const badge = document.createElement("div");
+          badge.className = "emp-wt-face emp-wt-face-initials";
+          badge.setAttribute("aria-hidden", "true");
+          badge.textContent = fallbackInitials || "HS";
+          faceImg.replaceWith(badge);
+        }, { once: true });
+      }
+    }
+
     // Render dashboard content based on role: CEO gets Command Center, Employees get Personal Workspace
     function initDashboardView() {
       const vDash = document.getElementById("v-dashboard");
@@ -5827,27 +6362,43 @@
         let upcomingMeetings = [];
         try { upcomingMeetings = JSON.parse(localStorage.getItem("hyna_admin_meetings") || "[]"); } catch (e) { }
 
+        const empWelcome = resolveEmployeeWelcomeIdentity(db, empRec, actor);
         const now = new Date();
         const timeNowStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
         const dateNowStr = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
         vDash.innerHTML = `
           <div class="emp-dash-stack">
-            <!-- Top Welcome Banner (Employee White Theme) -->
-            <div class="emp-hero-card">
-              <div>
-                <div class="emp-hero-pills">
-                  <span class="emp-ws-pill">${esc(wsBadgeLabel)}</span>
-                  <span class="sub" style="font-size:12.5px;font-weight:600">Department: <b style="color:var(--tx)">${esc(dept)}</b></span>
+            <!-- Top Welcome Banner -->
+            <section class="emp-welcome-ticket" aria-label="Workspace Welcome Banner">
+              <div class="emp-wt-main">
+                <h1 class="emp-wt-title" id="dash-welcome-title">Welcome,<br>${esc(empWelcome.firstName)}</h1>
+                <p class="emp-wt-desc" id="dash-date-subtitle">Your workspace is ready. Explore your assigned projects, manage tasks, track your progress, and collaborate with the Hyna Studio team. Your contributions and performance matter.</p>
+              </div>
+              <aside class="emp-wt-stub">
+                <div class="emp-wt-strap" aria-hidden="true">hyna</div>
+                <div class="emp-wt-clip" aria-hidden="true"></div>
+                <div class="emp-wt-flip" role="button" tabindex="0" aria-pressed="false" aria-label="Flip ID card">
+                  <div class="emp-wt-card">
+                    <div class="emp-wt-brand">${esc(empWelcome.brandName)}</div>
+                    ${empWelcome.photoSrc
+                      ? `<img class="emp-wt-face" src="${esc(empWelcome.photoSrc)}" alt="${esc(empWelcome.cardName)}">`
+                      : `<div class="emp-wt-face emp-wt-face-initials" aria-hidden="true">${esc(empWelcome.initials)}</div>`}
+                    <div>
+                      <div class="emp-wt-name">${esc(empWelcome.cardName)}</div>
+                      <div class="emp-wt-role">${esc(empWelcome.cardRole)}</div>
+                    </div>
+                    <div class="emp-wt-bars" aria-hidden="true"></div>
+                  </div>
+                  <div class="emp-wt-card emp-wt-back">
+                    <div class="emp-wt-brand">${esc(empWelcome.brandName)}</div>
+                    <div class="emp-wt-name">${esc(empWelcome.cardName)}</div>
+                    <div class="emp-wt-role">${esc(empWelcome.cardRole)}</div>
+                    <div class="emp-wt-bars" aria-hidden="true"></div>
+                  </div>
                 </div>
-                <h1 style="font-size:25px;font-weight:800;color:var(--tx);margin:0" id="dash-welcome-title">Welcome back, ${esc(firstName)}</h1>
-                <div class="sub" style="font-size:13px;color:var(--mu);margin-top:5px" id="dash-date-subtitle">Track your sprint progress, review task deliverables, and maintain cross-module momentum.</div>
-              </div>
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <button class="pill" onclick="go('projects','Projects')" style="background:#ffffff;border-color:#dbe4f2;font-weight:600">All Projects</button>
-                <button class="pill p" onclick="go('tasks','Tasks')" style="background:#0f1230;border-color:#0f1230;color:#ffffff;font-weight:700">+ View Tasks</button>
-              </div>
-            </div>
+              </aside>
+            </section>
 
             <!-- Live Clock & Punch In Strip -->
             <div class="emp-clock-bar">
@@ -6007,6 +6558,7 @@
             </div>
           </div>
         `;
+        bindEmployeeWelcomeCard(vDash, empWelcome.initials);
 
         if (window._empDashClockTimer) clearInterval(window._empDashClockTimer);
         window._empDashClockTimer = setInterval(() => {
@@ -6232,129 +6784,351 @@
             };
           });
 
-        const benchRows = staffRows.filter(r => r.isBench);
-        const allocatedRows = staffRows.filter(r => !r.isBench);
-        const viewTab = window._hynaBenchTab || "bench";
-        const q = (window._hynaBenchSearch || "").trim().toLowerCase();
-        const deptFilter = window._hynaBenchDept || "All";
-        const depts = Array.from(new Set(staffRows.map(r => (r.prof.department || r.emp.department || "Engineering").trim()).filter(Boolean)));
-        const baseList = viewTab === "allocated" ? allocatedRows : (viewTab === "all" ? staffRows : benchRows);
-        const filtered = baseList.filter(r => {
-          const dept = (r.prof.department || r.emp.department || "Engineering").trim();
-          if (deptFilter !== "All" && dept.toLowerCase() !== deptFilter.toLowerCase()) return false;
-          if (!q) return true;
-          return [r.prof.fullName, r.prof.designation, dept, r.prof.email, r.prof.skills, r.prof.location]
-            .some(v => String(v || "").toLowerCase().includes(q));
+        const viewTab = (window._hynaBenchTab === "my-test" || window._hynaBenchTab === "my-approval") ? window._hynaBenchTab : "my-review";
+
+        const allProjectsList = Array.isArray(db.projects) ? db.projects : [];
+        const reviewTasks = [];
+        const testTasks = [];
+        const approvalTasks = [];
+        allProjectsList.forEach(p => {
+          (Array.isArray(p.tasks) ? p.tasks : []).forEach(t => {
+            if (isActorTaskReviewer(t, actor, db)) reviewTasks.push({ project: p, task: t });
+            if (isActorTaskTester(t, actor, db)) testTasks.push({ project: p, task: t });
+            const isSubByMe = t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase();
+            if (isActorTaskAssignee(t, actor, db) || isSubByMe) approvalTasks.push({ project: p, task: t });
+          });
         });
+
+        const getEffectiveWfStatus = (t) => {
+          if (t.workflowStatus) return t.workflowStatus;
+          if (t.status === "In Review") return "In Review";
+          if (t.status === "Testing") return "Pending Testing";
+          if (t.status === "Completed") return "Completed";
+          if (t.status === "In Progress") return "In Progress";
+          return t.status || "To Do";
+        };
+        const getWfBadgeStyle = (wf) => {
+          const s = String(wf || "").toLowerCase();
+          if (s.includes("reject") || s.includes("changes")) return "background:#fef2f2;color:#dc2626;border:1px solid #fecaca";
+          if (s.includes("approved") || s === "completed" || s === "testing completed") return "background:#dcfce7;color:#15803d;border:1px solid #86efac";
+          if (s.includes("testing") || s.includes("pending testing")) return "background:#fffbeb;color:#d97706;border:1px solid #fde68a";
+          if (s.includes("review") || s === "submitted") return "background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe";
+          return "background:#f1f5f9;color:#475569;border:1px solid #e2e8f0";
+        };
+
+        const reviewFilter = window._hynaBenchReviewFilter || "pending";
+        const testFilter = window._hynaBenchTestFilter || "test";
+        const isReviewSubmittedToReviewer = (task) => {
+          const wf = getEffectiveWfStatus(task);
+          return Boolean(task.submittedAt) || wf === "Submitted" || wf === "In Review" || wf === "Review Rejected / Changes Required" || task.status === "In Review";
+        };
+        const isReviewApprovedTask = (task) => {
+          const wf = getEffectiveWfStatus(task);
+          return wf === "Review Approved" || wf === "Pending Testing" || wf === "Testing" || wf === "Testing Completed" || wf === "Completed" || task.status === "Testing" || task.status === "Completed";
+        };
+        const pendingReviewTasks = reviewTasks.filter(({ task }) => !isReviewApprovedTask(task) && isReviewSubmittedToReviewer(task));
+        const approvedReviewTasks = reviewTasks.filter(({ task }) => isReviewApprovedTask(task));
+        const shownReviewTasks = reviewFilter === "approved" ? approvedReviewTasks : (reviewFilter === "all" ? reviewTasks.filter(({ task }) => isReviewSubmittedToReviewer(task) || isReviewApprovedTask(task)) : pendingReviewTasks);
+
+        const isTestSubmittedToTester = (task) => {
+          const wf = getEffectiveWfStatus(task);
+          return Boolean(task.testSubmittedAt) || (Array.isArray(task.testingHistory) && task.testingHistory.length > 0) || wf === "Pending Testing" || wf === "Testing" || wf === "Testing Completed" || wf === "Completed" || task.status === "Testing" || task.status === "Completed";
+        };
+        const activeTestTasks = testTasks.filter(({ task }) => {
+          const wf = getEffectiveWfStatus(task);
+          return isTestSubmittedToTester(task) && wf !== "Completed" && wf !== "Testing Completed" && task.status !== "Completed";
+        });
+        const completedTestTasks = testTasks.filter(({ task }) => {
+          const wf = getEffectiveWfStatus(task);
+          return wf === "Completed" || wf === "Testing Completed" || task.status === "Completed";
+        });
+        const shownTestTasks = testFilter === "completed" ? completedTestTasks : (testFilter === "all" ? testTasks.filter(({ task }) => isTestSubmittedToTester(task)) : activeTestTasks);
+
+        const approvalFilter = window._hynaBenchApprovalFilter || "all";
+        const isApprovalReviewSubmitted = (task) => {
+          const latestRev = Array.isArray(task.reviewHistory) && task.reviewHistory.length ? task.reviewHistory[0] : null;
+          const wf = getEffectiveWfStatus(task);
+          if (wf === "Review Rejected / Changes Required" || (latestRev && latestRev.decision === "rejected")) return false;
+          return isReviewApprovedTask(task) || (latestRev && latestRev.decision === "approved");
+        };
+        const isApprovalTestSubmitted = (task) => {
+          const latestTest = Array.isArray(task.testingHistory) && task.testingHistory.length ? task.testingHistory[0] : null;
+          const wf = getEffectiveWfStatus(task);
+          return Boolean(latestTest) || wf === "Testing Completed" || wf === "Completed" || task.status === "Completed";
+        };
+        const submittedApprovalTasks = approvalTasks.filter(({ task }) => isApprovalReviewSubmitted(task) && isApprovalTestSubmitted(task));
+        const notSubmittedApprovalTasks = approvalTasks.filter(({ task }) => !isApprovalReviewSubmitted(task) || !isApprovalTestSubmitted(task));
+        const shownApprovalTasks = approvalFilter === "submitted" ? submittedApprovalTasks : (approvalFilter === "not-submitted" ? notSubmittedApprovalTasks : approvalTasks);
+
+        const isReviewMode = viewTab === "my-review";
+        const isApprovalMode = viewTab === "my-approval";
 
         root.innerHTML = `
           <div class="hd" style="flex-wrap:wrap;gap:12px">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Team members not currently allocated to an active project — available for upcoming assignments.</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="tag ok">${benchRows.length} On Bench</span>
-              <span class="tag p">${allocatedRows.length} Allocated</span>
-              <span class="tag">${staffRows.length} Total Staff</span>
+              <div class="sub">${isReviewMode ? "My Review — Tasks assigned to you by Team Lead for review. Inspect submissions, approve, or request changes." : (isApprovalMode ? "My Approval — Track your Review & Test submission status (Submitted / Not Submitted) for your assigned tasks." : "My Test — Tasks assigned to you by Team Lead for testing. Verify deliverables, upload PDF/image evidence, and submit observations.")}</div>
             </div>
           </div>
 
           <div class="card" style="padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#f1f5f9;border:1px solid #e2e8f0">
-              <button type="button" class="pill ${viewTab === 'bench' ? 'on' : ''}" data-bench-tab="bench" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'bench' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">On Bench (${benchRows.length})</button>
-              <button type="button" class="pill ${viewTab === 'allocated' ? 'on' : ''}" data-bench-tab="allocated" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'allocated' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">Allocated (${allocatedRows.length})</button>
-              <button type="button" class="pill ${viewTab === 'all' ? 'on' : ''}" data-bench-tab="all" style="border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;${viewTab === 'all' ? 'background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.08);color:#0f1230' : 'background:transparent;color:#64748b'}">All (${staffRows.length})</button>
+            <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#f1f5f9;border:1px solid #e2e8f0;flex-wrap:wrap">
+              <button type="button" class="pill ${viewTab === 'my-review' ? 'on' : ''}" data-bench-tab="my-review" style="border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;${viewTab === 'my-review' ? 'background:#7c3aed;box-shadow:0 1px 3px rgba(124,58,237,.22);color:#fff' : 'background:transparent;color:#6d28d9'}">My Review (${reviewTasks.length})</button>
+              <button type="button" class="pill ${viewTab === 'my-test' ? 'on' : ''}" data-bench-tab="my-test" style="border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;${viewTab === 'my-test' ? 'background:#d97706;box-shadow:0 1px 3px rgba(217,119,6,.22);color:#fff' : 'background:transparent;color:#b45309'}">My Test (${testTasks.length})</button>
+              <button type="button" class="pill ${viewTab === 'my-approval' ? 'on' : ''}" data-bench-tab="my-approval" style="border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;${viewTab === 'my-approval' ? 'background:#059669;box-shadow:0 1px 3px rgba(5,150,105,.22);color:#fff' : 'background:transparent;color:#059669'}">My Approval (${approvalTasks.length})</button>
             </div>
-            <input id="bench-search-inp" class="search" style="flex:1;min-width:200px;margin:0" placeholder="Search bench by name, role, or skill..." value="${esc(window._hynaBenchSearch || "")}">
-            <select id="bench-dept-sel" style="padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font:inherit;font-size:13px;color:var(--tx)">
-              <option value="All">All Departments</option>
-              ${depts.map(d => `<option value="${esc(d)}"${deptFilter === d ? " selected" : ""}>${esc(d)}</option>`).join("")}
-            </select>
+            ${isReviewMode ? `
+              <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;margin-left:auto">
+                <button type="button" class="pill" data-bench-rev-filter="pending" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${reviewFilter === 'pending' ? 'background:#7c3aed;color:#fff' : 'background:transparent;color:#6d28d9'}">Pending (${pendingReviewTasks.length})</button>
+                <button type="button" class="pill" data-bench-rev-filter="approved" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${reviewFilter === 'approved' ? 'background:#16a34a;color:#fff' : 'background:transparent;color:#15803d'}">Approved (${approvedReviewTasks.length})</button>
+                <button type="button" class="pill" data-bench-rev-filter="all" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${reviewFilter === 'all' ? 'background:#0f1230;color:#fff' : 'background:transparent;color:#475569'}">All (${reviewTasks.length})</button>
+              </div>
+            ` : (isApprovalMode ? `
+              <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;margin-left:auto">
+                <button type="button" class="pill" data-bench-app-filter="all" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${approvalFilter === 'all' ? 'background:#0f1230;color:#fff' : 'background:transparent;color:#475569'}">All (${approvalTasks.length})</button>
+                <button type="button" class="pill" data-bench-app-filter="submitted" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${approvalFilter === 'submitted' ? 'background:#16a34a;color:#fff' : 'background:transparent;color:#15803d'}">Submitted (${submittedApprovalTasks.length})</button>
+                <button type="button" class="pill" data-bench-app-filter="not-submitted" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${approvalFilter === 'not-submitted' ? 'background:#dc2626;color:#fff' : 'background:transparent;color:#dc2626'}">Not Submitted (${notSubmittedApprovalTasks.length})</button>
+              </div>
+            ` : `
+              <div style="display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;margin-left:auto">
+                <button type="button" class="pill" data-bench-test-filter="test" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${testFilter === 'test' ? 'background:#d97706;color:#fff' : 'background:transparent;color:#b45309'}">Test (${activeTestTasks.length})</button>
+                <button type="button" class="pill" data-bench-test-filter="completed" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${testFilter === 'completed' ? 'background:#16a34a;color:#fff' : 'background:transparent;color:#15803d'}">Completed (${completedTestTasks.length})</button>
+                <button type="button" class="pill" data-bench-test-filter="all" style="border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;${testFilter === 'all' ? 'background:#0f1230;color:#fff' : 'background:transparent;color:#475569'}">All (${testTasks.length})</button>
+              </div>
+            `)}
           </div>
 
-          ${filtered.length ? `
-            <div class="team-grid">
-              ${filtered.map(row => {
-                const emp = row.emp;
-                const prof = row.prof;
-                const hasPhoto = Boolean(prof.photoDataUrl) && HynaDB.isSafeImageDataUrl(prof.photoDataUrl);
-                const initials = (prof.fullName || emp.name || "TM").split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
-                const skillList = String(prof.skills || "").split(",").map(s => s.trim()).filter(Boolean).slice(0, 3);
-                const isMe = emp.id === actor.id || (actor.email && prof.email && prof.email.toLowerCase() === actor.email.toLowerCase());
-                const statusBadge = row.isBench
-                  ? `<span class="tag ok" style="font-size:10px;padding:2px 8px">On Bench</span>`
-                  : `<span class="tag p" style="font-size:10px;padding:2px 8px">${row.activeProjList.length} Project${row.activeProjList.length === 1 ? "" : "s"}</span>`;
+          ${isReviewMode ? `
+            <div style="display:flex;flex-direction:column;gap:14px">
+              ${shownReviewTasks.length ? shownReviewTasks.map(({ project: p, task: t }) => {
+                const wfStatus = getEffectiveWfStatus(t);
+                const wfStyle = getWfBadgeStyle(wfStatus);
+                const subFile = t.submissionFileName || t.completionFileName || "";
+                const subSize = t.submissionFileSize || t.completionFileSize || "";
+                const isSelfSub = isActorTaskAssignee(t, actor, db) || (t.submittedBy && actor.name && t.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
                 return `
-                  <div class="team-card" data-bench-emp="${esc(emp.id)}" role="button" tabindex="0">
-                    <div class="team-card-top">
-                      <div class="team-avatar-sq" style="background:${emp.avatarBg || '#fde8d7'};color:${emp.avatarColor || '#0f1230'}">
-                        ${hasPhoto ? `<img src="${prof.photoDataUrl}" alt="${esc(prof.fullName)}">` : esc(initials)}
-                      </div>
-                      <div style="flex:1;min-width:0">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                          <div style="display:flex;align-items:center;gap:6px;min-width:0">
-                            <span class="team-card-name">${esc(prof.fullName)}</span>
-                            <span class="team-verified" title="Verified Team Member">✓</span>
-                            ${isMe ? `<span class="tag ok" style="font-size:10px;padding:2px 7px">You</span>` : ""}
+                  <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                      <div style="flex:1;min-width:240px">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                          <span class="proj-key-pill" style="font-size:11px">${esc(t.id)}</span>
+                          <span class="tag" style="font-size:11px;font-weight:700">${esc(p.name)}</span>
+                          <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;${wfStyle}">${esc(wfStatus)}</span>
+                          <span class="tag" style="font-size:10.5px">${esc(t.priority || "Medium")}</span>
+                        </div>
+                        <div style="font-size:16px;font-weight:800;color:#0f1230;margin-bottom:4px">${esc(t.summary)}</div>
+                        <div class="sub" style="font-size:12.5px;line-height:1.5;margin-bottom:10px">${esc(t.description || "No task description provided.")}</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #f1f5f9">
+                          <div><span style="color:#64748b">Assigned Lead:</span> <b>${esc(p.lead_name || "Team Lead")}</b></div>
+                          <div><span style="color:#64748b">Submitted By:</span> <b>${esc(t.submittedBy || t.assignee || "Unassigned")}</b></div>
+                          <div><span style="color:#64748b">Submitted At:</span> <b>${esc(t.submittedAt ? new Date(t.submittedAt).toLocaleString() : "Pending")}</b></div>
+                          <div><span style="color:#64748b">Tester:</span> <b>${esc(t.tester || "Unassigned")}</b></div>
+                        </div>
+                        ${(t.submissionDescription || t.submissionLink) ? `
+                          <div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12px">
+                            ${t.submissionDescription ? `<div><b>Submission Notes:</b> ${esc(t.submissionDescription)}</div>` : ''}
+                            ${t.submissionLink && /^https?:\/\//i.test(t.submissionLink) ? `<div style="margin-top:4px"><b>Link:</b> <a href="${esc(t.submissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#6d28d9;font-weight:700">${esc(t.submissionLink)}</a></div>` : ''}
                           </div>
-                          ${statusBadge}
-                        </div>
-                        <div class="team-card-role">${esc(prof.designation || "Employee")} · ${esc(prof.department || emp.department || "Engineering")}</div>
-                        <div class="team-card-xp">
-                          <span style="color:#f59e0b">★</span>
-                          <span>${row.xp} XP</span>
-                          <span class="team-xp-muted">${row.isBench ? "Available for allocation" : esc(row.activeProjList.map(p => p.name).slice(0, 2).join(", "))}</span>
-                        </div>
+                        ` : ''}
+                        ${subFile ? `
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                            <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>
+                            <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
+                          </div>
+                        ` : ''}
+                        ${latestRev ? `
+                          <div style="margin-top:10px;padding:8px 12px;border-radius:10px;background:${latestRev.decision === 'rejected' ? '#fef2f2' : '#f0fdf4'};border:1px solid ${latestRev.decision === 'rejected' ? '#fecaca' : '#bbf7d0'};font-size:12px">
+                            <b>Last Review (${esc(latestRev.decision === 'rejected' ? 'Changes Required' : 'Approved')}):</b> ${esc(latestRev.comment || 'No comment')} <span style="color:#64748b">· ${esc(latestRev.timestamp || '')}</span>
+                          </div>
+                        ` : ''}
+                        ${isSelfSub ? `
+                          <div style="margin-top:10px;padding:8px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:700">
+                            ⚠ Self-review disabled: You cannot review your own submission. Another reviewer must inspect this task.
+                          </div>
+                        ` : ''}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:8px;min-width:165px">
+                        <button type="button" class="pill p" ${isSelfSub ? 'disabled title="You cannot review your own submission"' : ''} onclick="openBenchReviewModal('${p.id}', '${t.id}')" style="background:${isSelfSub ? '#cbd5e1' : '#7c3aed'};color:#fff;border:none;padding:9px 14px;font-weight:700;cursor:${isSelfSub ? 'not-allowed' : 'pointer'}">Review Submission</button>
+                        <button type="button" class="pill" onclick="openBenchTaskDetailsModal('${p.id}', '${t.id}')" style="padding:8px 14px;font-weight:700">Task Details →</button>
                       </div>
                     </div>
-                    <div class="team-card-foot">
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0">
-                        ${skillList.length ? skillList.map(sk => `<span class="team-skill-pill">${esc(sk)}</span>`).join("") : `<span class="team-skill-pill">${esc(prof.location || prof.department || "Staff")}</span>`}
+                  </div>
+                `;
+              }).join("") : `
+                <div class="card"><div class="empty"><b>No review tasks found</b>No tasks are currently assigned to you for review in this filter.</div></div>
+              `}
+            </div>
+          ` : (isApprovalMode ? `
+            <div style="display:flex;flex-direction:column;gap:14px">
+              ${shownApprovalTasks.length ? shownApprovalTasks.map(({ project: p, task: t }) => {
+                const wfStatus = getEffectiveWfStatus(t);
+                const wfStyle = getWfBadgeStyle(wfStatus);
+                const revOk = isApprovalReviewSubmitted(t);
+                const testOk = isApprovalTestSubmitted(t);
+                const latestRev = Array.isArray(t.reviewHistory) && t.reviewHistory.length ? t.reviewHistory[0] : null;
+                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+                const revRejected = wfStatus === "Review Rejected / Changes Required" || (latestRev && latestRev.decision === "rejected");
+                return `
+                  <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                      <div style="flex:1;min-width:240px">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                          <span class="proj-key-pill" style="font-size:11px">${esc(t.id)}</span>
+                          <span class="tag" style="font-size:11px;font-weight:700">${esc(p.name)}</span>
+                          <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;${wfStyle}">${esc(wfStatus)}</span>
+                        </div>
+                        <div style="font-size:16px;font-weight:800;color:#0f1230;margin-bottom:8px">${esc(t.summary)}</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px">
+                          <div style="padding:10px 12px;border-radius:12px;border:1px solid ${revOk ? '#bbf7d0' : '#fecaca'};background:${revOk ? '#f0fdf4' : '#fef2f2'}">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                              <span style="font-size:11px;font-weight:800;color:#475569">MY REVIEW</span>
+                              <span style="font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:${revOk ? '#16a34a' : '#dc2626'};color:#fff">${revOk ? 'Submitted' : 'Not Submitted'}</span>
+                            </div>
+                            <div style="font-size:12px;color:#334155;margin-top:5px">Reviewer: <b>${esc(t.reviewer || 'Unassigned')}</b></div>
+                            ${revRejected ? `<div style="font-size:11.5px;color:#991b1b;margin-top:4px"><b>Reason:</b> ${esc(t.rejectionReason || (latestRev && latestRev.comment) || 'Changes required')}</div>` : ''}
+                          </div>
+                          <div style="padding:10px 12px;border-radius:12px;border:1px solid ${testOk ? '#bbf7d0' : '#fecaca'};background:${testOk ? '#f0fdf4' : '#fef2f2'}">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                              <span style="font-size:11px;font-weight:800;color:#475569">MY TEST</span>
+                              <span style="font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:${testOk ? '#16a34a' : '#dc2626'};color:#fff">${testOk ? 'Submitted' : 'Not Submitted'}</span>
+                            </div>
+                            <div style="font-size:12px;color:#334155;margin-top:5px">Tester: <b>${esc(t.tester || 'Unassigned')}</b></div>
+                            ${latestTest ? `<div style="font-size:11.5px;color:#15803d;margin-top:4px">${esc(latestTest.description || latestTest.status || 'Completed')}</div>` : ''}
+                          </div>
+                        </div>
+                        <div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid #ddd6fe;background:#faf8ff;display:flex;flex-direction:column;gap:8px">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                            <span style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#6d28d9">SUBMIT TO REVIEWER</span>
+                            ${t.submittedAt ? `<span style="font-size:11px;font-weight:700;color:#15803d">✓ Sent to Reviewer · ${esc(new Date(t.submittedAt).toLocaleString())}</span>` : `<span style="font-size:11px;font-weight:600;color:#64748b">Submit below to send this task to the Reviewer</span>`}
+                          </div>
+                          <textarea id="appr-desc-${esc(p.id)}-${esc(t.id)}" rows="2" placeholder="Description of completed work for review..." oninput="window._hynaBenchDrafts=window._hynaBenchDrafts||{};window._hynaBenchDrafts['rev-desc-${esc(p.id)}-${esc(t.id)}']=this.value;" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:12.5px;font-family:inherit;background:#fff;resize:vertical">${esc((window._hynaBenchDrafts && window._hynaBenchDrafts['rev-desc-' + p.id + '-' + t.id] !== undefined) ? window._hynaBenchDrafts['rev-desc-' + p.id + '-' + t.id] : (t.submissionDescription || ''))}</textarea>
+                          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                            <input type="url" id="appr-link-${esc(p.id)}-${esc(t.id)}" value="${esc((window._hynaBenchDrafts && window._hynaBenchDrafts['rev-link-' + p.id + '-' + t.id] !== undefined) ? window._hynaBenchDrafts['rev-link-' + p.id + '-' + t.id] : (t.submissionLink || ''))}" placeholder="Optional link (https://...)" oninput="window._hynaBenchDrafts=window._hynaBenchDrafts||{};window._hynaBenchDrafts['rev-link-${esc(p.id)}-${esc(t.id)}']=this.value;" style="flex:1;min-width:190px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;background:#fff">
+                            <input type="file" id="appr-file-${esc(p.id)}-${esc(t.id)}" accept=".pdf,image/*" style="display:none" onchange="window._hynaPendingBenchFiles=window._hynaPendingBenchFiles||{}; if(this.files && this.files[0]){ window._hynaPendingBenchFiles['rev-${esc(p.id)}-${esc(t.id)}']=this.files[0]; const lbl=document.getElementById('appr-file-lbl-${esc(p.id)}-${esc(t.id)}'); if(lbl) lbl.textContent='📎 Selected: ' + this.files[0].name; }">
+                            <button type="button" class="pill" onclick="document.getElementById('appr-file-${esc(p.id)}-${esc(t.id)}').click()" style="border:1.5px solid #c4b5fd;background:#fff;color:#6d28d9;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap">⬆ Upload Module / Image</button>
+                            <button type="button" class="pill p" onclick="submitBenchApprovalForReview('${esc(p.id)}', '${esc(t.id)}')" style="background:#7c3aed;color:#fff;border:none;padding:8px 16px;font-size:12.5px;font-weight:700;white-space:nowrap">Submit Review</button>
+                          </div>
+                          <div id="appr-file-lbl-${esc(p.id)}-${esc(t.id)}" style="font-size:11.5px;color:#475569;font-weight:600">${(window._hynaPendingBenchFiles && window._hynaPendingBenchFiles['rev-' + p.id + '-' + t.id]) ? `📎 Selected: ${esc(window._hynaPendingBenchFiles['rev-' + p.id + '-' + t.id].name)}` : (t.submissionFileName ? `📎 Attached: ${esc(t.submissionFileName)}${t.submissionFileSize ? ` · ${esc(t.submissionFileSize)}` : ''}` : '')}</div>
+                        </div>
+                        <div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid #fde68a;background:#fffbeb;display:flex;flex-direction:column;gap:8px">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                            <span style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#b45309">SUBMIT TO TESTER</span>
+                            ${t.testSubmittedAt ? `<span style="font-size:11px;font-weight:700;color:#15803d">✓ Sent to Tester · ${esc(new Date(t.testSubmittedAt).toLocaleString())}</span>` : `<span style="font-size:11px;font-weight:600;color:#64748b">Submit below to send this task to the Tester</span>`}
+                          </div>
+                          <textarea id="appr-test-desc-${esc(p.id)}-${esc(t.id)}" rows="2" placeholder="Description of module/work for testing..." oninput="window._hynaBenchDrafts=window._hynaBenchDrafts||{};window._hynaBenchDrafts['test-desc-${esc(p.id)}-${esc(t.id)}']=this.value;" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid #fcd34d;border-radius:10px;font-size:12.5px;font-family:inherit;background:#fff;resize:vertical">${esc((window._hynaBenchDrafts && window._hynaBenchDrafts['test-desc-' + p.id + '-' + t.id] !== undefined) ? window._hynaBenchDrafts['test-desc-' + p.id + '-' + t.id] : (t.testSubmissionDescription || ''))}</textarea>
+                          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                            <input type="url" id="appr-test-link-${esc(p.id)}-${esc(t.id)}" value="${esc((window._hynaBenchDrafts && window._hynaBenchDrafts['test-link-' + p.id + '-' + t.id] !== undefined) ? window._hynaBenchDrafts['test-link-' + p.id + '-' + t.id] : (t.testSubmissionLink || ''))}" placeholder="Optional link (https://...)" oninput="window._hynaBenchDrafts=window._hynaBenchDrafts||{};window._hynaBenchDrafts['test-link-${esc(p.id)}-${esc(t.id)}']=this.value;" style="flex:1;min-width:190px;padding:8px 11px;border:1px solid #fcd34d;border-radius:10px;font-size:12px;background:#fff">
+                            <input type="file" id="appr-test-file-${esc(p.id)}-${esc(t.id)}" accept=".pdf,image/*" style="display:none" onchange="window._hynaPendingBenchFiles=window._hynaPendingBenchFiles||{}; if(this.files && this.files[0]){ window._hynaPendingBenchFiles['test-${esc(p.id)}-${esc(t.id)}']=this.files[0]; const lbl=document.getElementById('appr-test-file-lbl-${esc(p.id)}-${esc(t.id)}'); if(lbl) lbl.textContent='📎 Selected: ' + this.files[0].name; }">
+                            <button type="button" class="pill" onclick="document.getElementById('appr-test-file-${esc(p.id)}-${esc(t.id)}').click()" style="border:1.5px solid #fcd34d;background:#fff;color:#b45309;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap">⬆ Upload Module / Image</button>
+                            <button type="button" class="pill p" onclick="submitBenchApprovalForTest('${esc(p.id)}', '${esc(t.id)}')" style="background:#d97706;color:#fff;border:none;padding:8px 16px;font-size:12.5px;font-weight:700;white-space:nowrap">Submit Testing</button>
+                          </div>
+                          <div id="appr-test-file-lbl-${esc(p.id)}-${esc(t.id)}" style="font-size:11.5px;color:#475569;font-weight:600">${(window._hynaPendingBenchFiles && window._hynaPendingBenchFiles['test-' + p.id + '-' + t.id]) ? `📎 Selected: ${esc(window._hynaPendingBenchFiles['test-' + p.id + '-' + t.id].name)}` : (t.testSubmissionFileName ? `📎 Attached: ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}` : '')}</div>
+                        </div>
                       </div>
-                      <span class="team-view-pill">View Profile →</span>
+                      <div style="display:flex;flex-direction:column;gap:8px;min-width:155px">
+                        <button type="button" class="pill" onclick="openBenchTaskDetailsModal('${p.id}', '${t.id}')" style="padding:8px 14px;font-weight:700">Task Details →</button>
+                      </div>
                     </div>
-                  </div>`;
-              }).join("")}
+                  </div>
+                `;
+              }).join("") : `
+                <div class="card"><div class="empty"><b>No approval tasks found</b>Tasks assigned to you will show their Review &amp; Test submission status here.</div></div>
+              `}
             </div>
           ` : `
-            <div class="card">
-              <div class="empty">
-                <b>${viewTab === "bench" ? "No employees currently on the bench" : "No matching staff members"}</b>
-                ${viewTab === "bench" ? "All registered team members are currently assigned to active projects." : "Try clearing the search or department filter."}
-              </div>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              ${shownTestTasks.length ? shownTestTasks.map(({ project: p, task: t }) => {
+                const wfStatus = getEffectiveWfStatus(t);
+                const wfStyle = getWfBadgeStyle(wfStatus);
+                const subFile = t.submissionFileName || t.completionFileName || "";
+                const subSize = t.submissionFileSize || t.completionFileSize || "";
+                const latestTest = Array.isArray(t.testingHistory) && t.testingHistory.length ? t.testingHistory[0] : null;
+                return `
+                  <div class="card" style="padding:18px 20px;border-radius:16px;border:1px solid #e2e8f0;background:#fff">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                      <div style="flex:1;min-width:240px">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                          <span class="proj-key-pill" style="font-size:11px">${esc(t.id)}</span>
+                          <span class="tag" style="font-size:11px;font-weight:700">${esc(p.name)}</span>
+                          <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;${wfStyle}">${esc(wfStatus)}</span>
+                          <span class="tag" style="font-size:10.5px">${esc(t.priority || "Medium")}</span>
+                        </div>
+                        <div style="font-size:16px;font-weight:800;color:#0f1230;margin-bottom:4px">${esc(t.summary)}</div>
+                        <div class="sub" style="font-size:12.5px;line-height:1.5;margin-bottom:10px">${esc(t.description || "No task description provided.")}</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #f1f5f9">
+                          <div><span style="color:#64748b">Assigned Employee:</span> <b>${esc(t.assignee || "Unassigned")}</b></div>
+                          <div><span style="color:#64748b">Assigned Lead:</span> <b>${esc(p.lead_name || "Team Lead")}</b></div>
+                          <div><span style="color:#64748b">Reviewer:</span> <b>${esc(t.reviewer || "Unassigned")}</b></div>
+                          <div><span style="color:#64748b">Submitted At:</span> <b>${esc(t.testSubmittedAt ? new Date(t.testSubmittedAt).toLocaleString() : (t.submittedAt ? new Date(t.submittedAt).toLocaleString() : "Pending"))}</b></div>
+                        </div>
+                        ${(t.testSubmissionDescription || t.testSubmissionLink || t.testSubmissionFileName) ? `
+                          <div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px">
+                            ${t.testSubmissionDescription ? `<div><b>Testing Submission Notes:</b> ${esc(t.testSubmissionDescription)}</div>` : ''}
+                            ${t.testSubmissionLink && /^https?:\/\//i.test(t.testSubmissionLink) ? `<div style="margin-top:4px"><b>Link:</b> <a href="${esc(t.testSubmissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#b45309;font-weight:700">${esc(t.testSubmissionLink)}</a></div>` : ''}
+                            ${t.testSubmissionFileName ? `<div style="margin-top:4px"><b>Test Attachment:</b> 📎 ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}</div>` : ''}
+                          </div>
+                        ` : ''}
+                        ${(t.testSubmissionFileName || subFile) ? `
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                            ${t.testSubmissionFileName ? `
+                              <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'test-submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #fde68a;background:#fffbeb;color:#b45309;font-size:11.5px;font-weight:700;cursor:pointer">📎 Test Submission: ${esc(t.testSubmissionFileName)}${t.testSubmissionFileSize ? ` · ${esc(t.testSubmissionFileSize)}` : ''}</button>
+                              <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'test-submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
+                            ` : `
+                              <button type="button" onclick="openWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Developer Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>
+                              <button type="button" onclick="downloadWorkflowAttachment('${p.id}', '${t.id}', 'submission')" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:11px;font-weight:700;cursor:pointer">⬇ Download</button>
+                            `}
+                          </div>
+                        ` : ''}
+                        ${latestTest ? `
+                          <div style="margin-top:10px;padding:8px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px">
+                            <b>Latest Testing (${esc(latestTest.status || "Testing")}):</b> ${esc(latestTest.description || "")} ${latestTest.attachmentName ? `· 📎 ${esc(latestTest.attachmentName)}` : ''} <span style="color:#64748b">· ${esc(latestTest.timestamp || '')}</span>
+                          </div>
+                        ` : ''}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:8px;min-width:175px">
+                        <button type="button" class="pill p" onclick="openBenchTestModal('${p.id}', '${t.id}')" style="background:#d97706;color:#fff;border:none;padding:9px 14px;font-weight:700">Submit Testing Details</button>
+                        <button type="button" class="pill" onclick="openBenchTaskDetailsModal('${p.id}', '${t.id}')" style="padding:8px 14px;font-weight:700">Task Details →</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("") : `
+                <div class="card"><div class="empty"><b>No testing tasks found</b>No tasks are currently assigned to you for testing in this filter.</div></div>
+              `}
             </div>
-          `}
+          `)}
         `;
 
         root.querySelectorAll("[data-bench-tab]").forEach(btn => {
           btn.onclick = () => {
-            window._hynaBenchTab = btn.getAttribute("data-bench-tab") || "bench";
+            window._hynaBenchTab = btn.getAttribute("data-bench-tab") || "my-review";
             renderEmployeeModule("bench", "Bench");
           };
         });
-        const bsEl = document.getElementById("bench-search-inp");
-        if (bsEl) bsEl.oninput = ev => {
-          window._hynaBenchSearch = ev.target.value || "";
-          renderEmployeeModule("bench", "Bench");
-          const re = document.getElementById("bench-search-inp");
-          if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.length); } catch (e) { } }
-        };
-        const bdEl = document.getElementById("bench-dept-sel");
-        if (bdEl) bdEl.onchange = ev => {
-          window._hynaBenchDept = ev.target.value || "All";
-          renderEmployeeModule("bench", "Bench");
-        };
-        root.querySelectorAll("[data-bench-emp]").forEach(card => {
-          card.onclick = () => openTeamMemberModal(card.dataset.benchEmp);
-          card.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openTeamMemberModal(card.dataset.benchEmp); } };
+        root.querySelectorAll("[data-bench-rev-filter]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaBenchReviewFilter = btn.getAttribute("data-bench-rev-filter") || "pending";
+            renderEmployeeModule("bench", "Bench");
+          };
+        });
+        root.querySelectorAll("[data-bench-test-filter]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaBenchTestFilter = btn.getAttribute("data-bench-test-filter") || "test";
+            renderEmployeeModule("bench", "Bench");
+          };
+        });
+        root.querySelectorAll("[data-bench-app-filter]").forEach(btn => {
+          btn.onclick = () => {
+            window._hynaBenchApprovalFilter = btn.getAttribute("data-bench-app-filter") || "all";
+            renderEmployeeModule("bench", "Bench");
+          };
         });
         return;
       }
 
       if (k === "tasks") {
-        const visibleProjs = typeof HynaDB !== "undefined" ? HynaDB.getVisibleProjects(actor) : (db.projects || []);
-        const projs = visibleProjs.length ? visibleProjs : (db.projects || []);
+        const projs = typeof HynaDB !== "undefined" ? HynaDB.getVisibleProjects(actor) : [];
         const projMap = Object.fromEntries(projs.map(p => [p.id, p.name]));
         const actorNameNorm = (actor.name || "").trim().toLowerCase();
         const actorEmailNorm = (actor.email || "").trim().toLowerCase();
@@ -6390,7 +7164,7 @@
         });
 
         const assignedIds = new Set((db.module_assignments || []).filter(a => a.employee_id === actor.id).map(a => a.module_id));
-        const mods = (db.project_modules || []).filter(m => !assignedIds.size || assignedIds.has(m.id));
+        const mods = (db.project_modules || []).filter(m => Boolean(projMap[m.project_id]) && (!assignedIds.size || assignedIds.has(m.id)));
         mods.forEach(m => {
           projectTasks.push({
             id: m.id,
@@ -6438,7 +7212,7 @@
           const endDt = p.deadline || "—";
 
           return `
-                  <div class="tasks-proj-card" onclick="go('projects','Projects'); openProjectWorkspace('${esc(p.id)}')">
+                  <div class="tasks-proj-card" onclick="enterTaskWorkspace('${esc(p.id)}')">
                     <div class="tasks-proj-stripe" style="background:${st.stripe}"></div>
                     <div class="tasks-proj-body">
                       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
@@ -6467,7 +7241,7 @@
                       </div>
                     </div>
                     <div class="tasks-proj-foot">
-                      <button type="button" class="tasks-proj-open-btn" onclick="event.stopPropagation(); go('projects','Projects'); openProjectWorkspace('${esc(p.id)}')">
+                      <button type="button" class="tasks-proj-open-btn" onclick="event.stopPropagation(); enterTaskWorkspace('${esc(p.id)}')">
                         Enter Workspace →
                       </button>
                     </div>
@@ -7052,6 +7826,7 @@
 
       if (k === "announcements") {
         const list = db.broadcasts || [];
+        if (typeof markAnnouncementsSeen === "function") markAnnouncementsSeen(list);
         root.innerHTML = `
           <div class="hd">
             <div>
@@ -7584,7 +8359,115 @@
       closeModal();
       toast("Bulletin published");
       initDashboardView();
+      checkAnnouncementNotifications();
     }
+
+    function getSeenBroadcastKey() {
+      const actor = typeof HynaDB !== "undefined" && HynaDB.resolveCurrentUser ? HynaDB.resolveCurrentUser() : {};
+      const uidPart = actor.id || actor.email || "guest";
+      return "hyna_seen_broadcasts_" + String(uidPart).toLowerCase();
+    }
+
+    function getSeenBroadcastIds() {
+      try {
+        const raw = localStorage.getItem(getSeenBroadcastKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markAnnouncementsSeen(list) {
+      const ids = (list || []).map(b => b && b.id).filter(Boolean);
+      try {
+        localStorage.setItem(getSeenBroadcastKey(), JSON.stringify(ids));
+      } catch (e) {}
+      const badge = $("#notif-count");
+      if (badge) {
+        badge.textContent = "0";
+        badge.classList.add("hide");
+      }
+      hideNotifPopup();
+    }
+
+    let lastDismissedPopupId = null;
+
+    function hideNotifPopup() {
+      const popup = $("#notif-popup");
+      if (popup) popup.classList.add("hide");
+    }
+
+    function checkAnnouncementNotifications() {
+      const badge = $("#notif-count");
+      const popup = $("#notif-popup");
+      if (!badge && !popup) return;
+
+      const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { broadcasts: [] };
+      const list = Array.isArray(db.broadcasts) ? db.broadcasts : [];
+      const seenSet = new Set(getSeenBroadcastIds());
+      const unseen = list.filter(b => b && b.id && !seenSet.has(b.id));
+
+      if (badge) {
+        if (unseen.length > 0) {
+          badge.textContent = unseen.length > 99 ? "99+" : String(unseen.length);
+          badge.classList.remove("hide");
+        } else {
+          badge.textContent = "0";
+          badge.classList.add("hide");
+        }
+      }
+
+      if (!popup) return;
+      const latest = unseen[0];
+      if (!latest || latest.id === lastDismissedPopupId) {
+        popup.classList.add("hide");
+        return;
+      }
+
+      const authorEl = $("#notif-popup-author");
+      const tagEl = $("#notif-popup-tag");
+      const titleEl = $("#notif-popup-title");
+      const msgEl = $("#notif-popup-msg");
+      const dateEl = $("#notif-popup-date");
+
+      if (authorEl) {
+        const author = (latest.author || "").trim();
+        authorEl.textContent = author && author.toLowerCase().includes("ceo")
+          ? "Announcement by CEO"
+          : (author ? `Announcement by ${author}` : "Announcement by CEO");
+      }
+      if (tagEl) tagEl.textContent = latest.tag || "NOTICE";
+      if (titleEl) titleEl.textContent = latest.title || "New Announcement";
+      if (msgEl) msgEl.textContent = latest.message || "Open Announcements to read the full message.";
+      if (dateEl) dateEl.textContent = latest.date || "";
+
+      popup.dataset.broadcastId = latest.id;
+      popup.classList.remove("hide");
+    }
+
+    (function initAnnouncementNotifications() {
+      const closeBtn = $("#notif-popup-close");
+      const viewBtn = $("#notif-popup-view");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          const popup = $("#notif-popup");
+          if (popup && popup.dataset.broadcastId) {
+            lastDismissedPopupId = popup.dataset.broadcastId;
+          }
+          hideNotifPopup();
+        });
+      }
+      if (viewBtn) {
+        viewBtn.addEventListener("click", () => {
+          hideNotifPopup();
+          go("announcements", "Announcement");
+        });
+      }
+      window.addEventListener("storage", () => checkAnnouncementNotifications());
+      checkAnnouncementNotifications();
+      setInterval(checkAnnouncementNotifications, 5000);
+    })();
 
     let currentLeaveFilter = "all";
 
@@ -7949,7 +8832,7 @@
         if (!cfg || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
           return { sent: false, reason: 'not_configured' };
         }
-        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + (HYNA_BASE === '/office/' ? '/office' : '');
         const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -7981,7 +8864,15 @@
       const db = typeof HynaDB !== "undefined" ? HynaDB.load() : { employees: [] };
       const emp = (db.employees || []).find(e => (e.email || "").toLowerCase() === (email || "").toLowerCase());
       if (!emp) { toast("Employee record not found"); return; }
-      const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+      let tempPassword = emp.temp_password;
+      if (!tempPassword) {
+        tempPassword = typeof HynaDB !== "undefined" && typeof HynaDB.generateTempPassword === "function"
+          ? HynaDB.generateTempPassword()
+          : ("Hyna#" + Math.random().toString(36).slice(2, 6).toUpperCase());
+        emp.temp_password = tempPassword;
+        if (typeof HynaDB !== "undefined" && typeof HynaDB.save === "function") HynaDB.save(db);
+      }
+      const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + (HYNA_BASE === '/office/' ? '/office' : '');
       const text = `Dear ${emp.name},
 
 You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velappan (CEO).
@@ -7989,11 +8880,11 @@ You have been invited to join the HynaStudio Enterprise Portal by Vignesh Velapp
 Here are your account access details:
 • Portal Link: ${portalUrl}
 • Corporate Email: ${emp.email}
-• Temporary Password: ${emp.temp_password || 'Hyna@2026'}
+• Temporary Password: ${tempPassword}
 
 FIRST-TIME LOGIN INSTRUCTIONS:
 1. Open the portal link above.
-2. Sign in with your corporate email (${emp.email}) and temporary password (${emp.temp_password || 'Hyna@2026'}).
+2. Sign in with your corporate email (${emp.email}) and temporary password (${tempPassword}).
 3. You will immediately be asked to create your own new permanent password to secure your account.
 
 Warm regards,
@@ -8020,7 +8911,7 @@ Chief Executive Officer | HynaStudio`;
         const res = HynaDB.sendEmployeeInvitation(email);
         renderEmployees();
 
-        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + '/office';
+        const portalUrl = window.location.protocol === 'file:' ? window.location.href.replace(/dashboard(\.html)?.*$/i, 'index.html') : window.location.origin + (HYNA_BASE === '/office/' ? '/office' : '');
         const emailSubject = `Welcome to HynaStudio – Your Account Sign-In & Temporary Password`;
         const emailBody = `Dear ${res.name},
 
@@ -8874,7 +9765,42 @@ Chief Executive Officer | HynaStudio`;
       openProjectWorkspace(projectId);
     }
 
+    function hasMarkedAttendanceToday(actor) {
+      if (typeof HynaDB === "undefined") return true;
+      const user = actor || HynaDB.resolveCurrentUser();
+      if (!user || HynaDB.isAdmin(user)) return true;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayLogs = HynaDB.getTodayAttendance(todayStr) || [];
+      const uEmail = (user.email || "").toLowerCase();
+      return todayLogs.some(log => {
+        const matchId = log.employee_id && user.id && log.employee_id === user.id;
+        const matchEmail = uEmail && (log.employee_email || "").toLowerCase() === uEmail;
+        if (!matchId && !matchEmail) return false;
+        const st = String(log.status || "").toLowerCase();
+        if (st === "absent" || st === "leave" || st === "on leave") return false;
+        return Boolean(log.punch_in || log.check_in || log.punchIn || st === "present" || st === "late" || st === "remote" || st === "half-day" || st === "half day" || st === "checked_in" || st);
+      });
+    }
+
+    function enterTaskWorkspace(projectId) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!hasMarkedAttendanceToday(actor)) {
+        toast("Please mark your attendance first before entering a project workspace.");
+        if (typeof go === "function") go("attendance", "Attendance");
+        return false;
+      }
+      if (typeof go === "function") go("projects", "Projects");
+      openProjectWorkspace(projectId);
+      return true;
+    }
+
     function openProjectWorkspace(projectId) {
+      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
+      if (!hasMarkedAttendanceToday(actor)) {
+        toast("Please mark your attendance first before entering a project workspace.");
+        if (typeof go === "function") go("attendance", "Attendance");
+        return false;
+      }
       activeProjectId = projectId;
       currentWorkspaceTab = "board";
       renderProjectsSection();
@@ -9044,13 +9970,14 @@ Chief Executive Officer | HynaStudio`;
       const oldStatus = task.status || "To Do";
       if (oldStatus === newStatus) return;
 
-      const isLead = isActorProjectLead(proj, actor, db);
-      const isRev = isActorTaskReviewer(task, actor, db);
-      const isTest = isActorTaskTester(task, actor, db);
-      const isAssignee = isActorTaskAssignee(task, actor, db);
+      const isCeoOrAdmin = HynaDB.isAdmin(actor);
+      const isLead = isCeoOrAdmin || isActorProjectLead(proj, actor, db);
+      const isRev = isCeoOrAdmin || isActorTaskReviewer(task, actor, db);
+      const isTest = isCeoOrAdmin || isActorTaskTester(task, actor, db);
+      const isAssignee = isCeoOrAdmin || isActorTaskAssignee(task, actor, db);
 
       if (oldStatus === "To Do" && newStatus === "In Progress") {
-        if (!task.assignee || String(task.assignee).trim().toLowerCase() === "unassigned") {
+        if (!isCeoOrAdmin && (!task.assignee || String(task.assignee).trim().toLowerCase() === "unassigned")) {
           toast("Allocate a member first — only the allocated member can start this task", "wr");
           renderProjectDetail(projectId);
           return;
@@ -9063,14 +9990,19 @@ Chief Executive Officer | HynaStudio`;
       }
 
       if (source === "select" && !isLead) {
-        toast("You cannot do this operation — only the Team Lead can select this step", "er");
+        toast("You cannot do this operation — only the Team Lead or Admin can select this step", "er");
         renderProjectDetail(projectId);
         return;
       }
 
       if (newStatus === "Testing") {
-        if (!task.reviewer) {
+        if (!isCeoOrAdmin && !task.reviewer) {
           toast("Allocate a Reviewer first — only the allocated Reviewer can pass to Testing", "wr");
+          renderProjectDetail(projectId);
+          return;
+        }
+        if (!isCeoOrAdmin && isAssignee) {
+          toast("You cannot review your own submission — another Reviewer must approve", "er");
           renderProjectDetail(projectId);
           return;
         }
@@ -9082,7 +10014,7 @@ Chief Executive Officer | HynaStudio`;
       }
 
       if (newStatus === "Completed") {
-        if (!task.tester) {
+        if (!isCeoOrAdmin && !task.tester) {
           toast("Allocate a Tester first — only the allocated Tester can pass to Completed", "wr");
           renderProjectDetail(projectId);
           return;
@@ -9140,10 +10072,24 @@ Chief Executive Officer | HynaStudio`;
         task.completionFileName = file.name;
         task.completionFileSize = sizeLabel;
         task.completionFileUrl = fileUrl;
+        task.submissionFileName = file.name;
+        task.submissionFileSize = sizeLabel;
+        task.submissionFileUrl = fileUrl;
+        task.submittedBy = (actor && actor.name) || task.assignee || "Employee";
+        task.submittedAt = new Date().toISOString();
+        task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+        task.activityHistory.unshift({
+          id: uid("act"),
+          actor: (actor && actor.name) || "Employee",
+          action: `Uploaded submission file "${file.name}" (${sizeLabel})`,
+          workflowStatus: task.workflowStatus || task.status || "Submitted",
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
         try {
           HynaDB.save(db);
         } catch (quotaErr) {
           task.completionFileUrl = "";
+          task.submissionFileUrl = "";
           HynaDB.save(db);
         }
         if (fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertCompletionFile === "function") {
@@ -9183,26 +10129,785 @@ Chief Executive Officer | HynaStudio`;
       a.remove();
     }
 
+    async function resolveWorkflowAttachment(projectId, taskId, kind, idx) {
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!task) return null;
+      if (kind === "module") {
+        let url = task.fileUrl || (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || "";
+        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
+          try { url = await HynaSupabase.fetchModuleFileUrl(projectId, taskId); } catch (e) { }
+        }
+        return { name: task.fileName || (taskId + "-module.pdf"), size: task.fileSize || "", url };
+      }
+      if (kind === "submission") {
+        let url = task.submissionFileUrl || task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
+        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+          try { url = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
+        }
+        return { name: task.submissionFileName || task.completionFileName || (taskId + "-submission.pdf"), size: task.submissionFileSize || task.completionFileSize || "", url };
+      }
+      if (kind === "test-submission") {
+        let url = task.testSubmissionFileUrl || task.submissionFileUrl || task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
+        if (!url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+          try { url = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
+        }
+        return {
+          name: task.testSubmissionFileName || task.submissionFileName || task.completionFileName || (taskId + "-test-submission.pdf"),
+          size: task.testSubmissionFileSize || task.submissionFileSize || task.completionFileSize || "",
+          url
+        };
+      }
+      if (kind === "review" && Array.isArray(task.reviewHistory) && task.reviewHistory[idx]) {
+        const r = task.reviewHistory[idx];
+        return { name: r.attachmentName || "review-attachment", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
+      }
+      if (kind === "test" && Array.isArray(task.testingHistory) && task.testingHistory[idx]) {
+        const r = task.testingHistory[idx];
+        return { name: r.attachmentName || "test-evidence", size: r.attachmentSize || "", url: r.attachmentUrl || "" };
+      }
+      return null;
+    }
+
+    async function openWorkflowAttachment(projectId, taskId, kind, idx = 0) {
+      const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
+      if (!att || !att.name) { toast("Attachment not found"); return; }
+      if (!att.url) {
+        toast(`"${att.name}" metadata saved (no inline preview payload)`);
+        return;
+      }
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(att.url)) {
+        toast("Blocked unsafe attachment URL", "er");
+        return;
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "hyna-wf-modal";
+      wrap.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(15,18,48,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px";
+      const safePreview = (typeof HynaSecurity !== "undefined")
+        ? HynaSecurity.createSafeAttachmentElement(att.url, att.name)
+        : null;
+      const closeModal = () => {
+        if (safePreview && typeof safePreview.revoke === "function") safePreview.revoke();
+        wrap.remove();
+      };
+      wrap.innerHTML = `
+        <div style="background:#fff;border-radius:18px;max-width:860px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3)">
+          <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div style="font-weight:800;font-size:14px;color:#0f1230;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📎 ${esc(att.name)}${att.size ? ` · ${esc(att.size)}` : ''}</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="pill" onclick="downloadWorkflowAttachment('${projectId}', '${taskId}', '${kind}', ${idx})">⬇ Download</button>
+              <button type="button" class="pill" data-wf-close="1">✕ Close</button>
+            </div>
+          </div>
+          <div class="hyna-wf-preview-host" style="flex:1;overflow:auto;background:#f8fafc;padding:16px;display:flex;align-items:center;justify-content:center;min-height:420px"></div>
+        </div>
+      `;
+      const host = wrap.querySelector(".hyna-wf-preview-host");
+      if (host && safePreview && safePreview.element) {
+        host.appendChild(safePreview.element);
+      }
+      const closeBtn = wrap.querySelector("[data-wf-close]");
+      if (closeBtn) closeBtn.onclick = closeModal;
+      wrap.onclick = (e) => { if (e.target === wrap) closeModal(); };
+      document.body.appendChild(wrap);
+    }
+
+    async function downloadWorkflowAttachment(projectId, taskId, kind, idx = 0) {
+      const att = await resolveWorkflowAttachment(projectId, taskId, kind, idx);
+      if (!att || !att.name) { toast("Attachment not found"); return; }
+      if (!att.url) {
+        toast(`"${att.name}" metadata saved (no inline payload)`);
+        return;
+      }
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(att.url)) {
+        toast("Blocked unsafe attachment download", "er");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = att.url;
+      a.download = att.name;
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function readFileAsWorkflowPayload(file) {
+      if (!file) return null;
+      if (typeof HynaSecurity !== "undefined") {
+        const check = await HynaSecurity.verifyFileMagicBytes(file);
+        if (!check.ok) {
+          toast(check.error || "Invalid attachment file", "er");
+          return null;
+        }
+      }
+      return new Promise(resolve => {
+        const sizeLabel = file.size >= 1048576
+          ? `${(file.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        if (file.size <= 5242880 && typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = () => resolve({ name: file.name, sizeLabel, url: typeof reader.result === "string" ? reader.result : "" });
+          reader.onerror = () => resolve({ name: file.name, sizeLabel, url: "" });
+          reader.readAsDataURL(file);
+        } else {
+          resolve({ name: file.name, sizeLabel, url: "" });
+        }
+      });
+    }
+
+    function closeBenchWorkflowModal() {
+      document.querySelectorAll(".hyna-bench-wf-modal").forEach(el => el.remove());
+    }
+
+    async function submitBenchApprovalForReview(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found", "er"); return; }
+
+      const desc = (document.getElementById(`appr-desc-${projectId}-${taskId}`)?.value || (window._hynaBenchDrafts && window._hynaBenchDrafts[`rev-desc-${projectId}-${taskId}`]) || "").trim();
+      const link = (document.getElementById(`appr-link-${projectId}-${taskId}`)?.value || (window._hynaBenchDrafts && window._hynaBenchDrafts[`rev-link-${projectId}-${taskId}`]) || "").trim();
+      const fileInp = document.getElementById(`appr-file-${projectId}-${taskId}`);
+      const file = (fileInp && fileInp.files && fileInp.files[0]) || (window._hynaPendingBenchFiles && window._hynaPendingBenchFiles[`rev-${projectId}-${taskId}`]);
+
+      if (!desc) {
+        toast("Please enter a description before submitting for review", "wr");
+        document.getElementById(`appr-desc-${projectId}-${taskId}`)?.focus();
+        return;
+      }
+      if (link && !/^https?:\/\/\S+$/i.test(link)) {
+        toast("Optional link must start with https:// or http://", "wr");
+        document.getElementById(`appr-link-${projectId}-${taskId}`)?.focus();
+        return;
+      }
+
+      let att = null;
+      if (file) {
+        att = await readFileAsWorkflowPayload(file);
+        if (!att) return;
+      }
+
+      const ts = new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      task.submissionDescription = desc;
+      task.submissionLink = link;
+      task.submittedBy = (actor && actor.name) || task.assignee || "Employee";
+      task.submittedAt = new Date().toISOString();
+      task.workflowStatus = "Submitted";
+      task.status = "In Review";
+      if (att) {
+        task.submissionFileName = att.name;
+        task.submissionFileSize = att.sizeLabel;
+        task.submissionFileUrl = att.url;
+        task.completionFileName = att.name;
+        task.completionFileSize = att.sizeLabel;
+        task.completionFileUrl = att.url;
+      }
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: task.submittedBy,
+        action: `Submitted for review${att ? ` with "${att.name}"` : ""}: ${desc}`,
+        workflowStatus: "Submitted",
+        timestamp: ts
+      });
+
+      try {
+        HynaDB.save(db);
+      } catch (quotaErr) {
+        task.submissionFileUrl = "";
+        task.completionFileUrl = "";
+        HynaDB.save(db);
+      }
+      if (att && att.url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertCompletionFile === "function") {
+        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.submittedBy).catch(() => {});
+      }
+      if (window._hynaPendingBenchFiles) delete window._hynaPendingBenchFiles[`rev-${projectId}-${taskId}`];
+      if (window._hynaBenchDrafts) {
+        delete window._hynaBenchDrafts[`rev-desc-${projectId}-${taskId}`];
+        delete window._hynaBenchDrafts[`rev-link-${projectId}-${taskId}`];
+      }
+      toast(`Submitted ${taskId} to Reviewer (${task.reviewer || "Unassigned"})`, "ok");
+      renderEmployeeModule("bench", "Bench");
+    }
+
+    async function submitBenchApprovalForTest(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found", "er"); return; }
+
+      const desc = (document.getElementById(`appr-test-desc-${projectId}-${taskId}`)?.value || (window._hynaBenchDrafts && window._hynaBenchDrafts[`test-desc-${projectId}-${taskId}`]) || "").trim();
+      const link = (document.getElementById(`appr-test-link-${projectId}-${taskId}`)?.value || (window._hynaBenchDrafts && window._hynaBenchDrafts[`test-link-${projectId}-${taskId}`]) || "").trim();
+      const fileInp = document.getElementById(`appr-test-file-${projectId}-${taskId}`);
+      const file = (fileInp && fileInp.files && fileInp.files[0]) || (window._hynaPendingBenchFiles && window._hynaPendingBenchFiles[`test-${projectId}-${taskId}`]);
+
+      if (!desc) {
+        toast("Please enter a description before submitting for testing", "wr");
+        document.getElementById(`appr-test-desc-${projectId}-${taskId}`)?.focus();
+        return;
+      }
+      if (link && !/^https?:\/\/\S+$/i.test(link)) {
+        toast("Optional link must start with https:// or http://", "wr");
+        document.getElementById(`appr-test-link-${projectId}-${taskId}`)?.focus();
+        return;
+      }
+
+      let att = null;
+      if (file) {
+        att = await readFileAsWorkflowPayload(file);
+        if (!att) return;
+      }
+
+      const ts = new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      task.testSubmissionDescription = desc;
+      task.testSubmissionLink = link;
+      task.testSubmittedBy = (actor && actor.name) || task.assignee || "Employee";
+      task.testSubmittedAt = new Date().toISOString();
+      task.workflowStatus = "Pending Testing";
+      task.status = "Testing";
+      if (att) {
+        task.testSubmissionFileName = att.name;
+        task.testSubmissionFileSize = att.sizeLabel;
+        task.testSubmissionFileUrl = att.url;
+        if (!task.submissionFileName) {
+          task.submissionFileName = att.name;
+          task.submissionFileSize = att.sizeLabel;
+          task.submissionFileUrl = att.url;
+        }
+      }
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: task.testSubmittedBy,
+        action: `Submitted for testing${att ? ` with "${att.name}"` : ""}: ${desc}`,
+        workflowStatus: "Pending Testing",
+        timestamp: ts
+      });
+
+      try {
+        HynaDB.save(db);
+      } catch (quotaErr) {
+        task.testSubmissionFileUrl = "";
+        HynaDB.save(db);
+      }
+      if (att && att.url && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertCompletionFile === "function") {
+        HynaSupabase.upsertCompletionFile(projectId, taskId, att.name, att.sizeLabel, att.url, task.testSubmittedBy).catch(() => {});
+      }
+      if (window._hynaPendingBenchFiles) delete window._hynaPendingBenchFiles[`test-${projectId}-${taskId}`];
+      if (window._hynaBenchDrafts) {
+        delete window._hynaBenchDrafts[`test-desc-${projectId}-${taskId}`];
+        delete window._hynaBenchDrafts[`test-link-${projectId}-${taskId}`];
+      }
+      toast(`Submitted ${taskId} to Tester (${task.tester || "Unassigned"})`, "ok");
+      renderEmployeeModule("bench", "Bench");
+    }
+
+    function openBenchReviewModal(projectId, taskId) {
+      closeBenchWorkflowModal();
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found"); return; }
+      if (!HynaDB.isAdmin(actor) && !isActorTaskReviewer(task, actor, db)) {
+        toast("Only the assigned Reviewer can review this task", "er");
+        return;
+      }
+      const isSelfSub = isActorTaskAssignee(task, actor, db) || (task.submittedBy && actor.name && task.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+      const subFile = task.submissionFileName || task.completionFileName || "";
+      const subSize = task.submissionFileSize || task.completionFileSize || "";
+      const revHist = Array.isArray(task.reviewHistory) ? task.reviewHistory : [];
+
+      const modal = document.createElement("div");
+      modal.className = "hyna-bench-wf-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,18,48,.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px";
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:18px;max-width:680px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+            <div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d28d9">EMPLOYEE BENCH → MY REVIEW → PENDING</div>
+              <h2 style="margin:2px 0 0;font-size:18px;font-weight:800;color:#0f1230">${esc(task.id)} · ${esc(task.summary)}</h2>
+            </div>
+            <button type="button" class="pill" onclick="closeBenchWorkflowModal()">✕</button>
+          </div>
+
+          <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px">
+            <div><span style="color:#64748b">Project:</span> <b>${esc(proj.name)}</b></div>
+            <div><span style="color:#64748b">Assigned Lead:</span> <b>${esc(proj.lead_name || "Team Lead")}</b></div>
+            <div><span style="color:#64748b">Submitted By:</span> <b>${esc(task.submittedBy || task.assignee || "Unassigned")}</b></div>
+            <div><span style="color:#64748b">Submitted At:</span> <b>${esc(task.submittedAt ? new Date(task.submittedAt).toLocaleString() : "Pending")}</b></div>
+          </div>
+
+          <div style="margin-bottom:14px">
+            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">SUBMITTED ATTACHMENTS</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${task.fileName ? `<button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'module')" style="padding:5px 11px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer">📄 Original: ${esc(task.fileName)}</button>` : '<span class="sub" style="font-size:12px">No original file</span>'}
+              ${subFile ? `<button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'submission')" style="padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>` : '<span class="sub" style="font-size:12px">No employee submission file attached yet</span>'}
+            </div>
+          </div>
+
+          ${isSelfSub ? `
+            <div style="padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px;font-weight:700;margin-bottom:14px">
+              ⚠ Self-review is blocked: You cannot review your own submission.
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:1px solid #ddd6fe;background:#faf8ff;margin-bottom:14px">
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">REVIEW DECISION *</label>
+                <select id="bench-rev-decision" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;background:#fff">
+                  <option value="approved">Approve Submission (Move to Pending Testing)</option>
+                  <option value="rejected">Reject / Request Changes (Return to In Progress)</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">REVIEW COMMENTS / ISSUE DESCRIPTION (Required if rejecting)</label>
+                <textarea id="bench-rev-comment" rows="3" placeholder="Explain approval notes or the mistakes/changes required..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">CORRECTED / REFERENCE ATTACHMENT (PDF or Image, optional)</label>
+                <input type="file" id="bench-rev-file" accept=".pdf,image/*" style="font-size:12px">
+              </div>
+              <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+                <button type="button" class="pill" onclick="closeBenchWorkflowModal(); openBenchTaskDetailsModal('${proj.id}', '${task.id}')">View Task Details</button>
+                <button type="button" class="pill p" onclick="submitBenchReview('${proj.id}', '${task.id}')" style="background:#7c3aed;color:#fff;border:none;padding:9px 18px;font-weight:700">Submit Review</button>
+              </div>
+            </div>
+          `}
+
+          ${revHist.length ? `
+            <div>
+              <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">PREVIOUS REVIEW HISTORY (${revHist.length})</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                ${revHist.map((r, i) => `
+                  <div style="padding:10px 12px;border-radius:10px;background:${r.decision === 'rejected' ? '#fef2f2' : '#f0fdf4'};border:1px solid ${r.decision === 'rejected' ? '#fecaca' : '#bbf7d0'};font-size:12px">
+                    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.reviewer || 'Reviewer')} · ${esc(r.decision === 'rejected' ? 'Changes Required' : 'Approved')}</b><span style="color:#64748b">${esc(r.timestamp || '')}</span></div>
+                    <div style="margin-top:4px">${esc(r.comment || 'No comment')}</div>
+                    ${r.attachmentName ? `<div style="margin-top:6px"><button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'review', ${i})" style="padding:3px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:11px;font-weight:700;cursor:pointer">📎 ${esc(r.attachmentName)}</button></div>` : ''}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      modal.onclick = (e) => { if (e.target === modal) closeBenchWorkflowModal(); };
+      document.body.appendChild(modal);
+    }
+
+    async function submitBenchReview(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found"); return; }
+      if (!HynaDB.isAdmin(actor) && !isActorTaskReviewer(task, actor, db)) {
+        toast("Only the assigned Reviewer can submit a review", "er");
+        return;
+      }
+      const isSelfSub = isActorTaskAssignee(task, actor, db) || (task.submittedBy && actor.name && task.submittedBy.trim().toLowerCase() === actor.name.trim().toLowerCase());
+      if (isSelfSub) {
+        toast("You cannot review your own submission", "er");
+        return;
+      }
+      const decision = document.getElementById("bench-rev-decision")?.value || "approved";
+      const comment = (document.getElementById("bench-rev-comment")?.value || "").trim();
+      const fileInp = document.getElementById("bench-rev-file");
+      const file = fileInp && fileInp.files && fileInp.files[0];
+
+      if (decision === "rejected" && !comment) {
+        toast("Please describe the issues before rejecting/requesting changes", "wr");
+        document.getElementById("bench-rev-comment")?.focus();
+        return;
+      }
+
+      const att = await readFileAsWorkflowPayload(file);
+      const ts = new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      task.reviewHistory = Array.isArray(task.reviewHistory) ? task.reviewHistory : [];
+      task.reviewHistory.unshift({
+        id: uid("rev"),
+        reviewer: actor.name || "Reviewer",
+        decision,
+        comment: comment || (decision === "approved" ? "Approved for testing" : ""),
+        attachmentName: att ? att.name : "",
+        attachmentSize: att ? att.sizeLabel : "",
+        attachmentUrl: att ? att.url : "",
+        timestamp: ts
+      });
+
+      if (decision === "approved") {
+        task.workflowStatus = "Pending Testing";
+        task.status = "Testing";
+        task.rejectionReason = "";
+      } else {
+        task.workflowStatus = "Review Rejected / Changes Required";
+        task.status = "In Progress";
+        task.rejectionReason = comment;
+      }
+
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: actor.name || "Reviewer",
+        action: decision === "approved"
+          ? `Approved review and moved to Pending Testing`
+          : `Rejected review (${comment}) — returned to In Progress`,
+        workflowStatus: task.workflowStatus,
+        timestamp: ts
+      });
+
+      try {
+        HynaDB.save(db);
+      } catch (quotaErr) {
+        if (task.reviewHistory[0]) task.reviewHistory[0].attachmentUrl = "";
+        HynaDB.save(db);
+      }
+      closeBenchWorkflowModal();
+      toast(decision === "approved" ? `Review approved for ${taskId} → Pending Testing` : `Review returned ${taskId} to In Progress for corrections`, decision === "approved" ? "ok" : "wr");
+      renderEmployeeModule("bench", "Bench");
+    }
+
+    function openBenchTestModal(projectId, taskId) {
+      closeBenchWorkflowModal();
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found"); return; }
+      if (!HynaDB.isAdmin(actor) && !isActorTaskTester(task, actor, db)) {
+        toast("Only the assigned Tester can submit testing details", "er");
+        return;
+      }
+      const subFile = task.submissionFileName || task.completionFileName || "";
+      const subSize = task.submissionFileSize || task.completionFileSize || "";
+      const testHist = Array.isArray(task.testingHistory) ? task.testingHistory : [];
+
+      const modal = document.createElement("div");
+      modal.className = "hyna-bench-wf-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,18,48,.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px";
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:18px;max-width:680px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+            <div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#b45309">EMPLOYEE BENCH → MY TEST → TEST</div>
+              <h2 style="margin:2px 0 0;font-size:18px;font-weight:800;color:#0f1230">${esc(task.id)} · ${esc(task.summary)}</h2>
+            </div>
+            <button type="button" class="pill" onclick="closeBenchWorkflowModal()">✕</button>
+          </div>
+
+          <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px">
+            <div><span style="color:#64748b">Project:</span> <b>${esc(proj.name)}</b></div>
+            <div><span style="color:#64748b">Assigned Employee:</span> <b>${esc(task.assignee || "Unassigned")}</b></div>
+            <div><span style="color:#64748b">Assigned Lead:</span> <b>${esc(proj.lead_name || "Team Lead")}</b></div>
+            <div><span style="color:#64748b">Reviewer:</span> <b>${esc(task.reviewer || "Unassigned")}</b></div>
+          </div>
+
+          <div style="margin-bottom:14px">
+            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">TASK & DEVELOPER ATTACHMENTS</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${task.fileName ? `<button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'module')" style="padding:5px 11px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer">📄 Original: ${esc(task.fileName)}</button>` : ''}
+              ${subFile ? `<button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'submission')" style="padding:5px 11px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 Developer Submission: ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>` : '<span class="sub" style="font-size:12px">No developer submission attachment</span>'}
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:1px solid #fde68a;background:#fffbeb;margin-bottom:14px">
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">TESTING STATUS *</label>
+              <select id="bench-test-status" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;background:#fff">
+                <option value="Testing Completed">Testing Completed (Mark Completed)</option>
+                <option value="Testing">Testing (In Progress)</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">TESTING DESCRIPTION & OBSERVATIONS *</label>
+              <textarea id="bench-test-desc" rows="3" placeholder="Enter test cases verified, observations, and final QA result..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+            </div>
+            <div>
+              <label style="display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px">TESTING EVIDENCE (PDF or Image) *</label>
+              <input type="file" id="bench-test-file" accept=".pdf,image/*" style="font-size:12px">
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+              <button type="button" class="pill" onclick="closeBenchWorkflowModal(); openBenchTaskDetailsModal('${proj.id}', '${task.id}')">View Task Details</button>
+              <button type="button" class="pill p" onclick="submitBenchTest('${proj.id}', '${task.id}')" style="background:#d97706;color:#fff;border:none;padding:9px 18px;font-weight:700">Submit Testing Details</button>
+            </div>
+          </div>
+
+          ${testHist.length ? `
+            <div>
+              <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">PREVIOUS TESTING HISTORY (${testHist.length})</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                ${testHist.map((r, i) => `
+                  <div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px">
+                    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.tester || 'Tester')} · ${esc(r.status || 'Testing')}</b><span style="color:#64748b">${esc(r.timestamp || '')}</span></div>
+                    <div style="margin-top:4px">${esc(r.description || '')}</div>
+                    ${r.attachmentName ? `<div style="margin-top:6px"><button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'test', ${i})" style="padding:3px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:11px;font-weight:700;cursor:pointer">📎 ${esc(r.attachmentName)}</button></div>` : ''}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      modal.onclick = (e) => { if (e.target === modal) closeBenchWorkflowModal(); };
+      document.body.appendChild(modal);
+    }
+
+    async function submitBenchTest(projectId, taskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found"); return; }
+      if (!HynaDB.isAdmin(actor) && !isActorTaskTester(task, actor, db)) {
+        toast("Only the assigned Tester can submit testing results", "er");
+        return;
+      }
+      const statusSel = document.getElementById("bench-test-status")?.value || "Testing Completed";
+      const desc = (document.getElementById("bench-test-desc")?.value || "").trim();
+      const fileInp = document.getElementById("bench-test-file");
+      const file = fileInp && fileInp.files && fileInp.files[0];
+
+      if (!desc) {
+        toast("Testing description/observations are required", "wr");
+        document.getElementById("bench-test-desc")?.focus();
+        return;
+      }
+      if (!file && !(Array.isArray(task.testingHistory) && task.testingHistory.length)) {
+        toast("Please attach supporting testing evidence (PDF or image)", "wr");
+        return;
+      }
+
+      const att = await readFileAsWorkflowPayload(file);
+      const ts = new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      task.testingHistory = Array.isArray(task.testingHistory) ? task.testingHistory : [];
+      task.testingHistory.unshift({
+        id: uid("tst"),
+        tester: actor.name || "Tester",
+        status: statusSel,
+        description: desc,
+        attachmentName: att ? att.name : "",
+        attachmentSize: att ? att.sizeLabel : "",
+        attachmentUrl: att ? att.url : "",
+        timestamp: ts
+      });
+
+      task.workflowStatus = statusSel;
+      if (statusSel === "Testing Completed" || statusSel === "Completed") {
+        task.status = "Completed";
+      } else {
+        task.status = "Testing";
+      }
+      const completedCount = proj.tasks.filter(t => t.status === "Completed").length;
+      proj.completed_tasks = completedCount;
+      proj.total_tasks = proj.tasks.length;
+      proj.progress = proj.tasks.length > 0 ? Math.round((completedCount / proj.tasks.length) * 100) : 0;
+
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: actor.name || "Tester",
+        action: `Submitted testing (${statusSel}): ${desc}`,
+        workflowStatus: task.workflowStatus,
+        timestamp: ts
+      });
+
+      try {
+        HynaDB.save(db);
+      } catch (quotaErr) {
+        if (task.testingHistory[0]) task.testingHistory[0].attachmentUrl = "";
+        HynaDB.save(db);
+      }
+      closeBenchWorkflowModal();
+      toast(`Testing details submitted for ${taskId} (${statusSel})`, "ok");
+      renderEmployeeModule("bench", "Bench");
+    }
+
+    function openBenchTaskDetailsModal(projectId, taskId) {
+      closeBenchWorkflowModal();
+      const db = HynaDB.load();
+      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
+      if (!proj || !task) { toast("Task not found"); return; }
+
+      const subFile = task.submissionFileName || task.completionFileName || "";
+      const subSize = task.submissionFileSize || task.completionFileSize || "";
+      const revHist = Array.isArray(task.reviewHistory) ? task.reviewHistory : [];
+      const testHist = Array.isArray(task.testingHistory) ? task.testingHistory : [];
+      const actHist = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      const wfStatus = task.workflowStatus || task.status || "To Do";
+
+      const modal = document.createElement("div");
+      modal.className = "hyna-bench-wf-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,18,48,.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px";
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:18px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:24px 26px;box-shadow:0 24px 60px rgba(15,23,42,.3)">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px">
+            <div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d28d9">TASK DETAILS MODULE · ${esc(proj.name)}</div>
+              <h2 style="margin:3px 0 0;font-size:20px;font-weight:800;color:#0f1230">${esc(task.id)} — ${esc(task.summary)}</h2>
+            </div>
+            <button type="button" class="pill" onclick="closeBenchWorkflowModal()">✕ Close</button>
+          </div>
+
+          <div class="sub" style="font-size:13px;line-height:1.55;margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0">
+            ${esc(task.description || "No description provided.")}
+          </div>
+
+          ${(task.submissionDescription || task.submissionLink) ? `
+            <div style="padding:12px 14px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12.5px;margin-bottom:14px">
+              ${task.submissionDescription ? `<div><b>Employee Submission Notes:</b> ${esc(task.submissionDescription)}</div>` : ''}
+              ${task.submissionLink && /^https?:\/\//i.test(task.submissionLink) ? `<div style="margin-top:5px"><b>Submission Link:</b> <a href="${esc(task.submissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#6d28d9;font-weight:700">${esc(task.submissionLink)}</a></div>` : ''}
+            </div>
+          ` : ''}
+
+          ${(task.testSubmissionDescription || task.testSubmissionLink || task.testSubmissionFileName) ? `
+            <div style="padding:12px 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;margin-bottom:14px">
+              ${task.testSubmissionDescription ? `<div><b>Testing Submission Notes:</b> ${esc(task.testSubmissionDescription)}</div>` : ''}
+              ${task.testSubmissionLink && /^https?:\/\//i.test(task.testSubmissionLink) ? `<div style="margin-top:5px"><b>Testing Link:</b> <a href="${esc(task.testSubmissionLink)}" target="_blank" rel="noopener noreferrer" style="color:#b45309;font-weight:700">${esc(task.testSubmissionLink)}</a></div>` : ''}
+              ${task.testSubmissionFileName ? `<div style="margin-top:5px"><b>Testing Attachment:</b> 📎 ${esc(task.testSubmissionFileName)}${task.testSubmissionFileSize ? ` · ${esc(task.testSubmissionFileSize)}` : ''}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${(wfStatus === "Review Rejected / Changes Required" || task.rejectionReason) ? `
+            <div style="padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12.5px;margin-bottom:14px">
+              <b>⚠ Returned for Correction:</b> ${esc(task.rejectionReason || (revHist[0] && revHist[0].comment) || "Changes requested by reviewer.")}
+            </div>
+          ` : ''}
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:14px;border-radius:12px;border:1px solid #e2e8f0;font-size:12.5px;margin-bottom:16px">
+            <div><span style="color:#64748b">Current Status:</span><br><b>${esc(wfStatus)}</b></div>
+            <div><span style="color:#64748b">Assigned Employee:</span><br><b>${esc(task.assignee || "Unassigned")}</b></div>
+            <div><span style="color:#64748b">Assigned Lead:</span><br><b>${esc(proj.lead_name || "Team Lead")}</b></div>
+            <div><span style="color:#64748b">Reviewer:</span><br><b>${esc(task.reviewer || "Unassigned")}</b></div>
+            <div><span style="color:#64748b">Tester:</span><br><b>${esc(task.tester || "Unassigned")}</b></div>
+            <div><span style="color:#64748b">Submission Timestamp:</span><br><b>${esc(task.submittedAt ? new Date(task.submittedAt).toLocaleString() : "Not submitted")}</b></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px">
+            <div style="padding:12px 14px;border-radius:12px;border:1px solid #e2e8f0">
+              <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:8px">ORIGINAL ATTACHMENTS</div>
+              ${task.fileName ? `
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'module')" style="padding:5px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer">📄 ${esc(task.fileName)}</button>
+                  <button type="button" onclick="downloadUploadedModule('${proj.id}', '${task.id}')" class="pill" style="padding:4px 9px;font-size:11px">⬇ Download</button>
+                </div>
+              ` : '<span class="sub" style="font-size:12px">None</span>'}
+            </div>
+            <div style="padding:12px 14px;border-radius:12px;border:1px solid #e2e8f0">
+              <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:8px">EMPLOYEE SUBMISSION ATTACHMENTS</div>
+              ${subFile ? `
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'submission')" style="padding:5px 10px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer">📎 ${esc(subFile)}${subSize ? ` · ${esc(subSize)}` : ''}</button>
+                  <button type="button" onclick="downloadWorkflowAttachment('${proj.id}', '${task.id}', 'submission')" class="pill" style="padding:4px 9px;font-size:11px">⬇ Download</button>
+                </div>
+              ` : '<span class="sub" style="font-size:12px">None</span>'}
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px">
+            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">REVIEW COMMENTS & ATTACHMENTS (${revHist.length})</div>
+            ${revHist.length ? `<div style="display:flex;flex-direction:column;gap:8px">${revHist.map((r, i) => `
+              <div style="padding:10px 12px;border-radius:10px;background:${r.decision === 'rejected' ? '#fef2f2' : '#f0fdf4'};border:1px solid ${r.decision === 'rejected' ? '#fecaca' : '#bbf7d0'};font-size:12px">
+                <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.reviewer || 'Reviewer')} · ${esc(r.decision === 'rejected' ? 'Changes Required' : 'Approved')}</b><span style="color:#64748b">${esc(r.timestamp || '')}</span></div>
+                <div style="margin-top:4px">${esc(r.comment || '')}</div>
+                ${r.attachmentName ? `<div style="margin-top:6px"><button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'review', ${i})" style="padding:3px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:11px;font-weight:700;cursor:pointer">📎 ${esc(r.attachmentName)}</button></div>` : ''}
+              </div>
+            `).join("")}</div>` : '<div class="sub" style="font-size:12px">No review entries yet.</div>'}
+          </div>
+
+          <div style="margin-bottom:16px">
+            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">TESTING COMMENTS & ATTACHMENTS (${testHist.length})</div>
+            ${testHist.length ? `<div style="display:flex;flex-direction:column;gap:8px">${testHist.map((r, i) => `
+              <div style="padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px">
+                <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.tester || 'Tester')} · ${esc(r.status || 'Testing')}</b><span style="color:#64748b">${esc(r.timestamp || '')}</span></div>
+                <div style="margin-top:4px">${esc(r.description || '')}</div>
+                ${r.attachmentName ? `<div style="margin-top:6px"><button type="button" onclick="openWorkflowAttachment('${proj.id}', '${task.id}', 'test', ${i})" style="padding:3px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:11px;font-weight:700;cursor:pointer">📎 ${esc(r.attachmentName)}</button></div>` : ''}
+              </div>
+            `).join("")}</div>` : '<div class="sub" style="font-size:12px">No testing entries yet.</div>'}
+          </div>
+
+          <div>
+            <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px">COMPLETE TASK ACTIVITY HISTORY (${actHist.length})</div>
+            ${actHist.length ? `<div style="display:flex;flex-direction:column;gap:6px">${actHist.map(a => `
+              <div style="padding:8px 12px;border-radius:8px;background:#f8fafc;border:1px solid #f1f5f9;font-size:12px;display:flex;justify-content:space-between;gap:8px">
+                <div><b>${esc(a.actor || 'System')}</b> — ${esc(a.action || '')}</div>
+                <span style="color:#64748b;white-space:nowrap">${esc(a.timestamp || '')}</span>
+              </div>
+            `).join("")}</div>` : '<div class="sub" style="font-size:12px">No activity recorded yet.</div>'}
+          </div>
+        </div>
+      `;
+      modal.onclick = (e) => { if (e.target === modal) closeBenchWorkflowModal(); };
+      document.body.appendChild(modal);
+    }
+
     function onKanbanRoleChange(projectId, taskId, field, value) {
       if (field !== "reviewer" && field !== "tester") return;
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
       const proj = (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
-      if (!isActorProjectLead(proj, actor, db)) {
-        toast("You cannot do this operation — only the Team Lead can select Reviewer and Tester", "er");
+      if (!HynaDB.isAdmin(actor) && !isActorProjectLead(proj, actor, db)) {
+        toast("You cannot do this operation — only the Team Lead or Admin can select Reviewer and Tester", "er");
         renderProjectDetail(projectId);
         return;
       }
       const task = (proj.tasks || []).find(t => t.id === taskId);
       if (!task) return;
       task[field] = value || "";
+      task.activityHistory = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+      task.activityHistory.unshift({
+        id: uid("act"),
+        actor: (actor && actor.name) || "Team Lead",
+        action: `Assigned ${field === "reviewer" ? "Reviewer" : "Tester"}: ${value || "Unassigned"}`,
+        workflowStatus: task.workflowStatus || task.status || "To Do",
+        timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
       HynaDB.save(db);
       toast(`${field === "reviewer" ? "Reviewer" : "Tester"} updated for ${taskId}`, "ok");
       renderProjectDetail(projectId);
     }
 
     window._hynaStagedModuleFiles = window._hynaStagedModuleFiles || {};
+    window._hynaStagedModulePromises = window._hynaStagedModulePromises || {};
+    window._hynaModuleCreatorDraft = window._hynaModuleCreatorDraft || {};
+
+    function saveModuleCreatorDraft(projectId) {
+      if (!projectId) return;
+      const titleEl = document.getElementById("ws-new-task-title");
+      const typeEl = document.getElementById("ws-new-task-type");
+      const prioEl = document.getElementById("ws-new-task-priority");
+      const assignEl = document.getElementById("ws-new-task-assignee");
+      const prev = window._hynaModuleCreatorDraft[projectId] || {};
+      window._hynaModuleCreatorDraft[projectId] = {
+        title: titleEl ? titleEl.value : (prev.title || ""),
+        type: typeEl ? typeEl.value : (prev.type || "Task"),
+        priority: prioEl ? prioEl.value : (prev.priority || "Medium"),
+        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned")
+      };
+    }
+
+    function restoreModuleCreatorDraft(projectId) {
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || null;
+      if (!draft) return;
+      const titleEl = document.getElementById("ws-new-task-title");
+      const typeEl = document.getElementById("ws-new-task-type");
+      const prioEl = document.getElementById("ws-new-task-priority");
+      const assignEl = document.getElementById("ws-new-task-assignee");
+      if (titleEl && draft.title !== undefined) titleEl.value = draft.title;
+      if (typeEl && draft.type) typeEl.value = draft.type;
+      if (prioEl && draft.priority) prioEl.value = draft.priority;
+      if (assignEl && draft.assignee) {
+        const hasOpt = Array.from(assignEl.options).some(o => o.value === draft.assignee);
+        if (hasOpt) assignEl.value = draft.assignee;
+      }
+    }
 
     function renderStagedModuleFilesBar(projectId) {
       const bar = document.getElementById("ws-staged-files-bar");
@@ -9213,13 +10918,34 @@ Chief Executive Officer | HynaStudio`;
         bar.style.display = "none";
         return;
       }
-      bar.style.display = "flex";
-      bar.innerHTML = staged.map((item, idx) => `
-        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700">
-          📄 ${esc(item.file.name)} (${esc(item.sizeLabel)})
-          <button type="button" onclick="removeStagedModuleFile('${projectId}', ${idx})" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:900;padding:0 2px" title="Remove">✕</button>
-        </span>
-      `).join("");
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
+      const titleVal = (document.getElementById("ws-new-task-title")?.value ?? draft.title ?? "").trim();
+      const typeVal = document.getElementById("ws-new-task-type")?.value || draft.type || "Task";
+      const prioVal = document.getElementById("ws-new-task-priority")?.value || draft.priority || "Medium";
+      const assignVal = document.getElementById("ws-new-task-assignee")?.value || draft.assignee || "Unassigned";
+      bar.style.display = "block";
+      bar.innerHTML = `
+        <div style="width:100%;margin-top:6px;padding:14px 16px;border-radius:14px;border:1px solid #ddd6fe;background:#faf8ff;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#6d28d9">STAGED MODULE DETAILS (READY TO CREATE)</span>
+            <span style="font-size:11px;font-weight:600;color:#64748b">Click <b>+ Create Module</b> to confirm and create</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${staged.map((item, idx) => `
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700">
+                📄 ${esc(item.file.name)} (${esc(item.sizeLabel)})
+                <button type="button" onclick="removeStagedModuleFile('${projectId}', ${idx})" style="border:none;background:transparent;color:#dc2626;cursor:pointer;font-weight:900;padding:0 2px" title="Remove">✕</button>
+              </span>
+            `).join("")}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding-top:8px;border-top:1px solid #ede9fe;font-size:12px">
+            <div><span style="color:#64748b;font-weight:600">Title:</span> <b style="color:#0f1230">${esc(titleVal || staged[0].file.name)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Type:</span> <b style="color:#0f1230">${esc(typeVal)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Priority:</span> <b style="color:#0f1230">${esc(prioVal)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Assign:</span> <b style="color:#0f1230">${esc(assignVal)}</b></div>
+          </div>
+        </div>
+      `;
     }
 
     function removeStagedModuleFile(projectId, idx) {
@@ -9229,7 +10955,7 @@ Chief Executive Officer | HynaStudio`;
       renderStagedModuleFilesBar(projectId);
     }
 
-    function quickCreateModuleIssue(projectId) {
+    async function quickCreateModuleIssue(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
       const proj = (db.projects || []).find(pr => pr.id === projectId);
@@ -9237,12 +10963,16 @@ Chief Executive Officer | HynaStudio`;
         toast("Only Team Lead or Admin can create modules");
         return;
       }
-      const titleInput = $("#ws-new-task-title");
-      const typeInput = $("#ws-new-task-type");
-      const priorityInput = $("#ws-new-task-priority");
-      const assigneeInput = $("#ws-new-task-assignee");
+      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
+        try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
+      }
+      const titleInput = document.getElementById("ws-new-task-title");
+      const typeInput = document.getElementById("ws-new-task-type");
+      const priorityInput = document.getElementById("ws-new-task-priority");
+      const assigneeInput = document.getElementById("ws-new-task-assignee");
+      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
 
-      const summary = (titleInput && titleInput.value ? titleInput.value : "").trim();
+      const summary = ((titleInput && titleInput.value ? titleInput.value : "") || draft.title || "").trim();
       const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
 
       if (!summary && !staged.length) {
@@ -9251,9 +10981,9 @@ Chief Executive Officer | HynaStudio`;
         return;
       }
 
-      const type = typeInput ? typeInput.value : "Task";
-      const priority = priorityInput ? priorityInput.value : "Medium";
-      const assigneeName = assigneeInput ? assigneeInput.value : "Unassigned";
+      const type = (typeInput && typeInput.value) || draft.type || "Task";
+      const priority = (priorityInput && priorityInput.value) || draft.priority || "Medium";
+      const assigneeName = (assigneeInput && assigneeInput.value) || draft.assignee || "Unassigned";
       const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
 
       try {
@@ -9293,6 +11023,7 @@ Chief Executive Officer | HynaStudio`;
             created.push(newTask);
           });
           window._hynaStagedModuleFiles[projectId] = [];
+          delete window._hynaModuleCreatorDraft[projectId];
           if (titleInput) titleInput.value = "";
           toast(created.length === 1 ? `Created module ${created[0].id} (${staged[0].file.name})` : `Created ${created.length} modules`);
           renderProjectDetail(projectId);
@@ -9306,6 +11037,7 @@ Chief Executive Officer | HynaStudio`;
           assignee: assigneeName,
           assigneeRole
         }, actor);
+        delete window._hynaModuleCreatorDraft[projectId];
         toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
         renderProjectDetail(projectId);
@@ -9314,12 +11046,16 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
-    function triggerUploadModulePicker() {
+    function triggerUploadModulePicker(projectId) {
+      saveModuleCreatorDraft(projectId);
+      window._hynaFilePickerOpen = true;
       const inp = document.getElementById("ws-upload-module-input");
       if (inp) inp.click();
     }
 
     function handleUploadModuleFiles(projectId, fileList) {
+      window._hynaFilePickerOpen = false;
+      saveModuleCreatorDraft(projectId);
       const files = fileList ? Array.from(fileList) : [];
       if (!files.length) return;
       const db = HynaDB.load();
@@ -9329,7 +11065,7 @@ Chief Executive Officer | HynaStudio`;
         return;
       }
 
-      Promise.all(files.map(file => new Promise(resolve => {
+      const readPromise = Promise.all(files.map(file => new Promise(resolve => {
         const sizeLabel = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
@@ -9347,11 +11083,13 @@ Chief Executive Officer | HynaStudio`;
         }
       }))).then(items => {
         window._hynaStagedModuleFiles[projectId] = items;
+        delete window._hynaStagedModulePromises[projectId];
         renderStagedModuleFilesBar(projectId);
         toast(items.length === 1
           ? `Attached "${items[0].file.name}" — click + Create Module to save`
           : `Attached ${items.length} files — click + Create Module to save`);
       });
+      window._hynaStagedModulePromises[projectId] = readPromise;
     }
 
     function buildModulePdfBlob(project, task) {
@@ -9553,7 +11291,7 @@ Chief Executive Officer | HynaStudio`;
       listShell.classList.remove("hide");
 
       const db = HynaDB.load();
-      let projects = db.projects || [];
+      let projects = HynaDB.getVisibleProjects(actor);
 
       // Filter by search query
       const q = (projectSearchQuery || "").trim().toLowerCase();
@@ -9936,11 +11674,11 @@ Chief Executive Officer | HynaStudio`;
             <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mu);margin-bottom:10px">QUICK MODULE CREATOR</div>
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
-                <input id="ws-new-task-title" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+                <input id="ws-new-task-title" oninput="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">TYPE</label>
-                <select id="ws-new-task-type" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-type" onchange="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Task">Task</option>
                   <option value="Bug">Bug</option>
                   <option value="Feature">Feature</option>
@@ -9948,7 +11686,7 @@ Chief Executive Officer | HynaStudio`;
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">PRIORITY</label>
-                <select id="ws-new-task-priority" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-priority" onchange="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Medium">Medium</option>
                   <option value="High">High</option>
                   <option value="Low">Low</option>
@@ -9956,14 +11694,14 @@ Chief Executive Officer | HynaStudio`;
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">ASSIGN</label>
-                <select id="ws-new-task-assignee" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
+                <select id="ws-new-task-assignee" onchange="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" style="padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px">
                   <option value="Unassigned">Unassigned</option>
-                  ${displayTeam.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
+                  ${allocatedEmps.map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join("")}
                 </select>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <input type="file" id="ws-upload-module-input" multiple style="display:none" onchange="handleUploadModuleFiles('${p.id}', this.files); this.value='';">
-                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker()">
+                <button type="button" class="pill" style="border:1.5px solid #c4b5fd;background:#f5f3ff;color:#6d28d9;padding:9px 15px;font-weight:700;display:inline-flex;align-items:center;gap:6px" onclick="triggerUploadModulePicker('${p.id}')">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   Upload Module
                 </button>
@@ -10166,10 +11904,16 @@ Chief Executive Officer | HynaStudio`;
                     <option value="Testing" ${t.status === 'Testing' ? 'selected' : ''}>Testing</option>
                     <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
                   </select>
-                  ${nextBtn}
+                  <div style="display:flex;align-items:center;gap:4px">
+                    <button type="button" class="pill" style="padding:4px 8px;font-size:10.5px" onclick="event.stopPropagation(); openBenchTaskDetailsModal('${p.id}', '${t.id}')">Details</button>
+                    ${nextBtn}
+                  </div>
                 ` : `
                   <span class="tag" style="font-size:10.5px">${esc(t.status || 'To Do')}</span>
-                  <span class="sub" style="font-size:10.5px;font-weight:600">View Only</span>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <button type="button" class="pill" style="padding:3px 8px;font-size:10.5px" onclick="event.stopPropagation(); openBenchTaskDetailsModal('${p.id}', '${t.id}')">Details</button>
+                    <span class="sub" style="font-size:10.5px;font-weight:600">View Only</span>
+                  </div>
                 `}
               </div>
             </div>
@@ -10691,6 +12435,11 @@ Chief Executive Officer | HynaStudio`;
           ${tabContentHtml}
         </div>
       `;
+
+      if (currentWorkspaceTab === "module") {
+        restoreModuleCreatorDraft(p.id);
+        renderStagedModuleFilesBar(p.id);
+      }
 
       if (currentWorkspaceTab === "team" && canManageProject) {
         const updateAllocSelectionUI = () => {
@@ -11643,7 +13392,7 @@ Chief Executive Officer | HynaStudio`;
       const displayRole = resolveEmployeeDisplayRole(prof, empRec, actor.role || userRole);
       const avatarSrc = (prof && prof.photoDataUrl && HynaDB.isSafeImageDataUrl(prof.photoDataUrl))
         ? prof.photoDataUrl
-        : "/office/assets/hyna_logo.jpg";
+        : (HYNA_BASE + "assets/hyna_logo.jpg");
 
       const tbN = document.getElementById("tb-user-name");
       const tbE = document.getElementById("tb-user-email");
@@ -11678,29 +13427,62 @@ Chief Executive Officer | HynaStudio`;
       } catch (e) { }
     }
 
+    function showMissingScriptsMessage(missing) {
+      try {
+        document.documentElement.classList.remove('hyna-entering', 'hyna-reveal', 'hyna-anim-prep', 'hyna-anim-go');
+        const host = document.getElementById('v-dashboard') || document.body;
+        if (!host) return;
+        const msg = document.createElement('div');
+        msg.style.cssText = 'margin:24px auto;max-width:620px;padding:20px 24px;border-radius:16px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font:14px/1.6 system-ui,sans-serif';
+        msg.innerHTML = `<strong style="display:block;font-size:16px;margin-bottom:6px">Portal scripts failed to load (${missing.join(', ')})</strong>` +
+          `<div>Tried loading from <code>${HYNA_BASE}</code>. Start from <code>${HYNA_BASE}index.html</code> and ensure the server is serving the portal files.</div>`;
+        host.innerHTML = '';
+        host.appendChild(msg);
+      } catch (e) { }
+    }
+
     function enforceAuthenticatedSession() {
-      const verified = sessionStorage.getItem("hyna_auth_verified") === "1";
-      const email = (sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
-      const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
-      const isAllowed = verified && email && actor && (HynaDB.isAdmin(actor) || actor.authenticated === true);
-      if (!isAllowed) {
-        try {
-          sessionStorage.removeItem("hyna_auth_verified");
-          sessionStorage.removeItem("hyna_role");
-          sessionStorage.removeItem("hyna_user_email");
-          sessionStorage.removeItem("hyna_user_id");
-          sessionStorage.removeItem("hyna_user_name");
-        } catch (e) { }
+      if (typeof HynaSecurity === "undefined") {
+        showMissingScriptsMessage(typeof HynaSupabase === "undefined" ? ["HynaSecurity", "HynaSupabase"] : ["HynaSecurity"]);
+        return false;
+      }
+      const authSess = HynaSecurity.getStoredAuthSession();
+      const hasToken = Boolean(authSess && authSess.access_token && (!authSess.expires_at || authSess.expires_at > Date.now()));
+      const email = (sessionStorage.getItem("hyna_user_email") || (authSess && authSess.email) || "").trim().toLowerCase();
+      if (!hasToken || !email) {
+        if (typeof HynaSecurity !== "undefined") HynaSecurity.clearAllAuthState();
         if (window.location && typeof window.location.replace === "function") {
-          window.location.replace("/office/index.html");
+          window.location.replace(HYNA_BASE + "index.html");
         }
         return false;
+      }
+      if (typeof HynaSecurity !== "undefined") {
+        HynaSecurity.verifyServerSession(["employee", "ceo", "admin"]).then(res => {
+          if (!res || !res.ok) {
+            HynaSecurity.performLogout(HYNA_BASE + "index.html");
+          } else {
+            sessionStorage.setItem("hyna_role", res.role);
+            sessionStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
+          }
+        }).catch(() => {
+          HynaSecurity.performLogout(HYNA_BASE + "index.html");
+        });
+        HynaSecurity.initIdleMonitor();
       }
       return true;
     }
 
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted && typeof HynaSecurity !== "undefined" && !HynaSecurity.getStoredAuthSession()) {
+        window.location.replace(HYNA_BASE + "index.html");
+      }
+    });
+
     /* Initialize Application */
     if (enforceAuthenticatedSession()) {
+      if (typeof HynaSupabase === "undefined") {
+        showMissingScriptsMessage(["HynaSupabase"]);
+      }
       syncEmployeeShellIdentity();
       renderEmployees();
     }
@@ -11725,6 +13507,10 @@ Chief Executive Officer | HynaStudio`;
 
     var _hynaLastCloudPullAt = 0;
     function refreshEmployeeCloudSync() {
+      if (window._hynaFilePickerOpen) {
+        setTimeout(() => { window._hynaFilePickerOpen = false; }, 1500);
+        return;
+      }
       if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.pullFromCloud !== "function") return;
       const now = Date.now();
       if (now - _hynaLastCloudPullAt < 1000) return;

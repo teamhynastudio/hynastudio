@@ -192,7 +192,7 @@ CREATE TABLE IF NOT EXISTS public.ide_audit_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Row-Level Security Policies (for portal + metadata extension sync)
+-- Row-Level Security Policies (identity-scoped; run supabase_security_migration.sql for full RPCs)
 DO $$
 DECLARE
   t text;
@@ -211,10 +211,7 @@ DECLARE
 BEGIN
   FOREACH t IN ARRAY tbls LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', t);
+    EXECUTE format('REVOKE ALL ON public.%I FROM anon;', t);
     EXECUTE format('DROP POLICY IF EXISTS "Allow full IDE portal access" ON public.%I;', t);
-    EXECUTE format(
-      'CREATE POLICY "Allow full IDE portal access" ON public.%I FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);',
-      t
-    );
   END LOOP;
 END $$;

@@ -1,7 +1,9 @@
 const fs = require('fs');
 
 console.log("Reading dashboard.html...");
-let html = fs.readFileSync('/Users/mac/hynastudio-office/dashboard.html', 'utf8');
+const path = require('path');
+const TARGET_FILE = process.env.HYNA_TARGET_HTML || path.join(__dirname, 'admin.html');
+let html = fs.readFileSync(TARGET_FILE, 'utf8');
 
 // 1. Update seedDefaultCompanyData to check deleted_project_ids
 const oldSeedCheck = `let agenta = db.projects.find(p => p.id === "proj_agenta" || p.key === "AGENTA");
@@ -133,5 +135,5 @@ if (html.includes(oldWsTopBarRight)) {
   console.log("Added Delete button to Project Workspace top bar for CEO.");
 }
 
-fs.writeFileSync('/Users/mac/hynastudio-office/dashboard.html', html);
+fs.writeFileSync(TARGET_FILE, html);
 console.log("dashboard.html updated successfully with project delete feature!");

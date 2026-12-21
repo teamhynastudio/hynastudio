@@ -4,8 +4,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co https://api.emailjs.com; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>HynaStudio – Welcome Back</title>
-  <link rel="preload" as="image" href="/office/assets/hyna_logo.jpg">
+  <script>
+    (function () {
+      var p = location.pathname;
+      if (p === '/office' || p.indexOf('/office/') === 0) {
+        window.HYNA_BASE = '/office/';          // Vercel and repo-root servers (keep production unchanged)
+      } else {
+        window.HYNA_BASE = p.substring(0, p.lastIndexOf('/') + 1);  // folder of the current page
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      function resolveScriptUrl(file) {
+        var rel = HYNA_BASE + file;
+        try { return new URL(rel, location.href).href; } catch (e) { return rel; }
+      }
+      function checkScripts() {
+        var missingFiles = [];
+        if (!window.HynaSecurity) missingFiles.push(resolveScriptUrl('hyna_security.js'));
+        if (!window.HynaSupabase) missingFiles.push(resolveScriptUrl('hyna_supabase.js'));
+        if (!missingFiles.length) return;
+        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '), '| page:', location.href, '| HYNA_BASE:', HYNA_BASE);
+        if (document.getElementById('hyna-head-script-error')) return;
+        var banner = document.createElement('div');
+        banner.id = 'hyna-head-script-error';
+        banner.setAttribute('role', 'alert');
+        banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7ff;color:#111827;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:600px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
+        var title = document.createElement('h2');
+        title.style.cssText = 'margin:0 0 10px;font-size:18px;color:#b91c1c;';
+        title.textContent = 'Portal scripts failed to load';
+        var msg = document.createElement('p');
+        msg.style.cssText = 'margin:0 0 12px;font-size:14px;line-height:1.55;color:#374151;';
+        msg.textContent = location.protocol === 'file:'
+          ? 'Open this page through Live Server (Go Live), not by double-clicking the file.'
+          : ('Script failed to load. Start from ' + HYNA_BASE + 'index.html.');
+        var detail = document.createElement('div');
+        detail.style.cssText = 'margin:0;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;text-align:left;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;';
+        detail.textContent = 'Page: ' + location.href + ' | HYNA_BASE: ' + HYNA_BASE + ' | Failed: ' + missingFiles.join(', ');
+        box.appendChild(title);
+        box.appendChild(msg);
+        box.appendChild(detail);
+        banner.appendChild(box);
+        (document.body || document.documentElement).appendChild(banner);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkScripts);
+      } else {
+        checkScripts();
+      }
+    })();
+  </script>
+  <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
@@ -1356,7 +1410,7 @@
       <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i>
       <i class="blob b5"></i><i class="blob b6"></i><i class="blob b7"></i>
       <div class="logo-wrap">
-        <img class="logo-img" src="/office/assets/hyna_logo.jpg" alt="HynaStudio">
+        <img class="logo-img" data-hyna-src="assets/hyna_logo.jpg" alt="HynaStudio">
         <span class="logo-text">HYNA<span>STUDIO</span></span>
       </div>
     </section>
@@ -1506,7 +1560,7 @@
   <div class="hyna-splash-transition" id="hynaSplashTransition" aria-hidden="true">
     <div class="hyna-splash-core">
       <div class="hyna-splash-mark-wrap">
-        <img class="hyna-splash-mark" src="/office/assets/hyna_logo.jpg" decoding="sync" loading="eager"
+        <img class="hyna-splash-mark" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
           alt="HynaStudio Logo">
       </div>
       <div class="hyna-splash-word" id="hynaSplashWord">
@@ -1514,7 +1568,15 @@
       </div>
     </div>
   </div>
-  <script src="/office/hyna_supabase.js"></script>
+  <script>
+    document.querySelectorAll('img[data-hyna-src]').forEach(function (el) {
+      el.src = HYNA_BASE + el.getAttribute('data-hyna-src');
+    });
+    if (typeof document.write === 'function') {
+      document.write('<script src="' + HYNA_BASE + 'hyna_security.js"><\/script>');
+      document.write('<script src="' + HYNA_BASE + 'hyna_supabase.js"><\/script>');
+    }
+  </script>
   <script>
     (function () {
       var dotsHost = document.getElementById('dots');
@@ -1555,13 +1617,6 @@
 
       var pendingResetEmployee = null;
 
-      // Authorized CEO/Admin credentials
-      var adminCreds = {
-        'vigneshvelappan73051@gmail.com': { pass: 'ceo@2026', role: 'ceo', name: 'Vignesh (CEO)' },
-        'ceo@hynastudio.com': { pass: 'ceo@2026', role: 'ceo', name: 'Vignesh (CEO)' },
-        'admin@hynastudio.com': { pass: 'admin@2026', role: 'admin', name: 'Hyna Studio Admin' }
-      };
-
       // Start with empty fields on page load
       emailInput.value = '';
       pw.value = '';
@@ -1571,7 +1626,7 @@
       var splashLetters = splashWord ? Array.prototype.slice.call(splashWord.querySelectorAll('span')) : [];
 
       function navigateWithSplash(triggerBtn, targetUrl) {
-        var dest = targetUrl || '/office/employee.html';
+        var dest = targetUrl || (HYNA_BASE + 'employee.html');
         try {
           sessionStorage.setItem('hyna_transition_in', '1');
         } catch (err) { }
@@ -1649,7 +1704,15 @@
         }
       }, 150);
 
-      forgotBtn.addEventListener('click', function () {
+      forgotBtn.addEventListener('click', async function () {
+        var cleanEmail = emailInput.value.trim().toLowerCase();
+        if (cleanEmail && isValidEmail(cleanEmail) && typeof HynaSecurity !== 'undefined') {
+          var resetRes = await HynaSecurity.sendPasswordReset(cleanEmail);
+          forgotNotice.textContent = resetRes.ok ? resetRes.message : (resetRes.error || 'Unable to process reset request.');
+          forgotNotice.classList.add('show');
+          return;
+        }
+        forgotNotice.textContent = 'Enter your corporate email above and click Forgot password to receive a Supabase Auth reset link.';
         forgotNotice.classList.toggle('show');
       });
 
@@ -1744,77 +1807,40 @@
 
         if (!valid) return;
 
-        var adminAccount = adminCreds[cleanEmail] || null;
-        var matchedEmp = findEmployeeByEmail(cleanEmail);
-
-        if (!adminAccount && typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
-          var needsCloudSync = !matchedEmp || (!matchedEmp.temp_password && !matchedEmp.password) || (enteredPass !== matchedEmp.password && enteredPass !== matchedEmp.temp_password);
-          if (needsCloudSync) {
-            cta.classList.add('loading');
-            try {
-              await HynaSupabase.syncLoginDirectory();
-            } catch (err) { }
-            cta.classList.remove('loading');
-            matchedEmp = findEmployeeByEmail(cleanEmail);
-          }
+        if (typeof HynaSecurity === 'undefined') {
+          pwError.textContent = "Security module unavailable. Refresh the page.";
+          pwError.classList.add('show');
+          return;
         }
 
-        if (adminAccount) {
-          if (enteredPass !== adminAccount.pass) {
-            pw.classList.add('input-error');
-            pwError.textContent = "Incorrect password for CEO / Admin account";
-            pwError.classList.add('show');
-            return;
+        cta.classList.add('loading');
+        var authRes = await HynaSecurity.signInWithPassword(cleanEmail, enteredPass);
+        if (!authRes.ok) {
+          cta.classList.remove('loading');
+          pw.classList.add('input-error');
+          pwError.textContent = authRes.error || "Invalid credentials";
+          pwError.classList.add('show');
+          return;
+        }
+
+        var verifiedRole = HynaSecurity.deriveRoleFromVerifiedUser(authRes.user);
+        if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
+          try { await HynaSupabase.syncLoginDirectory(); } catch (err) {
+            if (typeof console !== 'undefined' && console.warn) console.warn('[Login] Directory sync warning:', err && err.message ? err.message : err);
           }
-        } else if (matchedEmp) {
+        }
+        var matchedEmp = findEmployeeByEmail(cleanEmail);
+        if (verifiedRole === 'employee' && matchedEmp) {
           var empStatus = String(matchedEmp.status || '').toLowerCase();
           if (empStatus === 'inactive' || empStatus === 'terminated' || empStatus === 'suspended') {
+            cta.classList.remove('loading');
+            await HynaSecurity.performLogout(HYNA_BASE + 'index.html');
             emailInput.classList.add('input-error');
             emailError.textContent = "This employee account is inactive. Contact Admin.";
             emailError.classList.add('show');
             return;
           }
-          if (matchedEmp.password && enteredPass === matchedEmp.password) {
-            // Permanent password matched: sign in directly
-          } else if (matchedEmp.temp_password) {
-            if (enteredPass === matchedEmp.temp_password) {
-              // Valid temporary password: prompt create new password
-              cta.classList.add('loading');
-              setTimeout(function () {
-                cta.classList.remove('loading');
-                switchToCreatePasswordView(matchedEmp);
-              }, 600);
-              return;
-            }
-            pw.classList.add('input-error');
-            pwError.textContent = matchedEmp.password
-              ? "Incorrect password for this corporate account"
-              : "Incorrect temporary password. Check your invitation email.";
-            pwError.classList.add('show');
-            return;
-          } else if (matchedEmp.password) {
-            if (enteredPass !== matchedEmp.password) {
-              pw.classList.add('input-error');
-              pwError.textContent = "Incorrect password for this corporate account";
-              pwError.classList.add('show');
-              return;
-            }
-          } else {
-            pw.classList.add('input-error');
-            pwError.textContent = "Account pending activation. Ask Admin to send your temporary password.";
-            pwError.classList.add('show');
-            return;
-          }
-        } else {
-          // Third-party / unregistered email is non-authenticated
-          emailInput.classList.add('input-error');
-          emailError.textContent = "Non-authenticated: Only employees added by Admin can sign in.";
-          emailError.classList.add('show');
-          return;
         }
-
-        // Show loading state
-        cta.classList.add('loading');
 
         try {
           if (rememberMe && rememberMe.checked) {
@@ -1822,25 +1848,30 @@
           } else {
             localStorage.removeItem('hyna_remember_email');
           }
-        } catch (err) { }
+        } catch (err) { /* ignore storage errors */ }
 
-        // Resolve authenticated identity from Admin account or Admin-added employee directory
-        setTimeout(function () {
-          var isAdminAccount = !!adminAccount;
-          var role = isAdminAccount ? adminAccount.role : 'employee';
-          sessionStorage.setItem('hyna_auth_verified', '1');
-          sessionStorage.setItem('hyna_role', role);
-          sessionStorage.setItem('hyna_user_email', cleanEmail);
-          if (isAdminAccount) {
-            sessionStorage.setItem('hyna_user_id', role === 'admin' ? 'admin' : 'ceo');
-            sessionStorage.setItem('hyna_user_name', adminAccount.name);
-          } else {
-            sessionStorage.setItem('hyna_user_id', matchedEmp.id);
-            sessionStorage.setItem('hyna_user_name', matchedEmp.name);
-          }
-          var destPath = isAdminAccount ? (role === 'admin' ? '/office/admin-portal.html' : '/office/admin.html') : '/office/employee.html';
-          navigateWithSplash(cta, destPath);
-        }, 450);
+        var displayName = (authRes.user && authRes.user.user_metadata && authRes.user.user_metadata.name)
+          || (matchedEmp && matchedEmp.name)
+          || (verifiedRole === 'ceo' ? 'Vignesh (CEO)' : (verifiedRole === 'admin' ? 'Hyna Studio Admin' : cleanEmail));
+        var displayId = (matchedEmp && matchedEmp.id)
+          || (authRes.user && authRes.user.id)
+          || (verifiedRole === 'admin' ? 'admin' : (verifiedRole === 'ceo' ? 'ceo' : cleanEmail));
+
+        sessionStorage.setItem('hyna_role', verifiedRole);
+        sessionStorage.setItem('hyna_user_email', cleanEmail);
+        sessionStorage.setItem('hyna_user_id', displayId);
+        sessionStorage.setItem('hyna_user_name', displayName);
+
+        if (matchedEmp && matchedEmp.must_change_password) {
+          cta.classList.remove('loading');
+          switchToCreatePasswordView(matchedEmp);
+          return;
+        }
+
+        var destPath = verifiedRole === 'admin'
+          ? (HYNA_BASE + 'admin-portal.html')
+          : (verifiedRole === 'ceo' ? (HYNA_BASE + 'admin.html') : (HYNA_BASE + 'employee.html'));
+        navigateWithSplash(cta, destPath);
       });
 
       function switchToCreatePasswordView(emp) {
@@ -1882,33 +1913,42 @@
 
         saveNewPwBtn.classList.add('loading');
 
+        if (typeof HynaSecurity !== 'undefined') {
+          var upd = await HynaSecurity.updateAuthenticatedPassword(p1);
+          if (!upd.ok) {
+            saveNewPwBtn.classList.remove('loading');
+            newPwInput.classList.add('input-error');
+            newPwError.textContent = upd.error || 'Failed to update password';
+            newPwError.classList.add('show');
+            return;
+          }
+        }
+
         var db = getDirectoryDb();
         var emp = (db.employees || []).find(function (e) {
           return e.id === pendingResetEmployee.id || (e.email || '').toLowerCase() === pendingResetEmployee.email.toLowerCase();
         });
 
         if (emp) {
-          emp.password = p1;
-          emp.temp_password = null;
+          delete emp.password;
+          delete emp.temp_password;
           emp.has_temporary_password = false;
           emp.must_change_password = false;
           emp.password_updated_at = new Date().toISOString();
           localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
         }
+
         if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
           try {
-            await HynaSupabase.saveEmployeePassword(pendingResetEmployee.email, p1);
-          } catch (err) { }
+            await HynaSupabase.saveEmployeePassword((emp && emp.email) || pendingResetEmployee.email);
+          } catch (err) {
+            if (typeof console !== 'undefined' && console.warn) {
+              console.warn('[Login] Failed to persist password reset flag to Supabase:', err && err.message ? err.message : err);
+            }
+          }
         }
 
-        // Sign in directly to employee workspace
-        sessionStorage.setItem('hyna_auth_verified', '1');
-        sessionStorage.setItem('hyna_role', 'employee');
-        sessionStorage.setItem('hyna_user_email', pendingResetEmployee.email.toLowerCase());
-        sessionStorage.setItem('hyna_user_id', pendingResetEmployee.id);
-        sessionStorage.setItem('hyna_user_name', pendingResetEmployee.name);
-
-        navigateWithSplash(saveNewPwBtn, '/office/employee.html');
+        navigateWithSplash(saveNewPwBtn, HYNA_BASE + 'employee.html');
       });
 
       // Allow Enter key to submit
@@ -1921,6 +1961,19 @@
           }
         }
       });
+
+      if (typeof HynaSecurity === 'undefined' || typeof HynaSupabase === 'undefined') {
+        var missingScripts = [];
+        if (typeof HynaSecurity === 'undefined') missingScripts.push('HynaSecurity');
+        if (typeof HynaSupabase === 'undefined') missingScripts.push('HynaSupabase');
+        var formHost = document.querySelector('.form') || document.body;
+        if (formHost) {
+          var banner = document.createElement('div');
+          banner.style.cssText = 'margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font:13px/1.5 Inter,system-ui,sans-serif';
+          banner.innerHTML = '<strong>Portal scripts failed to load (' + missingScripts.join(', ') + ').</strong> Start from <code>' + HYNA_BASE + 'index.html</code>.';
+          formHost.prepend(banner);
+        }
+      }
 
       if (typeof HynaSupabase !== "undefined") {
         HynaSupabase.syncLoginDirectory();
