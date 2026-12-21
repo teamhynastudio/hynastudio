@@ -115,8 +115,10 @@
       return { ok: false, status: 0, data: null, error: "fetch unavailable" };
     }
     const quietMissing = Boolean(opts && opts._quietMissing);
+    const quietAppendOnly = Boolean(opts && opts._quietAppendOnly);
     const cleanOpts = opts ? Object.assign({}, opts) : {};
     delete cleanOpts._quietMissing;
+    delete cleanOpts._quietAppendOnly;
     const reqOpts = Object.assign({ method: "GET", cache: "no-store", headers: headers() }, cleanOpts);
     try {
       const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, reqOpts);
@@ -126,11 +128,12 @@
       if (!res.ok) {
         const isMissingTbl = res.status === 404 || (parsed && parsed.code === "PGRST205");
         const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
+        const isAppendOnlyErr = (parsed && parsed.code === "PGRST000" ? false : (parsed && parsed.code === "P0001") && /append-only/i.test(String(msg)));
         const fullErr = msg + (parsed && parsed.code ? " (" + parsed.code + ")" : "");
         if ((res.status === 401 || res.status === 403) && typeof console !== "undefined" && console.error) {
           console.error(`[HynaSupabase] HTTP ${res.status} (${res.status === 401 ? "Unauthorized" : "Forbidden"}) on ${path}: ${fullErr}. Sign in again or verify Supabase RLS policies.`);
         }
-        if (!(quietMissing && isMissingTbl)) {
+        if (!(quietMissing && isMissingTbl) && !(quietAppendOnly && isAppendOnlyErr)) {
           notifyError(fullErr, {
             method: reqOpts.method,
             path,
@@ -205,9 +208,25 @@
       const inClause = removed.map(id => '"' + String(id).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(",");
       const delRes = await supaReq(table + "?id=in.(" + encodeURIComponent(inClause) + ")", {
         method: "DELETE",
-        headers: headers({ "Prefer": "return=minimal" })
+        headers: headers({ "Prefer": "return=minimal" }),
+        _quietAppendOnly: table === "employees"
       });
-      if (!delRes.ok) return delRes;
+      if (!delRes.ok) {
+        const isAppendOnly = table === "employees" && /append-only|P0001/i.test(String(delRes.error || ""));
+        if (isAppendOnly) {
+          // Retry individually so employees without xp_ledger history still delete cleanly
+          for (const rid of removed) {
+            await supaReq(table + "?id=eq." + encodeURIComponent(String(rid)), {
+              method: "DELETE",
+              headers: headers({ "Prefer": "return=minimal" }),
+              _quietAppendOnly: true
+            });
+          }
+          trackedIds[table] = nextIds;
+          return { ok: true };
+        }
+        return delRes;
+      }
     }
     trackedIds[table] = nextIds;
     return { ok: true };

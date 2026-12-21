@@ -264,11 +264,18 @@ REVOKE ALL ON FUNCTION public.manual_adjust_xp(TEXT, INT, TEXT, TEXT)
   FROM PUBLIC, anon, authenticated;
 
 -- 8. Enforce strict append-only immutability on xp_ledger
+-- Direct UPDATE/DELETE is always blocked; DELETE is only permitted when
+-- triggered by ON DELETE CASCADE after the parent public.employees row is gone.
 CREATE OR REPLACE FUNCTION public.hyna_xp_ledger_immutable()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  IF TG_OP = 'DELETE' AND NOT EXISTS (
+    SELECT 1 FROM public.employees e WHERE e.id = OLD.employee_id
+  ) THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION 'xp_ledger is append-only; % is not allowed', TG_OP;
 END;
 $$;
