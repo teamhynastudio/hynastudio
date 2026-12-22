@@ -2227,9 +2227,9 @@
     /* Kanban 5-column layout */
     .ws-kanban-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(220px, 1fr));
-      gap: 14px;
-      align-items: start;
+      grid-template-columns: repeat(5, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: stretch;
       overflow-x: auto;
       padding-bottom: 14px;
     }
@@ -2240,6 +2240,8 @@
       border-radius: 14px;
       padding: 12px;
       min-height: 480px;
+      min-width: 0;
+      height: 100%;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -2261,6 +2263,10 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      overflow-wrap: anywhere;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
       display: flex;
       flex-direction: column;
@@ -6630,8 +6636,11 @@
         if (!project) throw new Error("Project not found");
         project.tasks = project.tasks || [];
         const key = project.key || "PROJ";
-        const maxNum = project.tasks.reduce((max, t) => {
-          const match = String(t.id).match(/\d+/);
+        const allWithKey = (db.projects || []).flatMap(pr => pr.tasks || []).concat(project.tasks || []);
+        const maxNum = allWithKey.reduce((max, t) => {
+          const tid = String(t.id || "");
+          if (!tid.startsWith(key + "-")) return max;
+          const match = tid.match(/\d+/);
           return match ? Math.max(max, parseInt(match[0], 10)) : max;
         }, 100);
         const newId = key + "-" + (maxNum + 1);
@@ -6664,7 +6673,7 @@
         project.completed_tasks = completedCount;
         project.total_tasks = project.tasks.length;
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
-        this.save(db);
+        this.save(db, { immediate: true });
         return newTask;
       },
 
@@ -6851,7 +6860,7 @@
 
       save(db, opts) {
         localStorage.setItem(DB_KEY, JSON.stringify(db));
-        if (!(opts && opts.skipCloud) && typeof HynaSupabase !== "undefined") HynaSupabase.pushFullDB(db);
+        if (!(opts && opts.skipCloud) && typeof HynaSupabase !== "undefined") HynaSupabase.pushFullDB(db, Boolean(opts && opts.immediate));
       },
 
       resolveCurrentUser() {
