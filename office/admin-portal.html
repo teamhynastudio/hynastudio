@@ -2449,7 +2449,10 @@
       grid-template-columns: 1fr 200px;
       gap: 32px;
       align-items: center;
-      background: #add8f7;
+      background:
+        radial-gradient(ellipse 68% 95% at 14% 18%, rgba(196, 243, 255, 0.92) 0%, rgba(132, 219, 249, 0.55) 38%, rgba(34, 155, 212, 0) 72%),
+        radial-gradient(ellipse 75% 85% at 96% 94%, #000000 0%, #031524 38%, rgba(7, 52, 86, 0) 74%),
+        linear-gradient(118deg, #a7e4fa 0%, #55c0eb 26%, #1889c5 54%, #094976 78%, #020c16 100%);
       color: #0f2a43;
       border-radius: 20px;
       padding: 0 40px;
@@ -18789,6 +18792,10 @@ Enterprise Administration Team`;
     if (typeof HynaSupabase !== "undefined") {
       HynaSupabase.init({
         onHydrated: () => {
+          const contentEl = document.querySelector(".content-area");
+          const savedScrollTop = contentEl ? contentEl.scrollTop : 0;
+          const kbGrid = document.querySelector(".ws-kanban-grid");
+          const savedKbLeft = kbGrid ? kbGrid.scrollLeft : 0;
           if (typeof syncEFromDB === "function") syncEFromDB();
           if (typeof renderEmployees === "function") renderEmployees();
           if (typeof syncCeoShellIdentity === "function") syncCeoShellIdentity();
@@ -18800,6 +18807,9 @@ Enterprise Administration Team`;
           else if (curTab === "leaves" && typeof renderLeavesSection === "function") renderLeavesSection();
           else if (curTab === "ide" && typeof renderIdeIntegrationSection === "function") renderIdeIntegrationSection();
           else if (typeof renderAdminModule === "function") renderAdminModule(curTab, curTab);
+          if (contentEl && savedScrollTop > 0) contentEl.scrollTop = savedScrollTop;
+          const newKbGrid = document.querySelector(".ws-kanban-grid");
+          if (newKbGrid && savedKbLeft > 0) newKbGrid.scrollLeft = savedKbLeft;
         },
         onError: (msg) => {
           if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {

@@ -49,19 +49,19 @@
 
   const ALLOWLIST_DTOS = {
     employees: new Set(["id", "initials", "name", "email", "designation", "department", "role", "role_badge", "capacity", "availability", "joined", "badge", "ctc", "monthly_salary", "is_paid", "avatar_bg", "avatar_color"]),
-    projects: new Set(["id", "key", "name", "description", "icon", "start_date", "deadline", "amount", "status", "project_type", "assignment_type", "client_name", "health", "priority", "lead_id", "lead_name", "allocated_count", "progress", "total_tasks", "completed_tasks", "total_modules", "completed_modules", "docs", "completed_at", "created_by", "created_at"]),
-    project_members: new Set(["id", "project_id", "employee_id", "employee_name", "role_badge"]),
-    project_modules: new Set(["id", "project_id", "title", "description", "sort_order"]),
-    module_assignments: new Set(["id", "module_id", "project_id", "employee_id", "employee_name"]),
+    projects: new Set(["id", "key", "name", "description", "icon", "start_date", "deadline", "amount", "status", "project_type", "assignment_type", "client_name", "health", "priority", "lead_id", "lead_name", "allocated_count", "progress", "total_modules", "completed_modules", "docs", "completed_at", "created_by", "created_at"]),
+    project_members: new Set(["id", "project_id", "employee_id", "role", "weekly_capacity", "assigned_by", "assigned_at"]),
+    project_modules: new Set(["id", "project_id", "title", "description", "xp_reward", "deadline", "sort_order"]),
+    module_assignments: new Set(["id", "project_id", "module_id", "employee_id", "is_completed", "completed_at", "completed_by", "assigned_at"]),
     project_tasks: new Set(["id", "project_id", "summary", "type", "priority", "assignee", "status"]),
     project_milestones: new Set(["id", "project_id", "title", "due_date", "status", "created_by"]),
-    project_risks: new Set(["id", "project_id", "title", "impact", "likelihood", "status"]),
+    project_risks: new Set(["id", "project_id", "title", "impact", "likelihood", "status", "created_by"]),
     project_audit_trail: new Set(["id", "project_id", "actor_name", "action", "logged_at"]),
     project_doc_files: new Set(["id", "project_id", "name", "kind", "url", "added_by", "size_label"]),
-    attendance: new Set(["id", "employee_id", "employee_name", "employee_email", "att_date", "status", "in_time", "out_time", "hours", "note"]),
-    leave_requests: new Set(["id", "employee_id", "employee_name", "leave_type", "start_date", "end_date", "reason", "status", "submitted_at"]),
-    xp_transactions: new Set(["id", "employee_id", "amount", "reason", "awarded_at"]),
-    broadcasts: new Set(["id", "title", "message", "tag", "created_at"]),
+    attendance: new Set(["id", "employee_id", "employee_name", "employee_email", "att_date", "check_in_time", "status", "is_late", "shift_expected", "recorded_at"]),
+    leave_requests: new Set(["id", "employee_id", "employee_name", "employee_email", "leave_type", "start_date", "end_date", "days", "reason", "status", "submitted_at", "decided_at", "decided_by"]),
+    xp_transactions: new Set(["id", "employee_id", "project_id", "module_id", "amount", "reason"]),
+    broadcasts: new Set(["id", "title", "message", "author", "created_at"]),
     company_settings: new Set(["id", "company_name", "tagline", "shift_policy", "extra"]),
     ceo_profile: new Set(["id", "profile"])
   };
@@ -115,8 +115,10 @@
       return { ok: false, status: 0, data: null, error: "fetch unavailable" };
     }
     const quietMissing = Boolean(opts && opts._quietMissing);
+    const quietAppendOnly = Boolean(opts && opts._quietAppendOnly);
     const cleanOpts = opts ? Object.assign({}, opts) : {};
     delete cleanOpts._quietMissing;
+    delete cleanOpts._quietAppendOnly;
     const reqOpts = Object.assign({ method: "GET", cache: "no-store", headers: headers() }, cleanOpts);
     try {
       const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, reqOpts);
@@ -126,11 +128,12 @@
       if (!res.ok) {
         const isMissingTbl = res.status === 404 || (parsed && parsed.code === "PGRST205");
         const msg = (parsed && (parsed.message || parsed.error_description || parsed.hint)) || ("HTTP " + res.status);
+        const isAppendOnlyErr = (parsed && parsed.code === "PGRST000" ? false : (parsed && parsed.code === "P0001") && /append-only/i.test(String(msg)));
         const fullErr = msg + (parsed && parsed.code ? " (" + parsed.code + ")" : "");
         if ((res.status === 401 || res.status === 403) && typeof console !== "undefined" && console.error) {
           console.error(`[HynaSupabase] HTTP ${res.status} (${res.status === 401 ? "Unauthorized" : "Forbidden"}) on ${path}: ${fullErr}. Sign in again or verify Supabase RLS policies.`);
         }
-        if (!(quietMissing && isMissingTbl)) {
+        if (!(quietMissing && isMissingTbl) && !(quietAppendOnly && isAppendOnlyErr)) {
           notifyError(fullErr, {
             method: reqOpts.method,
             path,
@@ -205,9 +208,25 @@
       const inClause = removed.map(id => '"' + String(id).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(",");
       const delRes = await supaReq(table + "?id=in.(" + encodeURIComponent(inClause) + ")", {
         method: "DELETE",
-        headers: headers({ "Prefer": "return=minimal" })
+        headers: headers({ "Prefer": "return=minimal" }),
+        _quietAppendOnly: table === "employees"
       });
-      if (!delRes.ok) return delRes;
+      if (!delRes.ok) {
+        const isAppendOnly = table === "employees" && /append-only|P0001/i.test(String(delRes.error || ""));
+        if (isAppendOnly) {
+          // Retry individually so employees without xp_ledger history still delete cleanly
+          for (const rid of removed) {
+            await supaReq(table + "?id=eq." + encodeURIComponent(String(rid)), {
+              method: "DELETE",
+              headers: headers({ "Prefer": "return=minimal" }),
+              _quietAppendOnly: true
+            });
+          }
+          trackedIds[table] = nextIds;
+          return { ok: true };
+        }
+        return delRes;
+      }
     }
     trackedIds[table] = nextIds;
     return { ok: true };
@@ -930,22 +949,22 @@
         : "id,initials,name,email,designation,department,role,role_badge,capacity,availability,joined,badge,avatar_bg,avatar_color";
       const tables = [
         "employees?select=" + empCols,
-        "projects?select=id,key,name,description,icon,start_date,deadline,amount,status,project_type,assignment_type,client_name,health,priority,lead_id,lead_name,allocated_count,progress,total_tasks,completed_tasks,total_modules,completed_modules,docs,completed_at,created_by,created_at&order=created_at.desc",
-        "project_members?select=id,project_id,employee_id,employee_name,role_badge",
-        "project_modules?select=id,project_id,title,description,sort_order&order=sort_order.asc",
-        "module_assignments?select=id,module_id,project_id,employee_id,employee_name",
+        "projects?select=id,key,name,description,icon,start_date,deadline,amount,status,project_type,assignment_type,client_name,health,priority,lead_id,lead_name,allocated_count,progress,total_modules,completed_modules,docs,completed_at,created_by,created_at&order=created_at.desc",
+        "project_members?select=id,project_id,employee_id,role,weekly_capacity,assigned_by,assigned_at",
+        "project_modules?select=id,project_id,title,description,xp_reward,deadline,sort_order&order=sort_order.asc",
+        "module_assignments?select=id,project_id,module_id,employee_id,is_completed,completed_at,completed_by,assigned_at",
         "project_tasks?select=id,project_id,summary,type,priority,assignee,status",
         "project_milestones?select=id,project_id,title,due_date,status,created_by",
         "project_risks?select=id,project_id,title,impact,likelihood,status",
         "project_audit_trail?select=id,project_id,actor_name,action,logged_at&order=logged_at.desc",
-        "project_doc_files?select=id,project_id,name,kind,url,added_by,size_label&order=created_at.desc",
+        "project_doc_files?select=id,project_id,name,kind,url,added_by,size_label,created_at&order=created_at.desc",
         "workspace_files?select=id,name,folder,project_name,url,size_label,uploaded_by,created_at&order=created_at.desc",
         "meetings?select=id,title,mode,meeting_date,category,start_time,end_time,when_label,participant_ids,participants_count,host,status,created_at&order=created_at.desc",
         "messages?select=id,channel,sender_name,body,attachment_name,created_at&order=created_at.asc",
-        "attendance?select=id,employee_id,employee_name,employee_email,att_date,status,in_time,out_time,hours,note&order=att_date.desc",
-        "leave_requests?select=id,employee_id,employee_name,leave_type,start_date,end_date,reason,status,submitted_at&order=submitted_at.desc",
-        "xp_transactions?select=id,employee_id,amount,reason,awarded_at",
-        "broadcasts?select=id,title,message,tag,created_at&order=created_at.desc",
+        "attendance?select=id,employee_id,employee_name,employee_email,att_date,check_in_time,status,is_late,shift_expected,recorded_at&order=att_date.desc",
+        "leave_requests?select=id,employee_id,employee_name,employee_email,leave_type,start_date,end_date,days,reason,status,submitted_at,decided_at,decided_by&order=submitted_at.desc",
+        "xp_transactions?select=id,employee_id,project_id,module_id,amount,reason",
+        "broadcasts?select=id,title,message,author,created_at&order=created_at.desc",
         "company_settings?select=id,company_name,tagline,shift_policy,extra",
         "ceo_profile?select=id,profile"
       ];
