@@ -417,6 +417,40 @@
     }
   }
 
+  async function provisionEmployeeAuth(email, password, name) {
+    const cleanEmail = sanitizeText(email, 160).toLowerCase();
+    const cleanPass = String(password || "").trim();
+    if (!cleanEmail || !cleanPass) {
+      return { ok: false, error: "Email and temporary password are required." };
+    }
+    const cfg = getSupabaseConfig();
+    if (typeof global.fetch !== "function") {
+      return { ok: false, error: "Network client unavailable." };
+    }
+    try {
+      const res = await global.fetch(cfg.url + "/auth/v1/signup", {
+        method: "POST",
+        headers: buildAuthHeaders(),
+        body: JSON.stringify({
+          email: cleanEmail,
+          password: cleanPass,
+          data: { name: sanitizeText(name || "", 120), role: "employee" }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (data && (data.msg || data.error_description || data.message)) || ("HTTP " + res.status);
+        if (/already registered|already exists/i.test(msg)) {
+          return { ok: true, alreadyExists: true };
+        }
+        return { ok: false, error: msg };
+      }
+      return { ok: true, user: data.user || null };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || "Failed to provision auth user" };
+    }
+  }
+
   async function sendPasswordReset(email) {
     const cleanEmail = sanitizeText(email, 160).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -527,6 +561,7 @@
     verifyServerSession,
     deriveRoleFromVerifiedUser,
     sendPasswordReset,
+    provisionEmployeeAuth,
     updateAuthenticatedPassword,
     performLogout,
     initIdleMonitor,

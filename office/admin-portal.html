@@ -14706,6 +14706,13 @@ Enterprise Administration Team`;
         }
         if (typeof HynaDB === "undefined") return;
         const res = HynaDB.sendEmployeeInvitation(email);
+        if (res && res.email && res.tempPassword && typeof HynaSecurity !== "undefined" && typeof HynaSecurity.provisionEmployeeAuth === "function") {
+          HynaSecurity.provisionEmployeeAuth(res.email, res.tempPassword, res.name).then(authProvision => {
+            if (authProvision && !authProvision.ok && authProvision.error) {
+              toast("Auth account note: " + authProvision.error);
+            }
+          }).catch(() => { });
+        }
         renderEmployees();
 
         const { subject: emailSubject, body: emailBody, html: emailHtml } = buildInviteEmailContent(res);
