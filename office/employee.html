@@ -10883,7 +10883,7 @@ Chief Executive Officer | HynaStudio`;
         workflowStatus: task.workflowStatus || task.status || "To Do",
         timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
-      HynaDB.save(db);
+      HynaDB.save(db, { immediate: true });
       toast(`${field === "reviewer" ? "Reviewer" : "Tester"} updated for ${taskId}`, "ok");
       renderProjectDetail(projectId);
     }

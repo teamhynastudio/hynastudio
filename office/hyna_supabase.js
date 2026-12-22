@@ -760,10 +760,10 @@
       const curExtra = (csCur.ok && Array.isArray(csCur.data) && csCur.data[0] && csCur.data[0].extra) ? csCur.data[0].extra : null;
       const cloudVer = curExtra && Number(curExtra._sync_version) ? Number(curExtra._sync_version) : 0;
       const localVer = Number(db._sync_version) || 0;
-      if (cloudVer > localVer && localVer > 0) {
-        notifyError("Sync conflict detected (cloud version " + cloudVer + " > local " + localVer + "); refreshing from cloud", { cloudVer, localVer });
-        await HynaSupabase.pullFromCloud();
-        return;
+      if (cloudVer > localVer) {
+        if (Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
+          p.company_settings[0].extra._sync_version = cloudVer + 1;
+        }
       }
       const curDeletedAtt = (curExtra && Array.isArray(curExtra._deleted_attendance_keys)) ? curExtra._deleted_attendance_keys : [];
       if (curDeletedAtt.length && Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
@@ -860,6 +860,20 @@
       if (upsertOk[table]) {
         await deleteRemovedRows(table, p[table]);
       }
+    }
+    const pushedVer = (Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra && Number(p.company_settings[0].extra._sync_version)) || 0;
+    if (pushedVer > 0 && upsertOk.company_settings) {
+      db._sync_version = pushedVer;
+      try {
+        const rawCur = global.localStorage && global.localStorage.getItem(DB_KEY);
+        if (rawCur) {
+          const curDb = JSON.parse(rawCur);
+          if (curDb && typeof curDb === "object" && (Number(curDb._sync_version) || 0) < pushedVer) {
+            curDb._sync_version = pushedVer;
+            global.localStorage.setItem(DB_KEY, JSON.stringify(curDb));
+          }
+        }
+      } catch (e) { /* ignore storage sync update */ }
     }
   }
 

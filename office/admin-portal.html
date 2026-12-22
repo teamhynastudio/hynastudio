@@ -15755,7 +15755,7 @@ Enterprise Administration Team`;
       const task = (proj.tasks || []).find(t => t.id === taskId);
       if (!task) return;
       task[field] = value || "";
-      HynaDB.save(db);
+      HynaDB.save(db, { immediate: true });
       toast(`${field === "reviewer" ? "Reviewer" : "Tester"} updated for ${taskId}`);
       refreshActiveWorkspace(projectId);
     }
