@@ -6633,7 +6633,7 @@
         project.completed_tasks = completedCount;
         project.total_tasks = project.tasks.length;
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
-        this.save(db);
+        this.save(db, { immediate: true });
         return { project, task };
       },
 
@@ -15675,7 +15675,9 @@ Enterprise Administration Team`;
     function onKanbanStatusChange(projectId, taskId, newStatus) {
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!canActorManageKanban(proj) && !isTaskAssignedToActor(task, actor)) {
         toast("You can only update status for tasks assigned to you");
@@ -15696,7 +15698,9 @@ Enterprise Administration Team`;
       if (!file) return;
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!task) { toast("Module not found"); return; }
       if (!canActorManageKanban(proj) && !isTaskAssignedToActor(task, actor)) {
@@ -15734,7 +15738,9 @@ Enterprise Administration Team`;
 
     async function downloadKanbanCompletionFile(projectId, taskId) {
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!task || !task.completionFileName) { toast("Completion file not found"); return; }
       let fileUrl = task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
@@ -15756,7 +15762,9 @@ Enterprise Administration Team`;
     function onKanbanRoleChange(projectId, taskId, field, value) {
       if (field !== "reviewer" && field !== "tester") return;
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
       if (!canActorManageKanban(proj)) {
         toast("Only Team Lead or Admin can edit the Kanban board");
@@ -16062,7 +16070,9 @@ Enterprise Administration Team`;
 
     async function resolveWorkflowAttachment(projectId, taskId, kind, idx) {
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!task) return null;
       if (kind === "module") {
@@ -16174,7 +16184,9 @@ Enterprise Administration Team`;
     function openBenchReviewModal(projectId, taskId) {
       closeBenchWorkflowModal();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!proj || !task) { toast("Task not found"); return; }
       const subFile = task.submissionFileName || task.completionFileName || "";
@@ -16239,7 +16251,9 @@ Enterprise Administration Team`;
     async function submitBenchReview(projectId, taskId) {
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!proj || !task) { toast("Task not found"); return; }
       const decision = document.getElementById("bench-rev-decision")?.value || "approved";
@@ -16267,7 +16281,9 @@ Enterprise Administration Team`;
     function openBenchTestModal(projectId, taskId) {
       closeBenchWorkflowModal();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!proj || !task) { toast("Task not found"); return; }
       const subFile = task.submissionFileName || task.completionFileName || "";
@@ -16327,7 +16343,9 @@ Enterprise Administration Team`;
     async function submitBenchTest(projectId, taskId) {
       const actor = HynaDB.resolveCurrentUser();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!proj || !task) { toast("Task not found"); return; }
       const statusSel = document.getElementById("bench-test-status")?.value || "Testing Completed";
@@ -16358,7 +16376,9 @@ Enterprise Administration Team`;
     function openBenchTaskDetailsModal(projectId, taskId) {
       closeBenchWorkflowModal();
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!proj || !task) { toast("Task not found"); return; }
       const subFile = task.submissionFileName || task.completionFileName || "";
@@ -16703,7 +16723,9 @@ Enterprise Administration Team`;
     function openEditModuleModal(projectId, taskId) {
       if (typeof HynaDB === "undefined") return;
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
       const task = (proj.tasks || []).find(t => t.id === taskId);
       if (!task) return;
@@ -16746,7 +16768,9 @@ Enterprise Administration Team`;
     function saveModuleEdit(projectId, taskId) {
       if (typeof HynaDB === "undefined") return;
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
       const task = (proj.tasks || []).find(t => t.id === taskId);
       if (!task) return;
@@ -16770,7 +16794,9 @@ Enterprise Administration Team`;
     function submitScrumSprint(projectId) {
       if (typeof HynaDB === "undefined") return;
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) return;
       const title = (document.getElementById("scrum-sum-inp")?.value || "").trim();
       if (!title) { toast("Sprint title / goal summary is required"); return; }
@@ -16796,7 +16822,9 @@ Enterprise Administration Team`;
     function deleteScrumSprint(projectId, idx) {
       if (typeof HynaDB === "undefined") return;
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!proj || !Array.isArray(proj.sprints)) return;
       proj.sprints.splice(idx, 1);
       HynaDB.save(db);

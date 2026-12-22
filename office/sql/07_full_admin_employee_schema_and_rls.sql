@@ -300,11 +300,15 @@ CREATE POLICY "hyna_employees_select" ON public.employees FOR SELECT TO authenti
 CREATE POLICY "hyna_employees_admin_all" ON public.employees FOR ALL TO authenticated USING (public.hyna_is_admin()) WITH CHECK (public.hyna_is_admin());
 CREATE POLICY "hyna_employees_self_update" ON public.employees FOR UPDATE TO authenticated USING (id = public.hyna_current_employee_id()) WITH CHECK (id = public.hyna_current_employee_id());
 
--- projects
+-- projects (authenticated members can update project progress when moving tasks; admin has full CRUD)
 DROP POLICY IF EXISTS "hyna_projects_select" ON public.projects;
 DROP POLICY IF EXISTS "hyna_projects_admin_all" ON public.projects;
+DROP POLICY IF EXISTS "hyna_projects_emp_insert" ON public.projects;
+DROP POLICY IF EXISTS "hyna_projects_emp_update" ON public.projects;
 CREATE POLICY "hyna_projects_select" ON public.projects FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY "hyna_projects_admin_all" ON public.projects FOR ALL TO authenticated USING (public.hyna_is_admin()) WITH CHECK (public.hyna_is_admin());
+CREATE POLICY "hyna_projects_emp_insert" ON public.projects FOR INSERT TO authenticated WITH CHECK (TRUE);
+CREATE POLICY "hyna_projects_emp_update" ON public.projects FOR UPDATE TO authenticated USING (TRUE) WITH CHECK (TRUE);
 
 -- project_members
 DROP POLICY IF EXISTS "hyna_pm_select" ON public.project_members;
@@ -326,12 +330,14 @@ CREATE POLICY "hyna_ma_select" ON public.module_assignments FOR SELECT TO authen
 CREATE POLICY "hyna_ma_admin_all" ON public.module_assignments FOR ALL TO authenticated USING (public.hyna_is_admin()) WITH CHECK (public.hyna_is_admin());
 CREATE POLICY "hyna_ma_emp_update" ON public.module_assignments FOR UPDATE TO authenticated USING (employee_id = public.hyna_current_employee_id()) WITH CHECK (employee_id = public.hyna_current_employee_id());
 
--- project_tasks
+-- project_tasks (employees need both INSERT and UPDATE for Supabase upsert ON CONFLICT)
 DROP POLICY IF EXISTS "hyna_ptasks_select" ON public.project_tasks;
 DROP POLICY IF EXISTS "hyna_ptasks_admin_all" ON public.project_tasks;
 DROP POLICY IF EXISTS "hyna_ptasks_emp_write" ON public.project_tasks;
+DROP POLICY IF EXISTS "hyna_ptasks_emp_insert" ON public.project_tasks;
 CREATE POLICY "hyna_ptasks_select" ON public.project_tasks FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY "hyna_ptasks_admin_all" ON public.project_tasks FOR ALL TO authenticated USING (public.hyna_is_admin()) WITH CHECK (public.hyna_is_admin());
+CREATE POLICY "hyna_ptasks_emp_insert" ON public.project_tasks FOR INSERT TO authenticated WITH CHECK (TRUE);
 CREATE POLICY "hyna_ptasks_emp_write" ON public.project_tasks FOR UPDATE TO authenticated USING (TRUE) WITH CHECK (TRUE);
 
 -- project_milestones
@@ -346,12 +352,14 @@ DROP POLICY IF EXISTS "hyna_prisks_admin_all" ON public.project_risks;
 CREATE POLICY "hyna_prisks_select" ON public.project_risks FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY "hyna_prisks_admin_all" ON public.project_risks FOR ALL TO authenticated USING (public.hyna_is_admin()) WITH CHECK (public.hyna_is_admin());
 
--- project_audit_trail
+-- project_audit_trail (needs both INSERT and UPDATE for Supabase upsert ON CONFLICT)
 DROP POLICY IF EXISTS "hyna_pat_select" ON public.project_audit_trail;
 DROP POLICY IF EXISTS "hyna_pat_insert" ON public.project_audit_trail;
+DROP POLICY IF EXISTS "hyna_pat_update" ON public.project_audit_trail;
 DROP POLICY IF EXISTS "hyna_pat_admin_all" ON public.project_audit_trail;
 CREATE POLICY "hyna_pat_select" ON public.project_audit_trail FOR SELECT TO authenticated USING (TRUE);
 CREATE POLICY "hyna_pat_insert" ON public.project_audit_trail FOR INSERT TO authenticated WITH CHECK (TRUE);
+CREATE POLICY "hyna_pat_update" ON public.project_audit_trail FOR UPDATE TO authenticated USING (TRUE) WITH CHECK (TRUE);
 CREATE POLICY "hyna_pat_admin_all" ON public.project_audit_trail FOR ALL TO authenticated USING (public.hyna_is_admin()) WITH CHECK (public.hyna_is_admin());
 
 -- project_doc_files

@@ -4667,7 +4667,7 @@
         project.completed_tasks = completedCount;
         project.total_tasks = project.tasks.length;
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
-        this.save(db);
+        this.save(db, { immediate: true });
         return { project, task };
       },
 
