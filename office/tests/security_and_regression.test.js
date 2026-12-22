@@ -159,6 +159,17 @@ describe("Phase 3 & 4 — Sync, DTOs, IDE Extension, Headers & Regression", () =
     assert.equal(cleanEmp.injectedField, undefined, "Unknown fields must be stripped");
     assert.equal(cleanEmp.role, undefined, "Non-admin must not mass-assign role");
     assert.equal(cleanEmp.ctc, undefined, "Non-admin must not mass-assign ctc");
+
+    const cleanComp = HynaSupabase.sanitizeDto("employee_compensation", {
+      employee_id: "emp1",
+      ctc: 500000,
+      monthly_salary: "₹41,666",
+      is_paid: true,
+      injectedField: "bad"
+    });
+    assert.equal(cleanComp.employee_id, "emp1");
+    assert.equal(cleanComp.injectedField, undefined, "Unknown compensation fields must be stripped");
+    assert.match(supaCode, /isPrivilegedSession\(\)\s*&&\s*compPullOk/, "Failed pay load must never overwrite employee_compensation");
   });
 
   it("BUG-011 & BUG-013 & BUG-023: IDE extension uses RPC + SecretStorage, never URL token params", (t) => {

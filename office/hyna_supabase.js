@@ -3,6 +3,8 @@
   const SUPABASE_URL = "https://dswfycotgaqcxmzhvfkg.supabase.co";
   const SUPABASE_KEY = "sb_publishable_uZXU9WKEoRkxk4VJRQ9Ibg_LiSsdiM3";
   const DB_KEY = "hyna_office_db_v1";
+  const TASK_BASE_KEY = "hyna_task_base_v1";
+  const TASK_DELETES_KEY = "hyna_pending_task_deletes_v1";
   const FILES_KEY = "hyna_admin_files";
   const MEETINGS_KEY = "hyna_admin_meetings";
   const MESSAGES_KEY = "hyna_admin_messages";
@@ -11,10 +13,13 @@
   let errorNotified = false;
   let errorHandler = null;
   let hydrateHandler = null;
+  let conflictHandler = null;
   let syncingNow = false;
   let queuedFullDb = null;
   let initPromise = null;
   let isInitializing = false;
+  let compPullOk = false;
+  let pendingConflicts = [];
 
   function headers(extra) {
     const h = {
@@ -48,7 +53,8 @@
   }
 
   const ALLOWLIST_DTOS = {
-    employees: new Set(["id", "initials", "name", "email", "designation", "department", "role", "role_badge", "capacity", "availability", "joined", "badge", "ctc", "monthly_salary", "is_paid", "avatar_bg", "avatar_color"]),
+    employees: new Set(["id", "initials", "name", "email", "designation", "department", "role", "role_badge", "capacity", "availability", "joined", "badge", "avatar_bg", "avatar_color"]),
+    employee_compensation: new Set(["employee_id", "ctc", "monthly_salary", "is_paid"]),
     projects: new Set(["id", "key", "name", "description", "icon", "start_date", "deadline", "amount", "status", "project_type", "assignment_type", "client_name", "health", "priority", "lead_id", "lead_name", "allocated_count", "progress", "total_modules", "completed_modules", "docs", "completed_at", "created_by", "created_at"]),
     project_members: new Set(["id", "project_id", "employee_id", "role", "weekly_capacity", "assigned_by", "assigned_at"]),
     project_modules: new Set(["id", "project_id", "title", "description", "xp_reward", "deadline", "sort_order"]),
@@ -153,11 +159,12 @@
     }
   }
 
-  async function upsertRows(table, rows, quietMissing) {
+  async function upsertRows(table, rows, quietMissing, conflictKey) {
     if (!rows || !rows.length) return { ok: true };
+    const pk = conflictKey || "id";
     let payload = rows.map(r => sanitizeDto(table, r));
     for (let attempt = 0; attempt < 6; attempt++) {
-      const res = await supaReq(table + "?on_conflict=id", {
+      const res = await supaReq(table + "?on_conflict=" + pk, {
         method: "POST",
         headers: headers({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
         body: JSON.stringify(payload),
@@ -200,6 +207,7 @@
   }
 
   async function deleteRemovedRows(table, rows) {
+    if (table === "project_tasks") return { ok: true };
     const cleanRows = (rows || []).filter(r => r && r.id);
     const nextIds = new Set(cleanRows.map(r => String(r.id)));
     const prevIds = trackedIds[table] || new Set();
@@ -268,11 +276,15 @@
       availability: e.availability || "100%",
       joined: e.joined || "",
       badge: e.badge || "NEW",
-      ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
-      monthly_salary: e.monthly || e.monthly_salary || "₹0",
-      is_paid: Boolean(e.isPaid),
       avatar_bg: e.avatarBg || "#e0e7ff",
       avatar_color: e.avatarColor || "#4f46e5"
+    }));
+
+    const employeeCompensationRows = emps.map(e => ({
+      employee_id: e.id,
+      ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
+      monthly_salary: e.monthly || e.monthly_salary || "₹0",
+      is_paid: Boolean(e.isPaid)
     }));
 
     const projectRows = projs.map(p => ({
@@ -724,6 +736,7 @@
 
     return {
       employees: employeeRows,
+      employee_compensation: employeeCompensationRows,
       projects: projectRows,
       project_members: memberRows,
       project_modules: moduleRows,
@@ -752,42 +765,598 @@
     };
   }
 
+  const TASK_CORE_FIELDS = ["summary", "type", "priority", "assignee", "status"];
+  const TASK_EXTRA_FIELDS = [
+    "reviewer", "tester", "description", "workflowStatus",
+    "submittedBy", "submittedAt", "submissionDescription", "submissionLink",
+    "submissionFileName", "submissionFileSize", "submissionFileUrl",
+    "testSubmittedBy", "testSubmittedAt", "testSubmissionDescription", "testSubmissionLink",
+    "testSubmissionFileName", "testSubmissionFileSize", "testSubmissionFileUrl",
+    "rejectionReason", "reviewHistory", "testingHistory", "activityHistory",
+    "fileName", "fileSize", "fileUrl", "uploadedModule",
+    "completionFileName", "completionFileSize", "completionFileUrl"
+  ];
+  const ALL_TASK_FIELDS = TASK_CORE_FIELDS.concat(TASK_EXTRA_FIELDS);
+  const TASK_FIELD_LABELS = {
+    summary: "Summary",
+    type: "Type",
+    priority: "Priority",
+    assignee: "Assignee",
+    status: "Status",
+    reviewer: "Reviewer",
+    tester: "Tester",
+    description: "Description",
+    workflowStatus: "Workflow Status",
+    rejectionReason: "Rejection Reason"
+  };
+
+  function getStorage() {
+    try {
+      return (typeof global !== "undefined" && global.localStorage) ? global.localStorage : (typeof localStorage !== "undefined" ? localStorage : null);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function loadTaskBaseMap() {
+    const st = getStorage();
+    if (!st) return {};
+    const parsed = safeParse(st.getItem(TASK_BASE_KEY), {});
+    return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+  }
+
+  function saveTaskBaseMap(map) {
+    const st = getStorage();
+    if (!st) return;
+    try { st.setItem(TASK_BASE_KEY, JSON.stringify(map || {})); } catch (e) { }
+  }
+
+  function loadPendingTaskDeletes() {
+    const st = getStorage();
+    if (!st) return {};
+    const parsed = safeParse(st.getItem(TASK_DELETES_KEY), {});
+    return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+  }
+
+  function savePendingTaskDeletes(map) {
+    const st = getStorage();
+    if (!st) return;
+    try { st.setItem(TASK_DELETES_KEY, JSON.stringify(map || {})); } catch (e) { }
+  }
+
+  function normalizeTaskSnapshot(t, projectId, cleanTid, versionOverride) {
+    const src = t || {};
+    const out = {
+      id: cleanTid || String(src.id || ""),
+      project_id: projectId || String(src.project_id || ""),
+      version: Number(versionOverride != null ? versionOverride : (src._version != null ? src._version : (src.version != null ? src.version : 1))) || 1,
+      summary: String(src.summary || src.title || "Task"),
+      type: String(src.type || "Task"),
+      priority: String(src.priority || "Medium"),
+      assignee: String(src.assignee || "Unassigned"),
+      status: String(src.status || "To Do"),
+      reviewer: String(src.reviewer || ""),
+      tester: String(src.tester || ""),
+      description: String(src.description || ""),
+      workflowStatus: String(src.workflowStatus || ""),
+      submittedBy: String(src.submittedBy || ""),
+      submittedAt: String(src.submittedAt || ""),
+      submissionDescription: String(src.submissionDescription || ""),
+      submissionLink: String(src.submissionLink || ""),
+      submissionFileName: String(src.submissionFileName || ""),
+      submissionFileSize: String(src.submissionFileSize || ""),
+      submissionFileUrl: String(src.submissionFileUrl || ""),
+      testSubmittedBy: String(src.testSubmittedBy || ""),
+      testSubmittedAt: String(src.testSubmittedAt || ""),
+      testSubmissionDescription: String(src.testSubmissionDescription || ""),
+      testSubmissionLink: String(src.testSubmissionLink || ""),
+      testSubmissionFileName: String(src.testSubmissionFileName || ""),
+      testSubmissionFileSize: String(src.testSubmissionFileSize || ""),
+      testSubmissionFileUrl: String(src.testSubmissionFileUrl || ""),
+      rejectionReason: String(src.rejectionReason || ""),
+      reviewHistory: Array.isArray(src.reviewHistory) ? JSON.parse(JSON.stringify(src.reviewHistory)) : [],
+      testingHistory: Array.isArray(src.testingHistory) ? JSON.parse(JSON.stringify(src.testingHistory)) : [],
+      activityHistory: Array.isArray(src.activityHistory) ? JSON.parse(JSON.stringify(src.activityHistory)) : [],
+      fileName: String(src.fileName || ""),
+      fileSize: String(src.fileSize || ""),
+      fileUrl: String(src.fileUrl || ""),
+      uploadedModule: Boolean(src.uploadedModule),
+      completionFileName: String(src.completionFileName || ""),
+      completionFileSize: String(src.completionFileSize || ""),
+      completionFileUrl: String(src.completionFileUrl || "")
+    };
+    return out;
+  }
+
+  function taskValEqual(a, b) {
+    if (a === b) return true;
+    if ((a == null || a === "") && (b == null || b === "")) return true;
+    if (Array.isArray(a) || Array.isArray(b) || (typeof a === "object" && a) || (typeof b === "object" && b)) {
+      try { return JSON.stringify(a || []) === JSON.stringify(b || []); } catch (e) { return false; }
+    }
+    return String(a) === String(b);
+  }
+
+  function tasksEqual(a, b) {
+    if (!a || !b) return false;
+    return ALL_TASK_FIELDS.every(f => taskValEqual(a[f], b[f]));
+  }
+
+  function threeWayMergeTask(base, local, cloud) {
+    // Returns { action: 'noop'|'take_cloud'|'push_local'|'delete_cloud'|'delete_local'|'conflict', merged, conflicts }
+    if (!base && local && !cloud) {
+      return { action: "push_local", merged: Object.assign({}, local, { _version: 0 }), conflicts: [] };
+    }
+    if (!base && !local && cloud) {
+      return { action: "take_cloud", merged: Object.assign({}, cloud, { _version: cloud.version || 1 }), conflicts: [] };
+    }
+    if (base && !local && !cloud) {
+      return { action: "noop", merged: null, conflicts: [] };
+    }
+    if (base && !local && cloud) {
+      const cloudChanged = !tasksEqual(base, cloud) || (Number(cloud.version || 1) !== Number(base.version || 1));
+      if (!cloudChanged) {
+        return { action: "delete_cloud", merged: null, conflicts: [] };
+      }
+      return {
+        action: "conflict",
+        merged: cloud,
+        conflicts: [{
+          field: "_deleted",
+          label: "Task Deleted Locally vs Edited on Server",
+          localVal: "Deleted",
+          cloudVal: "Edited (" + (cloud.summary || "Task") + " / " + (cloud.status || "To Do") + ")"
+        }]
+      };
+    }
+    if (base && local && !cloud) {
+      const localChanged = !tasksEqual(base, local);
+      if (!localChanged) {
+        return { action: "delete_local", merged: null, conflicts: [] };
+      }
+      return {
+        action: "conflict",
+        merged: local,
+        conflicts: [{
+          field: "_deleted",
+          label: "Task Edited Locally vs Deleted on Server",
+          localVal: "Edited (" + (local.summary || "Task") + " / " + (local.status || "To Do") + ")",
+          cloudVal: "Deleted"
+        }]
+      };
+    }
+
+    // Both local and cloud exist
+    const refBase = base || {};
+    const merged = Object.assign({}, cloud, { id: local.id || cloud.id, project_id: local.project_id || cloud.project_id });
+    merged._version = Number(cloud.version || (base && base.version) || 1);
+    const conflicts = [];
+    let localWonAny = false;
+
+    ALL_TASK_FIELDS.forEach(f => {
+      const lChanged = base ? !taskValEqual(local[f], refBase[f]) : !taskValEqual(local[f], cloud[f]);
+      const cChanged = base ? !taskValEqual(cloud[f], refBase[f]) : false;
+      if (lChanged && !cChanged) {
+        merged[f] = local[f];
+        localWonAny = true;
+      } else if (!lChanged && cChanged) {
+        merged[f] = cloud[f];
+      } else if (lChanged && cChanged) {
+        if (taskValEqual(local[f], cloud[f])) {
+          merged[f] = cloud[f];
+        } else {
+          conflicts.push({
+            field: f,
+            label: TASK_FIELD_LABELS[f] || f,
+            localVal: local[f],
+            cloudVal: cloud[f]
+          });
+        }
+      }
+    });
+
+    if (conflicts.length) {
+      return { action: "conflict", merged, conflicts };
+    }
+    if (localWonAny) {
+      return { action: "push_local", merged, conflicts: [] };
+    }
+    if (base && tasksEqual(local, cloud) && Number(local._version || local.version || 1) === Number(cloud.version || 1)) {
+      return { action: "noop", merged: cloud, conflicts: [] };
+    }
+    return { action: "take_cloud", merged, conflicts: [] };
+  }
+
+  function applyTaskSnapshotToProjectTask(target, snap, cleanTid) {
+    const out = Object.assign({}, target || {}, {
+      id: cleanTid,
+      summary: snap.summary,
+      type: snap.type,
+      priority: snap.priority,
+      assignee: snap.assignee,
+      status: snap.status,
+      _version: Number(snap.version || snap._version || 1)
+    });
+    TASK_EXTRA_FIELDS.forEach(f => {
+      if (snap[f] !== undefined && snap[f] !== "" && !(Array.isArray(snap[f]) && snap[f].length === 0)) {
+        out[f] = snap[f];
+      } else if (out[f] !== undefined && (snap[f] === "" || snap[f] === false || (Array.isArray(snap[f]) && snap[f].length === 0))) {
+        delete out[f];
+      }
+    });
+    return out;
+  }
+
+  function showTaskConflictModal(conflicts) {
+    if (typeof conflictHandler === "function") {
+      try { conflictHandler(conflicts); } catch (e) { }
+    }
+    if (typeof document === "undefined" || !document.body || !conflicts || !conflicts.length) return;
+    const existing = document.getElementById("hynaTaskConflictModal");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "hynaTaskConflictModal";
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;";
+
+    const card = document.createElement("div");
+    card.style.cssText = "background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.28);font-family:system-ui,-apple-system,sans-serif;color:#0f172a;";
+
+    const title = document.createElement("h3");
+    title.style.cssText = "margin:0 0 6px;font-size:18px;font-weight:700;";
+    title.textContent = "Task Sync Conflict Detected";
+    card.appendChild(title);
+
+    const sub = document.createElement("p");
+    sub.style.cssText = "margin:0 0 16px;font-size:13px;color:#475569;";
+    sub.textContent = "Another browser edited the same field(s). Choose which value to keep for each conflict:";
+    card.appendChild(sub);
+
+    const choices = {};
+    conflicts.forEach(c => {
+      choices[c.fullId] = {};
+      const box = document.createElement("div");
+      box.style.cssText = "border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:12px;background:#f8fafc;";
+      const hdr = document.createElement("div");
+      hdr.style.cssText = "font-weight:600;font-size:14px;margin-bottom:10px;";
+      hdr.textContent = (c.taskSummary || c.cleanId || c.fullId);
+      box.appendChild(hdr);
+
+      (c.conflicts || []).forEach(fc => {
+        choices[c.fullId][fc.field] = "local";
+        const row = document.createElement("div");
+        row.style.cssText = "margin-bottom:10px;padding-top:8px;border-top:1px dashed #cbd5e1;";
+        const lbl = document.createElement("div");
+        lbl.style.cssText = "font-size:12px;font-weight:600;color:#334155;margin-bottom:6px;";
+        lbl.textContent = fc.label || fc.field;
+        row.appendChild(lbl);
+
+        const btnWrap = document.createElement("div");
+        btnWrap.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;";
+
+        const mkBtn = (side, heading, val) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isSelected = side === "local";
+          btn.style.cssText = "text-align:left;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;border:2px solid " + (isSelected ? "#2563eb" : "#cbd5e1") + ";background:" + (isSelected ? "#eff6ff" : "#fff") + ";";
+          const h = document.createElement("div");
+          h.style.cssText = "font-weight:700;margin-bottom:2px;";
+          h.textContent = heading;
+          const v = document.createElement("div");
+          v.style.cssText = "color:#334155;word-break:break-word;";
+          v.textContent = typeof val === "string" ? (val || "(empty)") : JSON.stringify(val);
+          btn.appendChild(h);
+          btn.appendChild(v);
+          btn.onclick = () => {
+            choices[c.fullId][fc.field] = side;
+            Array.from(btnWrap.children).forEach((el, idx) => {
+              const active = (idx === 0 && side === "local") || (idx === 1 && side === "cloud");
+              el.style.borderColor = active ? "#2563eb" : "#cbd5e1";
+              el.style.background = active ? "#eff6ff" : "#fff";
+            });
+          };
+          return btn;
+        };
+
+        btnWrap.appendChild(mkBtn("local", "Your Change (This Browser)", fc.localVal));
+        btnWrap.appendChild(mkBtn("cloud", "Server Change (Other Browser)", fc.cloudVal));
+        row.appendChild(btnWrap);
+        box.appendChild(row);
+      });
+      card.appendChild(box);
+    });
+
+    const footer = document.createElement("div");
+    footer.style.cssText = "display:flex;justify-content:flex-end;gap:10px;margin-top:14px;";
+    const applyBtn = document.createElement("button");
+    applyBtn.type = "button";
+    applyBtn.textContent = "Apply Choices & Sync";
+    applyBtn.style.cssText = "background:#2563eb;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;font-size:13px;";
+    applyBtn.onclick = async () => {
+      applyBtn.disabled = true;
+      applyBtn.textContent = "Syncing...";
+      for (const c of conflicts) {
+        await HynaSupabase.resolveTaskConflict(c.fullId, choices[c.fullId]);
+      }
+      overlay.remove();
+      if (typeof hydrateHandler === "function") hydrateHandler();
+    };
+    footer.appendChild(applyBtn);
+    card.appendChild(footer);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  async function saveTaskViaRpc(projId, fullTid, snap, expectedVersion) {
+    const res = await supaReq("rpc/hyna_save_project_task", {
+      method: "POST",
+      body: JSON.stringify({
+        p_id: fullTid,
+        p_project_id: projId,
+        p_summary: snap.summary || "Task",
+        p_type: snap.type || "Task",
+        p_priority: snap.priority || "Medium",
+        p_assignee: snap.assignee || "Unassigned",
+        p_status: snap.status || "To Do",
+        p_expected_version: expectedVersion
+      })
+    });
+    return res;
+  }
+
+  async function deleteTaskViaRpc(fullTid, expectedVersion) {
+    return await supaReq("rpc/hyna_delete_project_task", {
+      method: "POST",
+      body: JSON.stringify({
+        p_id: fullTid,
+        p_expected_version: expectedVersion
+      })
+    });
+  }
+
+  function buildCloudTaskMap(taskRows, cloudRoles, cloudWorkflow) {
+    const map = {};
+    (Array.isArray(taskRows) ? taskRows : []).forEach(t => {
+      if (!t || !t.id || !t.project_id) return;
+      const pid = String(t.project_id);
+      const rawId = String(t.id);
+      const cleanTid = rawId.startsWith(pid + "__") ? rawId.slice(pid.length + 2) : rawId;
+      const fullTid = rawId.startsWith(pid + "__") ? rawId : (pid + "__" + rawId);
+      const roleMeta = (cloudRoles && (cloudRoles[fullTid] || cloudRoles[cleanTid])) || {};
+      const wfMeta = (cloudWorkflow && (cloudWorkflow[fullTid] || cloudWorkflow[cleanTid])) || {};
+      const combined = Object.assign({}, t, roleMeta, wfMeta, {
+        id: cleanTid,
+        project_id: pid,
+        version: Number(t.version) || 1
+      });
+      map[fullTid] = normalizeTaskSnapshot(combined, pid, cleanTid, combined.version);
+    });
+    return map;
+  }
+
+  async function reconcileAndSyncTasks(db, opts) {
+    opts = opts || {};
+    const pushToServer = Boolean(opts.pushToServer);
+    const projs = Array.isArray(db && db.projects) ? db.projects : [];
+    const baseMap = loadTaskBaseMap();
+    const pendingDeletes = loadPendingTaskDeletes();
+    const conflictsOut = [];
+
+    let cloudTaskRows = opts.preloadedCloudTasks || null;
+    let cloudRoles = opts.preloadedTaskRoles || null;
+    let cloudWorkflow = opts.preloadedTaskWorkflow || null;
+
+    if (!cloudTaskRows) {
+      let tRes = await supaReq("project_tasks?select=id,project_id,summary,type,priority,assignee,status,version,updated_at", { _quietMissing: true });
+      if (!tRes.ok && /version|updated_at/i.test(String(tRes.error || ""))) {
+        tRes = await supaReq("project_tasks?select=id,project_id,summary,type,priority,assignee,status");
+      }
+      if (!tRes.ok) {
+        // Offline or server error: keep pending local edits & pending deletes untouched
+        return { ok: false, error: tRes.error, conflicts: [] };
+      }
+      cloudTaskRows = Array.isArray(tRes.data) ? tRes.data : [];
+    }
+
+    if (!cloudRoles || !cloudWorkflow) {
+      const csRes = await supaReq("company_settings?select=extra&id=eq.default", { _quietMissing: true });
+      const extra = (csRes.ok && Array.isArray(csRes.data) && csRes.data[0] && csRes.data[0].extra) ? csRes.data[0].extra : {};
+      cloudRoles = cloudRoles || (extra._task_roles && typeof extra._task_roles === "object" ? extra._task_roles : {});
+      cloudWorkflow = cloudWorkflow || (extra._task_workflow && typeof extra._task_workflow === "object" ? extra._task_workflow : {});
+    }
+
+    const cloudMap = buildCloudTaskMap(cloudTaskRows, cloudRoles, cloudWorkflow);
+    const localMap = {};
+    const projById = {};
+    projs.forEach(p => {
+      if (!p || !p.id) return;
+      projById[p.id] = p;
+      (Array.isArray(p.tasks) ? p.tasks : []).forEach((t, idx) => {
+        if (!t) return;
+        const cleanTid = String(t.id || (p.key + "-" + (101 + idx)));
+        const tidClean = cleanTid.startsWith(p.id + "__") ? cleanTid.slice(p.id.length + 2) : cleanTid;
+        const fullTid = p.id + "__" + tidClean;
+        const baseVer = (baseMap[fullTid] && baseMap[fullTid].version) || 1;
+        localMap[fullTid] = normalizeTaskSnapshot(t, p.id, tidClean, t._version != null ? t._version : baseVer);
+      });
+    });
+
+    // Any task previously synced in baseMap that is now absent from localMap is an intentional local delete
+    Object.keys(baseMap).forEach(fullTid => {
+      if (!localMap[fullTid] && !pendingDeletes[fullTid]) {
+        pendingDeletes[fullTid] = {
+          project_id: baseMap[fullTid].project_id,
+          expected_version: Number(baseMap[fullTid].version) || 1,
+          deleted_at: new Date().toISOString()
+        };
+      }
+    });
+
+    const allIds = new Set([
+      ...Object.keys(baseMap),
+      ...Object.keys(localMap),
+      ...Object.keys(cloudMap),
+      ...Object.keys(pendingDeletes)
+    ]);
+
+    let anyPushFailed = false;
+    for (const fullTid of allIds) {
+      const base = baseMap[fullTid] || null;
+      const local = pendingDeletes[fullTid] ? null : (localMap[fullTid] || null);
+      const cloud = cloudMap[fullTid] || null;
+      const projId = (local && local.project_id) || (cloud && cloud.project_id) || (base && base.project_id) || fullTid.split("__")[0];
+      const cleanTid = (local && local.id) || (cloud && cloud.id) || (base && base.id) || fullTid.slice(projId.length + 2);
+      const proj = projById[projId];
+      if (!proj) continue;
+      if (!Array.isArray(proj.tasks)) proj.tasks = [];
+
+      const res = threeWayMergeTask(base, local, cloud);
+
+      if (res.action === "take_cloud") {
+        const idx = proj.tasks.findIndex(x => (String(x.id).startsWith(projId + "__") ? String(x.id) : (projId + "__" + x.id)) === fullTid);
+        const updatedTask = applyTaskSnapshotToProjectTask(idx >= 0 ? proj.tasks[idx] : {}, res.merged, cleanTid);
+        if (idx >= 0) proj.tasks[idx] = updatedTask;
+        else proj.tasks.push(updatedTask);
+        baseMap[fullTid] = normalizeTaskSnapshot(updatedTask, projId, cleanTid, res.merged.version);
+        delete pendingDeletes[fullTid];
+      } else if (res.action === "delete_local") {
+        proj.tasks = proj.tasks.filter(x => (String(x.id).startsWith(projId + "__") ? String(x.id) : (projId + "__" + x.id)) !== fullTid);
+        delete baseMap[fullTid];
+        delete pendingDeletes[fullTid];
+      } else if (res.action === "delete_cloud") {
+        if (pushToServer) {
+          const expVer = (pendingDeletes[fullTid] && pendingDeletes[fullTid].expected_version) || (base && base.version) || 1;
+          const delRpc = await deleteTaskViaRpc(fullTid, expVer);
+          if (delRpc.ok && delRpc.data && delRpc.data.ok) {
+            delete baseMap[fullTid];
+            delete pendingDeletes[fullTid];
+          } else if (delRpc.ok && delRpc.data && delRpc.data.conflict && delRpc.data.server_row) {
+            const srvSnap = normalizeTaskSnapshot(delRpc.data.server_row, projId, cleanTid, delRpc.data.server_row.version);
+            conflictsOut.push({
+              fullId: fullTid, cleanId: cleanTid, projectId: projId,
+              taskSummary: srvSnap.summary, kind: "delete_vs_edit",
+              localTask: null, cloudTask: srvSnap, baseTask: base,
+              conflicts: [{ field: "_deleted", label: "Task Deleted Locally vs Edited on Server", localVal: "Deleted", cloudVal: "Edited (" + srvSnap.status + ")" }]
+            });
+          } else {
+            anyPushFailed = true;
+          }
+        }
+      } else if (res.action === "push_local") {
+        const idx = proj.tasks.findIndex(x => (String(x.id).startsWith(projId + "__") ? String(x.id) : (projId + "__" + x.id)) === fullTid);
+        const mergedTask = applyTaskSnapshotToProjectTask(idx >= 0 ? proj.tasks[idx] : {}, res.merged, cleanTid);
+        if (idx >= 0) proj.tasks[idx] = mergedTask;
+        else proj.tasks.push(mergedTask);
+        if (pushToServer) {
+          const expVer = cloud ? Number(cloud.version || 1) : 0;
+          const saveRpc = await saveTaskViaRpc(projId, fullTid, res.merged, expVer);
+          if (saveRpc.ok && saveRpc.data && saveRpc.data.ok && saveRpc.data.row) {
+            const savedVer = Number(saveRpc.data.row.version) || 1;
+            mergedTask._version = savedVer;
+            baseMap[fullTid] = normalizeTaskSnapshot(mergedTask, projId, cleanTid, savedVer);
+            delete pendingDeletes[fullTid];
+          } else if (saveRpc.ok && saveRpc.data && saveRpc.data.conflict) {
+            const srvRow = saveRpc.data.server_row;
+            if (!srvRow) {
+              conflictsOut.push({
+                fullId: fullTid, cleanId: cleanTid, projectId: projId,
+                taskSummary: res.merged.summary, kind: "edit_vs_delete",
+                localTask: res.merged, cloudTask: null, baseTask: base,
+                conflicts: [{ field: "_deleted", label: "Edited Locally vs Deleted on Server", localVal: "Edited", cloudVal: "Deleted" }]
+              });
+            } else {
+              const srvSnap = normalizeTaskSnapshot(Object.assign({}, cloud || {}, srvRow), projId, cleanTid, srvRow.version);
+              const retryMerge = threeWayMergeTask(base, local, srvSnap);
+              if (retryMerge.action === "push_local") {
+                const retryRpc = await saveTaskViaRpc(projId, fullTid, retryMerge.merged, srvSnap.version);
+                if (retryRpc.ok && retryRpc.data && retryRpc.data.ok && retryRpc.data.row) {
+                  const rv = Number(retryRpc.data.row.version) || 1;
+                  const finalT = applyTaskSnapshotToProjectTask(mergedTask, retryMerge.merged, cleanTid);
+                  finalT._version = rv;
+                  if (idx >= 0) proj.tasks[idx] = finalT;
+                  baseMap[fullTid] = normalizeTaskSnapshot(finalT, projId, cleanTid, rv);
+                } else {
+                  anyPushFailed = true;
+                }
+              } else if (retryMerge.conflicts && retryMerge.conflicts.length) {
+                conflictsOut.push({
+                  fullId: fullTid, cleanId: cleanTid, projectId: projId,
+                  taskSummary: srvSnap.summary, kind: "field_conflict",
+                  localTask: local, cloudTask: srvSnap, baseTask: base,
+                  conflicts: retryMerge.conflicts
+                });
+              }
+            }
+          } else {
+            // Failed or offline: keep pending edits in db.projects & do NOT advance baseMap
+            anyPushFailed = true;
+          }
+        }
+      } else if (res.action === "conflict") {
+        conflictsOut.push({
+          fullId: fullTid, cleanId: cleanTid, projectId: projId,
+          taskSummary: (local && local.summary) || (cloud && cloud.summary) || cleanTid,
+          kind: (!local ? "delete_vs_edit" : (!cloud ? "edit_vs_delete" : "field_conflict")),
+          localTask: local, cloudTask: cloud, baseTask: base,
+          conflicts: res.conflicts
+        });
+      } else if (res.action === "noop" && cloud) {
+        baseMap[fullTid] = normalizeTaskSnapshot(cloud, projId, cleanTid, cloud.version);
+      }
+    }
+
+    saveTaskBaseMap(baseMap);
+    savePendingTaskDeletes(pendingDeletes);
+    if (trackedIds) {
+      trackedIds.project_tasks = new Set(Object.keys(baseMap));
+    }
+    if (conflictsOut.length) {
+      pendingConflicts = conflictsOut;
+      showTaskConflictModal(conflictsOut);
+    }
+    return { ok: !anyPushFailed, conflicts: conflictsOut };
+  }
+
   async function pushSingleSnapshot(db) {
+    // 0. Sync project_tasks with 3-way merge + server optimistic locking BEFORE global snapshot push.
+    // Never let global _sync_version discard or overwrite unsaved local task edits.
+    const taskSyncRes = await reconcileAndSyncTasks(db, { pushToServer: true });
     const p = buildPayloadsFromDB(db);
-    // Version-aware concurrency check + preserve server flags/tombstones
+    const nextSyncVersion = (p.company_settings && p.company_settings[0] && p.company_settings[0].extra && Number(p.company_settings[0].extra._sync_version)) || ((Number(db._sync_version) || 0) + 1);
+    // Preserve server flags/tombstones and merge _task_roles/_task_workflow for tasks created elsewhere
     try {
       const csCur = await supaReq("company_settings?select=extra&id=eq.default", { _quietMissing: true });
       const curExtra = (csCur.ok && Array.isArray(csCur.data) && csCur.data[0] && csCur.data[0].extra) ? csCur.data[0].extra : null;
-      const cloudVer = curExtra && Number(curExtra._sync_version) ? Number(curExtra._sync_version) : 0;
-      const localVer = Number(db._sync_version) || 0;
-      if (cloudVer > localVer) {
-        if (Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
-          p.company_settings[0].extra._sync_version = cloudVer + 1;
+      if (curExtra && Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
+        const curDeletedAtt = Array.isArray(curExtra._deleted_attendance_keys) ? curExtra._deleted_attendance_keys : [];
+        if (curDeletedAtt.length) {
+          p.company_settings[0].extra._deleted_attendance_keys = Array.from(new Set(curDeletedAtt.concat(p.company_settings[0].extra._deleted_attendance_keys || []))).slice(-200);
+        }
+        if (curExtra._task_roles && typeof curExtra._task_roles === "object") {
+          p.company_settings[0].extra._task_roles = Object.assign({}, curExtra._task_roles, p.company_settings[0].extra._task_roles || {});
+        }
+        if (curExtra._task_workflow && typeof curExtra._task_workflow === "object") {
+          p.company_settings[0].extra._task_workflow = Object.assign({}, curExtra._task_workflow, p.company_settings[0].extra._task_workflow || {});
         }
       }
-      const curDeletedAtt = (curExtra && Array.isArray(curExtra._deleted_attendance_keys)) ? curExtra._deleted_attendance_keys : [];
-      if (curDeletedAtt.length && Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra) {
-        const mergedDel = Array.from(new Set(curDeletedAtt.concat(p.company_settings[0].extra._deleted_attendance_keys || []))).slice(-200);
-        p.company_settings[0].extra._deleted_attendance_keys = mergedDel;
-      }
     } catch (err) {
-      notifyError("Pre-push version check failed: " + (err && err.message ? err.message : err), { stage: "pushSingleSnapshot" });
+      notifyError("Pre-push settings merge failed: " + (err && err.message ? err.message : err), { stage: "pushSingleSnapshot" });
     }
     // 1. Upsert parents before children so FK constraints never reject new child rows
+    // Note: project_tasks is synced via hyna_save_project_task / hyna_delete_project_task RPCs (never blind upsert).
+    // Note: xp_transactions is intentionally NOT pushed from client (legacy/IDE-only).
     const upsertOrder = [
       ["employees", p.employees],
       ["projects", p.projects],
       ["project_members", p.project_members],
       ["project_modules", p.project_modules],
       ["module_assignments", p.module_assignments],
-      ["project_tasks", p.project_tasks],
       ["project_milestones", p.project_milestones],
       ["project_risks", p.project_risks],
       ["project_audit_trail", p.project_audit_trail],
       ["project_doc_files", p.project_doc_files],
       ["attendance", p.attendance],
       ["leave_requests", p.leave_requests],
-      ["xp_transactions", p.xp_transactions],
       ["broadcasts", p.broadcasts],
       ["company_settings", p.company_settings],
       ["ceo_profile", p.ceo_profile]
@@ -813,6 +1382,14 @@
       }
       const res = await upsertRows(table, cleanRows, false);
       upsertOk[table] = res.ok;
+    }
+    // Only admins with a successful compensation pull may push pay rows
+    // (a failed pay load must never overwrite real values with blanks).
+    if (isPrivilegedSession() && compPullOk && Array.isArray(p.employee_compensation)) {
+      const cleanComp = p.employee_compensation.filter(r => r && r.employee_id);
+      if (cleanComp.length) {
+        await upsertRows("employee_compensation", cleanComp, true, "employee_id");
+      }
     }
     if (HynaSupabase.ideSchemaReady !== false) {
       for (const [table, rows] of ideUpsertOrder) {
@@ -842,8 +1419,6 @@
       "ide_devices",
       "ide_connections",
       "module_assignments",
-      "xp_transactions",
-      "project_tasks",
       "project_milestones",
       "project_risks",
       "project_audit_trail",
@@ -861,6 +1436,25 @@
         await deleteRemovedRows(table, p[table]);
       }
     }
+
+    // Persist new _sync_version ONLY after the entire push succeeds
+    const wholePushOk = Boolean(taskSyncRes && taskSyncRes.ok) && upsertOrder.every(([t]) => Boolean(upsertOk[t]));
+    if (wholePushOk) {
+      db._sync_version = nextSyncVersion;
+      try {
+        const stored = safeParse(localStorage.getItem(DB_KEY), null);
+        if (stored && typeof stored === "object") {
+          stored._sync_version = nextSyncVersion;
+          stored.projects = db.projects;
+          localStorage.setItem(DB_KEY, JSON.stringify(stored));
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+    return {
+      ok: wholePushOk,
+      conflicts: (taskSyncRes && taskSyncRes.conflicts) || [],
+      syncVersion: wholePushOk ? nextSyncVersion : db._sync_version
+    };
     const pushedVer = (Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra && Number(p.company_settings[0].extra._sync_version)) || 0;
     if (pushedVer > 0 && upsertOk.company_settings) {
       db._sync_version = pushedVer;
@@ -888,13 +1482,15 @@
       return;
     }
     syncingNow = true;
+    let lastRes = { ok: true };
     try {
       let current = db;
       while (current) {
         queuedFullDb = null;
-        await pushSingleSnapshot(current);
+        lastRes = await pushSingleSnapshot(current);
         current = queuedFullDb;
       }
+      return lastRes;
     } finally {
       syncingNow = false;
     }
@@ -958,16 +1554,15 @@
     },
 
     async pullFromCloud() {
-      const empCols = isPrivilegedSession()
-        ? "id,initials,name,email,designation,department,role,role_badge,capacity,availability,joined,badge,ctc,monthly_salary,is_paid,avatar_bg,avatar_color"
-        : "id,initials,name,email,designation,department,role,role_badge,capacity,availability,joined,badge,avatar_bg,avatar_color";
+      const empCols = "id,initials,name,email,designation,department,role,role_badge,capacity,availability,joined,badge,avatar_bg,avatar_color";
+      const isAdminSession = isPrivilegedSession();
       const tables = [
         "employees?select=" + empCols,
         "projects?select=id,key,name,description,icon,start_date,deadline,amount,status,project_type,assignment_type,client_name,health,priority,lead_id,lead_name,allocated_count,progress,total_modules,completed_modules,docs,completed_at,created_by,created_at&order=created_at.desc",
         "project_members?select=id,project_id,employee_id,role,weekly_capacity,assigned_by,assigned_at",
         "project_modules?select=id,project_id,title,description,xp_reward,deadline,sort_order&order=sort_order.asc",
         "module_assignments?select=id,project_id,module_id,employee_id,is_completed,completed_at,completed_by,assigned_at",
-        "project_tasks?select=id,project_id,summary,type,priority,assignee,status",
+        "project_tasks?select=id,project_id,summary,type,priority,assignee,status,version,updated_at",
         "project_milestones?select=id,project_id,title,due_date,status,created_by",
         "project_risks?select=id,project_id,title,impact,likelihood,status",
         "project_audit_trail?select=id,project_id,actor_name,action,logged_at&order=logged_at.desc",
@@ -985,13 +1580,29 @@
 
       const ideTables = [];
 
+      const compPromise = isAdminSession
+        ? supaReq("employee_compensation?select=employee_id,ctc,monthly_salary,is_paid", { _quietMissing: true })
+        : Promise.resolve({ ok: false, data: [] });
+      const xpQueriesPromise = Promise.all([
+        supaReq("employee_xp?select=employee_id,lifetime_xp,monthly_xp,level", { _quietMissing: true }),
+        supaReq("levels?select=level,xp_required,rank&order=level.asc", { _quietMissing: true }),
+        supaReq("xp_rules?select=code,category,label,points,requires_approval,active", { _quietMissing: true }),
+        supaReq("xp_history?select=id,employee_id,rule_label,category,points,source_type,source_id,note,reason,approved_by,created_at&order=created_at.desc&limit=200", { _quietMissing: true }),
+        supaReq("xp_leaderboard?select=employee_id,name,initials,designation,department,avatar_bg,avatar_color,lifetime_xp,monthly_xp,level,rank", { _quietMissing: true })
+      ]);
       const [results, ideResults] = await Promise.all([
         Promise.all(tables.map(t => supaReq(t))),
         Promise.resolve([])
       ]);
+      const [compRes, xpResArr] = await Promise.all([compPromise, xpQueriesPromise]);
+      compPullOk = Boolean(isAdminSession && compRes && compRes.ok);
       if (!results[1].ok) {
         const projFallback = await supaReq("projects?select=*");
         if (projFallback.ok) results[1] = projFallback;
+      }
+      if (!results[5].ok && /version|updated_at/i.test(String(results[5].error || ""))) {
+        const taskFallback = await supaReq("project_tasks?select=id,project_id,summary,type,priority,assignee,status");
+        if (taskFallback.ok) results[5] = taskFallback;
       }
       HynaSupabase.ideSchemaReady = false;
 
@@ -1014,6 +1625,18 @@
         empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
         wfileR, meetR, msgR, attR, lvR, xpR, bcR, csR, ceoR
       ] = results.map(r => (r.ok && Array.isArray(r.data)) ? r.data : []);
+      if (compPullOk && Array.isArray(compRes.data)) {
+        const compById = {};
+        compRes.data.forEach(c => { if (c && c.employee_id) compById[String(c.employee_id)] = c; });
+        empR.forEach(e => {
+          const c = compById[String(e.id)];
+          if (c) {
+            e.ctc = c.ctc;
+            e.monthly_salary = c.monthly_salary;
+            e.is_paid = c.is_paid;
+          }
+        });
+      }
       // Record tracked IDs from Supabase
       const rawSets = [
         ["employees", empR], ["projects", projR], ["project_members", memR],
@@ -1028,6 +1651,23 @@
       });
 
       const localDb = safeParse(localStorage.getItem(DB_KEY), null);
+      if (!isAdminSession && localDb && Array.isArray(localDb.employees)) {
+        let scrubbed = false;
+        localDb.employees = localDb.employees.map(emp => {
+          if (!emp || typeof emp !== "object") return emp;
+          if (emp.ctc !== 0 || emp.monthly !== "₹0" || emp.isPaid !== false || emp.monthly_salary !== undefined || emp.is_paid !== undefined) {
+            scrubbed = true;
+            const clean = Object.assign({}, emp, { ctc: 0, monthly: "₹0", isPaid: false });
+            delete clean.monthly_salary;
+            delete clean.is_paid;
+            return clean;
+          }
+          return emp;
+        });
+        if (scrubbed) {
+          try { localStorage.setItem(DB_KEY, JSON.stringify(localDb)); } catch (e) { }
+        }
+      }
       const cloudHasAny = rawSets.some(([, arr]) => arr.length > 0) || csR.length > 0 || ceoR.length > 0;
       if (!cloudHasAny && typeof console !== "undefined" && console.error) {
         console.error("[HynaSupabase pullFromCloud] Supabase pull returned an empty result (0 rows across all tables). Verify database records or RLS SELECT policies for this session.");
@@ -1091,9 +1731,15 @@
             availability: e.availability || "100%",
             joined: e.joined || "",
             badge: e.badge || "NEW",
-            ctc: Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0,
-            monthly: e.monthly_salary || "₹0",
-            isPaid: Boolean(e.is_paid),
+            ctc: (isAdminSession && !compPullOk && prevRec.ctc !== undefined)
+              ? prevRec.ctc
+              : (Number(String(e.ctc == null ? "" : e.ctc).replace(/[^\d.-]/g, "")) || 0),
+            monthly: (isAdminSession && !compPullOk && prevRec.monthly !== undefined)
+              ? prevRec.monthly
+              : (e.monthly_salary || "₹0"),
+            isPaid: (isAdminSession && !compPullOk && prevRec.isPaid !== undefined)
+              ? Boolean(prevRec.isPaid)
+              : Boolean(e.is_paid),
             avatarBg: e.avatar_bg || "#e0e7ff",
             avatarColor: e.avatar_color || "#4f46e5"
           },
@@ -1147,6 +1793,7 @@
               priority: t.priority || "Medium",
               assignee: t.assignee || "Unassigned",
               status: t.status || "To Do",
+              _version: Number(t.version) || 1,
               reviewer: (roleMeta && roleMeta.reviewer) || "",
               tester: (roleMeta && roleMeta.tester) || ""
             };
@@ -1254,6 +1901,11 @@
           })) : (base.attendance || []),
           leave_requests: results[14].ok ? lvR : (base.leave_requests || []),
           xp_transactions: results[15].ok ? xpR : (base.xp_transactions || []),
+          employee_xp: (xpResArr && xpResArr[0] && xpResArr[0].ok && Array.isArray(xpResArr[0].data)) ? xpResArr[0].data : (base.employee_xp || []),
+          levels: (xpResArr && xpResArr[1] && xpResArr[1].ok && Array.isArray(xpResArr[1].data)) ? xpResArr[1].data : (base.levels || []),
+          xp_rules: (xpResArr && xpResArr[2] && xpResArr[2].ok && Array.isArray(xpResArr[2].data)) ? xpResArr[2].data : (base.xp_rules || []),
+          xp_history: (xpResArr && xpResArr[3] && xpResArr[3].ok && Array.isArray(xpResArr[3].data)) ? xpResArr[3].data : (base.xp_history || []),
+          xp_leaderboard: (xpResArr && xpResArr[4] && xpResArr[4].ok && Array.isArray(xpResArr[4].data)) ? xpResArr[4].data : (base.xp_leaderboard || []),
           broadcasts: results[16].ok ? bcR.map(b => ({
             id: b.id,
             title: b.title,
@@ -1268,6 +1920,31 @@
           seed_purged_v5: true,
           seed_purged_v6: true
         });
+        // Preserve any unsaved local task edits, local creates, or pending deletes via 3-way merge
+        if (results[1].ok && Array.isArray(base.projects) && base.projects.length && results[5].ok) {
+          const localTasksByProj = {};
+          base.projects.forEach(lp => {
+            if (lp && lp.id && Array.isArray(lp.tasks)) localTasksByProj[lp.id] = lp.tasks;
+          });
+          hydratedDb.projects.forEach(hp => {
+            if (localTasksByProj[hp.id]) hp.tasks = localTasksByProj[hp.id];
+          });
+          await reconcileAndSyncTasks(hydratedDb, {
+            pushToServer: false,
+            preloadedCloudTasks: taskR,
+            preloadedTaskRoles: cloudTaskRoles,
+            preloadedTaskWorkflow: cloudTaskWorkflow
+          });
+        } else if (results[5].ok) {
+          const freshBase = loadTaskBaseMap();
+          mappedProjs.forEach(mp => {
+            (mp.tasks || []).forEach(mt => {
+              const ft = mp.id + "__" + mt.id;
+              freshBase[ft] = normalizeTaskSnapshot(mt, mp.id, mt.id, mt._version || 1);
+            });
+          });
+          saveTaskBaseMap(freshBase);
+        }
         localStorage.setItem(DB_KEY, JSON.stringify(hydratedDb));
       }
 
@@ -1554,6 +2231,37 @@
       return { url: SUPABASE_URL, anonKey: SUPABASE_KEY };
     },
 
+    async manualAdjustXp(employeeId, points, reason) {
+      const res = await supaReq("rpc/manual_adjust_xp", {
+        method: "POST",
+        body: JSON.stringify({
+          p_employee_id: employeeId,
+          p_points: Number(points),
+          p_reason: String(reason || ""),
+          p_actor: null
+        })
+      });
+      if (res.ok && res.data && res.data.status === "adjusted") {
+        await this.pullFromCloud().catch(() => { });
+      }
+      return res;
+    },
+
+    async reverseXp(transactionId, reason) {
+      const res = await supaReq("rpc/reverse_xp", {
+        method: "POST",
+        body: JSON.stringify({
+          p_transaction_id: Number(transactionId),
+          p_reason: String(reason || ""),
+          p_actor: null
+        })
+      });
+      if (res.ok && res.data && res.data.status === "reversed") {
+        await this.pullFromCloud().catch(() => { });
+      }
+      return res;
+    },
+
     sanitizeDto,
     ALLOWLIST_DTOS,
 
@@ -1583,10 +2291,97 @@
       }
     },
 
+    async resolveTaskConflict(fullId, fieldChoices) {
+      const idx = pendingConflicts.findIndex(c => c.fullId === fullId);
+      if (idx < 0) return { ok: false, error: "Conflict not found" };
+      const c = pendingConflicts[idx];
+      const st = getStorage();
+      const db = st ? safeParse(st.getItem(DB_KEY), null) : null;
+      const baseMap = loadTaskBaseMap();
+      const pendingDeletes = loadPendingTaskDeletes();
+      const choices = fieldChoices || {};
+
+      if (c.kind === "delete_vs_edit" || c.kind === "edit_vs_delete") {
+        const pick = choices._deleted || "cloud";
+        if (pick === "local" && c.kind === "delete_vs_edit") {
+          const delRes = await deleteTaskViaRpc(fullId, Number((c.cloudTask && c.cloudTask.version) || 1));
+          if (!delRes.ok || (delRes.data && !delRes.data.ok)) return { ok: false, error: "Delete failed" };
+          delete baseMap[fullId];
+          delete pendingDeletes[fullId];
+        } else if (pick === "cloud" && c.kind === "edit_vs_delete") {
+          if (db && Array.isArray(db.projects)) {
+            const p = db.projects.find(x => x && x.id === c.projectId);
+            if (p && Array.isArray(p.tasks)) {
+              p.tasks = p.tasks.filter(x => (String(x.id).startsWith(c.projectId + "__") ? String(x.id) : (c.projectId + "__" + x.id)) !== fullId);
+            }
+          }
+          delete baseMap[fullId];
+          delete pendingDeletes[fullId];
+        } else {
+          // Keep/restore the surviving task
+          const chosen = (c.kind === "delete_vs_edit") ? c.cloudTask : c.localTask;
+          const expVer = c.cloudTask ? Number(c.cloudTask.version || 1) : 0;
+          const saveRes = await saveTaskViaRpc(c.projectId, fullId, chosen, expVer);
+          if (!saveRes.ok || !saveRes.data || !saveRes.data.ok) return { ok: false, error: "Restore failed" };
+          const savedVer = Number(saveRes.data.row.version) || 1;
+          if (db && Array.isArray(db.projects)) {
+            const p = db.projects.find(x => x && x.id === c.projectId);
+            if (p) {
+              p.tasks = Array.isArray(p.tasks) ? p.tasks : [];
+              const ti = p.tasks.findIndex(x => (String(x.id).startsWith(c.projectId + "__") ? String(x.id) : (c.projectId + "__" + x.id)) === fullId);
+              const applied = applyTaskSnapshotToProjectTask(ti >= 0 ? p.tasks[ti] : {}, Object.assign({}, chosen, { version: savedVer }), c.cleanId);
+              if (ti >= 0) p.tasks[ti] = applied; else p.tasks.push(applied);
+            }
+          }
+          baseMap[fullId] = normalizeTaskSnapshot(chosen, c.projectId, c.cleanId, savedVer);
+          delete pendingDeletes[fullId];
+        }
+      } else {
+        const merged = Object.assign({}, c.cloudTask || {});
+        ALL_TASK_FIELDS.forEach(f => {
+          const lChanged = c.baseTask ? !taskValEqual(c.localTask[f], c.baseTask[f]) : !taskValEqual(c.localTask[f], c.cloudTask[f]);
+          const cChanged = c.baseTask ? !taskValEqual(c.cloudTask[f], c.baseTask[f]) : false;
+          if (choices[f] === "local") merged[f] = c.localTask[f];
+          else if (choices[f] === "cloud") merged[f] = c.cloudTask[f];
+          else if (lChanged && !cChanged) merged[f] = c.localTask[f];
+          else if (!lChanged && cChanged) merged[f] = c.cloudTask[f];
+        });
+        const expVer = Number((c.cloudTask && c.cloudTask.version) || 1);
+        const saveRes = await saveTaskViaRpc(c.projectId, fullId, merged, expVer);
+        if (!saveRes.ok || !saveRes.data || !saveRes.data.ok) return { ok: false, error: "Conflict save failed" };
+        const savedVer = Number(saveRes.data.row.version) || (expVer + 1);
+        if (db && Array.isArray(db.projects)) {
+          const p = db.projects.find(x => x && x.id === c.projectId);
+          if (p && Array.isArray(p.tasks)) {
+            const ti = p.tasks.findIndex(x => (String(x.id).startsWith(c.projectId + "__") ? String(x.id) : (c.projectId + "__" + x.id)) === fullId);
+            const applied = applyTaskSnapshotToProjectTask(ti >= 0 ? p.tasks[ti] : {}, Object.assign({}, merged, { version: savedVer }), c.cleanId);
+            if (ti >= 0) p.tasks[ti] = applied; else p.tasks.push(applied);
+          }
+        }
+        baseMap[fullId] = normalizeTaskSnapshot(merged, c.projectId, c.cleanId, savedVer);
+      }
+
+      saveTaskBaseMap(baseMap);
+      savePendingTaskDeletes(pendingDeletes);
+      if (st && db) {
+        try { st.setItem(DB_KEY, JSON.stringify(db)); } catch (e) { }
+      }
+      pendingConflicts.splice(idx, 1);
+      return { ok: true };
+    },
+
+    getPendingConflicts() {
+      return pendingConflicts.slice();
+    },
+
+    _threeWayMergeTask: threeWayMergeTask,
+    _reconcileAndSyncTasks: reconcileAndSyncTasks,
+
     init(opts) {
       opts = opts || {};
       hydrateHandler = opts.onHydrated || null;
       errorHandler = opts.onError || null;
+      conflictHandler = opts.onConflict || null;
       isInitializing = true;
       initPromise = this.pullFromCloud().finally(() => {
         isInitializing = false;

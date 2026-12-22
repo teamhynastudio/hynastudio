@@ -6288,12 +6288,38 @@
       }
     }
 
-    function getRankForXP(xp) {
-      if (xp >= 2000) return { title: "Master Lead", icon: "👑", next: null, floor: 2000 };
-      if (xp >= 1000) return { title: "Architect", icon: "🏛", next: 2000, floor: 1000 };
-      if (xp >= 500) return { title: "Specialist", icon: "⚡", next: 1000, floor: 500 };
-      if (xp >= 200) return { title: "Builder", icon: "🛠", next: 500, floor: 200 };
-      return { title: "Rookie", icon: "🌱", next: 200, floor: 0 };
+    function getRankForXP(xp, dbArg) {
+      const val = Math.max(0, Number(xp) || 0);
+      const db = dbArg || (typeof HynaDB !== "undefined" && typeof HynaDB.load === "function" ? HynaDB.load() : null);
+      const sqlLevels = (db && Array.isArray(db.levels) && db.levels.length) ? db.levels : [
+        { level: 1, xp_required: 0, rank: "Trainee" },
+        { level: 2, xp_required: 250, rank: "Associate" },
+        { level: 3, xp_required: 600, rank: "Developer" },
+        { level: 4, xp_required: 1200, rank: "Senior Developer" },
+        { level: 5, xp_required: 2000, rank: "Team Lead" },
+        { level: 6, xp_required: 3500, rank: "Specialist" },
+        { level: 7, xp_required: 5000, rank: "Expert" },
+        { level: 8, xp_required: 7500, rank: "Elite" },
+        { level: 9, xp_required: 10000, rank: "Master" },
+        { level: 10, xp_required: 15000, rank: "Legend" }
+      ];
+      const sorted = sqlLevels.slice().sort((a, b) => Number(a.xp_required) - Number(b.xp_required));
+      let cur = sorted[0];
+      let next = null;
+      for (let i = 0; i < sorted.length; i++) {
+        if (val >= Number(sorted[i].xp_required)) {
+          cur = sorted[i];
+          next = sorted[i + 1] || null;
+        }
+      }
+      const icons = ["🌱", "🛠", "⚡", "🏛", "👑", "🔥", "💎", "🛡", "🌟", "🏆"];
+      return {
+        level: Number(cur.level) || 1,
+        title: cur.rank || "Trainee",
+        icon: icons[Math.min(Math.max((Number(cur.level) || 1) - 1, 0), icons.length - 1)],
+        next: next ? Number(next.xp_required) : null,
+        floor: Number(cur.xp_required) || 0
+      };
     }
 
 
@@ -7109,26 +7135,38 @@
       },
 
       computeXP(db, employeeId, projectId = null) {
-        return db.xp_transactions
-          .filter(t => t.employee_id === employeeId && (!projectId || t.project_id === projectId))
-          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+        if (!db) return 0;
+        if (!projectId) {
+          const row = Array.isArray(db.employee_xp) ? db.employee_xp.find(x => x && x.employee_id === employeeId) : null;
+          if (row) return Number(row.lifetime_xp) || 0;
+          const lb = Array.isArray(db.xp_leaderboard) ? db.xp_leaderboard.find(x => x && x.employee_id === employeeId) : null;
+          if (lb) return Number(lb.lifetime_xp) || 0;
+          return 0;
+        }
+        const hist = Array.isArray(db.xp_history) ? db.xp_history : [];
+        return hist
+          .filter(t => t && t.employee_id === employeeId && (t.source_id === projectId || (t.note && String(t.note).indexOf(projectId) !== -1)))
+          .reduce((sum, t) => sum + (Number(t.points) || 0), 0);
       },
 
       getNetModuleXP(db, moduleId, employeeId) {
-        return db.xp_transactions
-          .filter(t => t.module_id === moduleId && t.employee_id === employeeId)
-          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+        const hist = Array.isArray(db && db.xp_history) ? db.xp_history : [];
+        return hist
+          .filter(t => t && t.employee_id === employeeId && (t.note === ("module:" + moduleId) || t.note === ("legacy_module:" + moduleId)))
+          .reduce((sum, t) => sum + (Number(t.points) || 0), 0);
       },
 
       getEmployeeXPStats(employeeId) {
         const db = this.load();
         const totalXp = this.computeXP(db, employeeId);
+        const empXpRow = Array.isArray(db.employee_xp) ? db.employee_xp.find(x => x && x.employee_id === employeeId) : null;
         const completedCount = db.module_assignments.filter(a => a.employee_id === employeeId && a.is_completed).length;
         const assignedCount = db.module_assignments.filter(a => a.employee_id === employeeId).length;
         const projectCount = db.project_members.filter(pm => pm.employee_id === employeeId).length;
         return {
           totalXp,
-          rank: getRankForXP(totalXp),
+          monthlyXp: empXpRow ? (Number(empXpRow.monthly_xp) || 0) : 0,
+          rank: getRankForXP(totalXp, db),
           completedCount,
           assignedCount,
           projectCount
@@ -7137,6 +7175,28 @@
 
       getLeaderboard() {
         const db = this.load();
+        const lbRows = Array.isArray(db.xp_leaderboard) ? db.xp_leaderboard : [];
+        if (lbRows.length) {
+          return lbRows.map(lb => {
+            const emp = (db.employees || []).find(e => e.id === lb.employee_id) || {
+              id: lb.employee_id,
+              name: lb.name,
+              initials: lb.initials || "HS",
+              email: "",
+              avatarBg: lb.avatar_bg || "#e0e7ff",
+              avatarColor: lb.avatar_color || "#4f46e5"
+            };
+            const xp = Number(lb.lifetime_xp) || 0;
+            const completedModules = db.module_assignments.filter(a => a.employee_id === emp.id && a.is_completed).length;
+            return {
+              employee: emp,
+              xp,
+              monthlyXp: Number(lb.monthly_xp) || 0,
+              rank: getRankForXP(xp, db),
+              completedModules
+            };
+          }).sort((a, b) => b.xp - a.xp || b.completedModules - a.completedModules);
+        }
         return db.employees
           .map(emp => {
             const xp = this.computeXP(db, emp.id);
@@ -7144,7 +7204,8 @@
             return {
               employee: emp,
               xp,
-              rank: getRankForXP(xp),
+              monthlyXp: 0,
+              rank: getRankForXP(xp, db),
               completedModules
             };
           })
@@ -7448,27 +7509,8 @@
         const nextAssignees = new Set((modInput.assigneeIds || []).filter(id => validMembers.has(id)));
         const existingAssignees = new Set(db.module_assignments.filter(a => a.module_id === moduleId).map(a => a.employee_id));
 
-        // Remove unassigned members from module (reverse any active XP if removed)
-        db.module_assignments = db.module_assignments.filter(a => {
-          if (a.module_id === moduleId && !nextAssignees.has(a.employee_id)) {
-            const netXp = this.getNetModuleXP(db, moduleId, a.employee_id);
-            if (netXp > 0) {
-              db.xp_transactions.push({
-                id: uid("xp"),
-                employee_id: a.employee_id,
-                project_id: mod.project_id,
-                module_id: moduleId,
-                assignment_id: a.id,
-                amount: -netXp,
-                type: "ADMIN_RESET_REVERSAL",
-                reason: `Unassigned from module: ${mod.title}`,
-                created_at: now
-              });
-            }
-            return false;
-          }
-          return true;
-        });
+        // Remove unassigned members from module (server-side XP reversals happen via reverse_xp)
+        db.module_assignments = db.module_assignments.filter(a => !(a.module_id === moduleId && !nextAssignees.has(a.employee_id)));
 
         nextAssignees.forEach(empId => {
           if (!existingAssignees.has(empId)) {
@@ -7545,32 +7587,13 @@
         assignment.completed_at = now;
         assignment.completed_by = actor.id;
 
-        // Prevent duplicate XP transactions: only award up to module.xp_reward net XP
-        const xpTarget = Math.max(0, Number(mod.xp_reward) || 0);
-        const netAwarded = this.getNetModuleXP(db, moduleId, employeeId);
-        const deltaXp = Math.max(0, xpTarget - netAwarded);
-
-        if (deltaXp > 0) {
-          db.xp_transactions.push({
-            id: uid("xp"),
-            employee_id: employeeId,
-            project_id: mod.project_id,
-            module_id: moduleId,
-            assignment_id: assignment.id,
-            amount: deltaXp,
-            type: "MODULE_COMPLETION",
-            reason: `Completed module: ${mod.title}`,
-            created_at: now
-          });
-        }
-
         const prevStatus = (db.projects.find(p => p.id === mod.project_id) || {}).status;
         const updatedProject = this.recalculateProjectProgressInDB(db, mod.project_id);
         this.save(db);
 
         return {
           alreadyCompleted: false,
-          awardedXp: deltaXp,
+          awardedXp: 0,
           project: updatedProject,
           projectCompletedNow: prevStatus !== "Completed" && updatedProject.status === "Completed"
         };
@@ -7589,26 +7612,9 @@
         assignment.completed_at = null;
         assignment.completed_by = null;
 
-        const netAwarded = this.getNetModuleXP(db, moduleId, employeeId);
-        let reversedXp = 0;
-        if (netAwarded > 0) {
-          reversedXp = netAwarded;
-          db.xp_transactions.push({
-            id: uid("xp"),
-            employee_id: employeeId,
-            project_id: mod.project_id,
-            module_id: moduleId,
-            assignment_id: assignment.id,
-            amount: -netAwarded,
-            type: "ADMIN_RESET_REVERSAL",
-            reason: `Admin reset module: ${mod.title}`,
-            created_at: now
-          });
-        }
-
         const updatedProject = this.recalculateProjectProgressInDB(db, mod.project_id);
         this.save(db);
-        return { reversedXp, project: updatedProject };
+        return { reversedXp: 0, project: updatedProject };
       },
 
       getShiftPolicy() {
@@ -7936,20 +7942,6 @@
           db.attendance[existingIdx] = record;
         } else {
           db.attendance.push(record);
-        }
-
-        if (!Array.isArray(db.xp_transactions)) db.xp_transactions = [];
-        const attModuleKey = "att_" + todayStr;
-        if (!db.xp_transactions.some(t => t.employee_id === emp.id && t.module_id === attModuleKey)) {
-          db.xp_transactions.push({
-            id: uid("xp"),
-            employee_id: emp.id,
-            project_id: null,
-            module_id: attModuleKey,
-            amount: 5,
-            reason: "Daily Attendance Check-In (" + todayStr + ")",
-            created_at: now.toISOString()
-          });
         }
 
         this.save(db);
@@ -11660,27 +11652,87 @@
 
       if (k === "performance") {
         const emps = db.employees || [];
-        const txs = db.xp_transactions || [];
-        const xpByEmp = {};
-        txs.forEach(t => { xpByEmp[t.employee_id] = (xpByEmp[t.employee_id] || 0) + (Number(t.amount) || 0); });
+        const hist = Array.isArray(db.xp_history) ? db.xp_history : [];
+        const empNameById = {};
+        emps.forEach(e => { empNameById[e.id] = e.name; });
         root.innerHTML = `
           <div class="hd">
             <div>
               <h1>${esc(pageTitle)}</h1>
-              <div class="sub">Staff XP earnings and delivery velocity metrics.</div>
+              <div class="sub">SQL-backed XP totals, levels, adjustments, and ledger history.</div>
             </div>
           </div>
-          <div class="card">
-            ${emps.length ? emps.map(e => `
+          <div class="card" style="margin-bottom:16px">
+            <h3 style="margin:0 0 10px;font-size:15px">Manual XP Adjustment (-100 to +100)</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <select id="xp-adj-emp" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+                ${emps.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${HynaDB.computeXP(db, e.id)} XP)</option>`).join('')}
+              </select>
+              <input id="xp-adj-pts" type="number" min="-100" max="100" placeholder="Points (e.g. 25)" style="width:140px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+              <input id="xp-adj-reason" type="text" placeholder="Reason (required)" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+              <button type="button" class="pill p" id="xp-adj-submit">Apply XP</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:16px">
+            ${emps.length ? emps.map(e => {
+              const xpVal = HynaDB.computeXP(db, e.id);
+              const rk = getRankForXP(xpVal, db);
+              return `
               <div class="row" style="margin-top:0;margin-bottom:10px">
                 <div class="gr">
-                  <div>${esc(e.name)}</div>
+                  <div>${esc(e.name)} <span class="tag">${rk.icon} Lv.${rk.level} ${esc(rk.title)}</span></div>
                   <div class="sub">${esc(e.designation || 'Staff')} • ${esc(e.department || 'Engineering')}</div>
                 </div>
-                <span class="tag ok">${xpByEmp[e.id] || 0} XP</span>
+                <span class="tag ok">${xpVal} XP</span>
+              </div>`;
+            }).join('') : `<div class="empty"><b>No performance records yet</b></div>`}
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-size:15px">XP Ledger History</h3>
+            ${hist.length ? hist.slice(0, 40).map(h => `
+              <div class="row" style="margin-top:0;margin-bottom:8px">
+                <div class="gr">
+                  <div><b>${esc(empNameById[h.employee_id] || h.employee_id)}</b> · ${esc(h.rule_label || h.category || 'XP')}</div>
+                  <div class="sub">${esc(h.reason || h.note || h.source_type || '')} · ${esc(String(h.created_at || '').slice(0, 16))}</div>
+                </div>
+                <span class="tag ${Number(h.points) >= 0 ? 'ok' : 'er'}">${Number(h.points) >= 0 ? '+' : ''}${Number(h.points) || 0} XP</span>
+                ${h.source_type !== 'reversal' ? `<button type="button" class="pill" data-xp-rev-id="${esc(h.id)}" style="padding:4px 10px;font-size:11px">Reverse</button>` : ''}
               </div>
-            `).join('') : `<div class="empty"><b>No performance records yet</b>Assign project modules to staff to track XP.</div>`}
+            `).join('') : `<div class="empty"><b>No XP history rows</b></div>`}
           </div>`;
+        const adjBtn = document.getElementById("xp-adj-submit");
+        if (adjBtn) {
+          adjBtn.onclick = async () => {
+            const empId = document.getElementById("xp-adj-emp")?.value;
+            const pts = Number(document.getElementById("xp-adj-pts")?.value);
+            const reason = (document.getElementById("xp-adj-reason")?.value || "").trim();
+            if (!empId || !pts || pts < -100 || pts > 100 || !reason) {
+              toast("Select employee, non-zero points (-100..100), and reason", "wr");
+              return;
+            }
+            const res = await HynaSupabase.manualAdjustXp(empId, pts, reason);
+            if (!res.ok || (res.data && res.data.status === "error")) {
+              toast("XP adjustment failed: " + ((res.data && res.data.reason) || res.error || "error"), "er");
+              return;
+            }
+            toast("XP adjusted", "ok");
+            renderAdminModule("performance", pageTitle);
+          };
+        }
+        root.querySelectorAll("[data-xp-rev-id]").forEach(btn => {
+          btn.onclick = async () => {
+            const txId = btn.getAttribute("data-xp-rev-id");
+            const reason = prompt("Reason for reversing XP transaction #" + txId + ":");
+            if (!reason || !reason.trim()) return;
+            const res = await HynaSupabase.reverseXp(txId, reason.trim());
+            if (!res.ok || (res.data && res.data.status === "error")) {
+              toast("Reversal failed: " + ((res.data && res.data.reason) || res.error || "error"), "er");
+              return;
+            }
+            toast("XP reversed", "ok");
+            renderAdminModule("performance", pageTitle);
+          };
+        });
         return;
       }
 

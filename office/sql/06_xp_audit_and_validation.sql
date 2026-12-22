@@ -139,129 +139,142 @@ $$;
 REVOKE ALL ON FUNCTION public.award_xp(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
   FROM PUBLIC, anon, authenticated;
 
--- 5. Reverse an existing XP transaction (append-only compensating entry)
-CREATE OR REPLACE FUNCTION public.reverse_xp(
-  p_transaction_id BIGINT,
-  p_reason TEXT,
-  p_actor TEXT
-) RETURNS JSONB
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_orig  public.xp_ledger%ROWTYPE;
-  v_total INT;
-  v_level INT;
-  v_new_id BIGINT;
+-- 5 & 6. Reverse XP and Manual XP adjustment
+-- Guarded so re-running 06 after 07_xp_fixes.sql does not overwrite the hardened
+-- session-actor implementations of reverse_xp and manual_adjust_xp.
+DO $$
 BEGIN
-  IF p_reason IS NULL OR TRIM(p_reason) = '' THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'reason_required');
+  IF to_regprocedure('public.hyna_xp_ledger_no_truncate()') IS NOT NULL THEN
+    RAISE NOTICE '07_xp_fixes detected; skipping legacy reverse_xp and manual_adjust_xp overwrite.';
+    RETURN;
   END IF;
 
-  IF p_actor IS NULL OR NOT public.hyna_is_xp_approver(p_actor) THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'invalid_approver');
-  END IF;
+  EXECUTE $fn$
+    CREATE OR REPLACE FUNCTION public.reverse_xp(
+      p_transaction_id BIGINT,
+      p_reason TEXT,
+      p_actor TEXT
+    ) RETURNS JSONB
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
+    AS $body$
+    DECLARE
+      v_orig  public.xp_ledger%ROWTYPE;
+      v_total INT;
+      v_level INT;
+      v_new_id BIGINT;
+    BEGIN
+      IF p_reason IS NULL OR TRIM(p_reason) = '' THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'reason_required');
+      END IF;
 
-  SELECT * INTO v_orig
-  FROM public.xp_ledger
-  WHERE id = p_transaction_id;
+      IF p_actor IS NULL OR NOT public.hyna_is_xp_approver(p_actor) THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'invalid_approver');
+      END IF;
 
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'transaction_not_found');
-  END IF;
+      SELECT * INTO v_orig
+      FROM public.xp_ledger
+      WHERE id = p_transaction_id;
 
-  IF v_orig.rule_code = 'REVERSAL' OR v_orig.reversal_of IS NOT NULL THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'cannot_reverse_reversal');
-  END IF;
+      IF NOT FOUND THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'transaction_not_found');
+      END IF;
 
-  IF EXISTS (SELECT 1 FROM public.xp_ledger WHERE reversal_of = p_transaction_id) THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'already_reversed');
-  END IF;
+      IF v_orig.rule_code = 'REVERSAL' OR v_orig.reversal_of IS NOT NULL THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'cannot_reverse_reversal');
+      END IF;
 
-  INSERT INTO public.xp_ledger
-    (employee_id, rule_code, points, source_type, source_id, reversal_of, reason, approved_by)
-  VALUES
-    (v_orig.employee_id, 'REVERSAL', -v_orig.points, 'reversal', p_transaction_id::text, p_transaction_id, TRIM(p_reason), p_actor)
-  RETURNING id INTO v_new_id;
+      IF EXISTS (SELECT 1 FROM public.xp_ledger WHERE reversal_of = p_transaction_id) THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'already_reversed');
+      END IF;
 
-  INSERT INTO public.employee_xp (employee_id, lifetime_xp, monthly_xp)
-  VALUES (v_orig.employee_id, -v_orig.points, -v_orig.points)
-  ON CONFLICT (employee_id) DO UPDATE
-    SET lifetime_xp = public.employee_xp.lifetime_xp - v_orig.points,
-        monthly_xp  = public.employee_xp.monthly_xp - v_orig.points
-  RETURNING lifetime_xp INTO v_total;
+      INSERT INTO public.xp_ledger
+        (employee_id, rule_code, points, source_type, source_id, reversal_of, reason, approved_by)
+      VALUES
+        (v_orig.employee_id, 'REVERSAL', -v_orig.points, 'reversal', p_transaction_id::text, p_transaction_id, TRIM(p_reason), p_actor)
+      RETURNING id INTO v_new_id;
 
-  v_level := public.recalc_employee_level(v_orig.employee_id);
+      INSERT INTO public.employee_xp (employee_id, lifetime_xp, monthly_xp)
+      VALUES (v_orig.employee_id, -v_orig.points, -v_orig.points)
+      ON CONFLICT (employee_id) DO UPDATE
+        SET lifetime_xp = public.employee_xp.lifetime_xp - v_orig.points,
+            monthly_xp  = public.employee_xp.monthly_xp - v_orig.points
+      RETURNING lifetime_xp INTO v_total;
 
-  RETURN jsonb_build_object(
-    'status', 'reversed',
-    'reversal_id', v_new_id,
-    'points', -v_orig.points,
-    'lifetime_xp', v_total,
-    'level', v_level
-  );
-END;
-$$;
+      v_level := public.recalc_employee_level(v_orig.employee_id);
 
--- 6. Manual XP adjustment by an approver
-CREATE OR REPLACE FUNCTION public.manual_adjust_xp(
-  p_employee_id TEXT,
-  p_points INT,
-  p_reason TEXT,
-  p_actor TEXT
-) RETURNS JSONB
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_total  INT;
-  v_level  INT;
-  v_new_id BIGINT;
-BEGIN
-  IF p_reason IS NULL OR TRIM(p_reason) = '' THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'reason_required');
-  END IF;
+      RETURN jsonb_build_object(
+        'status', 'reversed',
+        'reversal_id', v_new_id,
+        'points', -v_orig.points,
+        'lifetime_xp', v_total,
+        'level', v_level
+      );
+    END;
+    $body$;
+  $fn$;
 
-  IF p_actor IS NULL OR NOT public.hyna_is_xp_approver(p_actor) THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'invalid_approver');
-  END IF;
+  EXECUTE $fn$
+    CREATE OR REPLACE FUNCTION public.manual_adjust_xp(
+      p_employee_id TEXT,
+      p_points INT,
+      p_reason TEXT,
+      p_actor TEXT
+    ) RETURNS JSONB
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
+    AS $body$
+    DECLARE
+      v_total  INT;
+      v_level  INT;
+      v_new_id BIGINT;
+    BEGIN
+      IF p_reason IS NULL OR TRIM(p_reason) = '' THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'reason_required');
+      END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM public.employees WHERE id = p_employee_id) THEN
-    RETURN jsonb_build_object('status', 'error', 'reason', 'unknown_employee');
-  END IF;
+      IF p_actor IS NULL OR NOT public.hyna_is_xp_approver(p_actor) THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'invalid_approver');
+      END IF;
 
-  INSERT INTO public.xp_ledger
-    (employee_id, rule_code, points, source_type, source_id, reason, approved_by)
-  VALUES
-    (p_employee_id, 'MANUAL_ADJUSTMENT', p_points, 'manual', gen_random_uuid()::text, TRIM(p_reason), p_actor)
-  RETURNING id INTO v_new_id;
+      IF NOT EXISTS (SELECT 1 FROM public.employees WHERE id = p_employee_id) THEN
+        RETURN jsonb_build_object('status', 'error', 'reason', 'unknown_employee');
+      END IF;
 
-  INSERT INTO public.employee_xp (employee_id, lifetime_xp, monthly_xp)
-  VALUES (p_employee_id, p_points, p_points)
-  ON CONFLICT (employee_id) DO UPDATE
-    SET lifetime_xp = public.employee_xp.lifetime_xp + p_points,
-        monthly_xp  = public.employee_xp.monthly_xp + p_points
-  RETURNING lifetime_xp INTO v_total;
+      INSERT INTO public.xp_ledger
+        (employee_id, rule_code, points, source_type, source_id, reason, approved_by)
+      VALUES
+        (p_employee_id, 'MANUAL_ADJUSTMENT', p_points, 'manual', gen_random_uuid()::text, TRIM(p_reason), p_actor)
+      RETURNING id INTO v_new_id;
 
-  v_level := public.recalc_employee_level(p_employee_id);
+      INSERT INTO public.employee_xp (employee_id, lifetime_xp, monthly_xp)
+      VALUES (p_employee_id, p_points, p_points)
+      ON CONFLICT (employee_id) DO UPDATE
+        SET lifetime_xp = public.employee_xp.lifetime_xp + p_points,
+            monthly_xp  = public.employee_xp.monthly_xp + p_points
+      RETURNING lifetime_xp INTO v_total;
 
-  RETURN jsonb_build_object(
-    'status', 'adjusted',
-    'transaction_id', v_new_id,
-    'points', p_points,
-    'lifetime_xp', v_total,
-    'level', v_level
-  );
-END;
-$$;
+      v_level := public.recalc_employee_level(p_employee_id);
 
--- 7. Revoke execute on reverse_xp and manual_adjust_xp from clients
-REVOKE ALL ON FUNCTION public.reverse_xp(BIGINT, TEXT, TEXT)
-  FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.manual_adjust_xp(TEXT, INT, TEXT, TEXT)
-  FROM PUBLIC, anon, authenticated;
+      RETURN jsonb_build_object(
+        'status', 'adjusted',
+        'transaction_id', v_new_id,
+        'points', p_points,
+        'lifetime_xp', v_total,
+        'level', v_level
+      );
+    END;
+    $body$;
+  $fn$;
+
+  -- 7. Revoke execute on reverse_xp and manual_adjust_xp from clients (pre-07)
+  REVOKE ALL ON FUNCTION public.reverse_xp(BIGINT, TEXT, TEXT)
+    FROM PUBLIC, anon, authenticated;
+  REVOKE ALL ON FUNCTION public.manual_adjust_xp(TEXT, INT, TEXT, TEXT)
+    FROM PUBLIC, anon, authenticated;
+END $$;
 
 -- 8. Enforce strict append-only immutability on xp_ledger
 -- Direct UPDATE/DELETE is always blocked; DELETE is only permitted when
@@ -306,27 +319,37 @@ JOIN public.xp_rules r ON r.code = t.rule_code;
 
 GRANT SELECT ON public.xp_history TO authenticated;
 
--- 10. Monthly XP reset (monthly_xp -> 0; lifetime_xp and level untouched)
-CREATE OR REPLACE FUNCTION public.reset_monthly_xp()
-RETURNS INTEGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_count INTEGER;
+-- 10. Monthly XP reset (guarded so 06 does not overwrite 07_xp_fixes.sql)
+DO $$
 BEGIN
-  UPDATE public.employee_xp
-  SET monthly_xp = 0
-  WHERE monthly_xp <> 0;
+  IF to_regprocedure('public.hyna_xp_ledger_no_truncate()') IS NOT NULL THEN
+    RAISE NOTICE '07_xp_fixes detected; skipping legacy reset_monthly_xp overwrite.';
+    RETURN;
+  END IF;
 
-  GET DIAGNOSTICS v_count = ROW_COUNT;
-  RETURN v_count;
-END;
-$$;
+  EXECUTE $fn$
+    CREATE OR REPLACE FUNCTION public.reset_monthly_xp()
+    RETURNS INTEGER
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public
+    AS $body$
+    DECLARE
+      v_count INTEGER;
+    BEGIN
+      UPDATE public.employee_xp
+      SET monthly_xp = 0
+      WHERE monthly_xp <> 0;
 
-REVOKE ALL ON FUNCTION public.reset_monthly_xp()
-  FROM PUBLIC, anon, authenticated;
+      GET DIAGNOSTICS v_count = ROW_COUNT;
+      RETURN v_count;
+    END;
+    $body$;
+  $fn$;
+
+  REVOKE ALL ON FUNCTION public.reset_monthly_xp()
+    FROM PUBLIC, anon, authenticated;
+END $$;
 
 -- Optional pg_cron schedule for 00:00 IST (18:30 UTC on the last day of the month):
 -- SELECT cron.schedule(
