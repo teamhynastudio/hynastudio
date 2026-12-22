@@ -11661,7 +11661,7 @@ Chief Executive Officer | HynaStudio`;
           </div>
         `;
       } else if (currentWorkspaceTab === "module") {
-        let displayTasks = tasks;
+        let displayTasks = canManageProject ? tasks : tasks.filter(isAssignedToMe);
         if (moduleSearchQuery) {
           displayTasks = displayTasks.filter(t =>
             t.summary.toLowerCase().includes(moduleSearchQuery) ||
