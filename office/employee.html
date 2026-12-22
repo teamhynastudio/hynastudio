@@ -13493,12 +13493,22 @@ Chief Executive Officer | HynaStudio`;
     if (typeof HynaSupabase !== "undefined") {
       HynaSupabase.init({
         onHydrated: () => {
+          const contentEl = document.querySelector(".content-area");
+          const savedScrollTop = contentEl ? contentEl.scrollTop : 0;
+          const kbGrid = document.querySelector(".ws-kanban-grid");
+          const savedKbLeft = kbGrid ? kbGrid.scrollLeft : 0;
           if (typeof syncEFromDB === "function") syncEFromDB();
           if (typeof renderEmployees === "function") renderEmployees();
           syncEmployeeShellIdentity();
           const activeBtn = document.querySelector(".nav.on");
           const curTab = (activeBtn && activeBtn.dataset && activeBtn.dataset.k) ? activeBtn.dataset.k : "dashboard";
-          if (typeof go === "function") go(curTab, curTab);
+          if (curTab === "dashboard" && typeof initDashboardView === "function") initDashboardView();
+          else if (curTab === "projects" && typeof renderProjectsSection === "function") renderProjectsSection();
+          else if (curTab === "attendance" && typeof renderAttendance === "function") renderAttendance();
+          else if (typeof renderEmployeeModule === "function") renderEmployeeModule(curTab, curTab);
+          if (contentEl && savedScrollTop > 0) contentEl.scrollTop = savedScrollTop;
+          const newKbGrid = document.querySelector(".ws-kanban-grid");
+          if (newKbGrid && savedKbLeft > 0) newKbGrid.scrollLeft = savedKbLeft;
         },
         onError: (msg) => {
           if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {

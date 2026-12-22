@@ -18792,6 +18792,10 @@ Enterprise Administration Team`;
     if (typeof HynaSupabase !== "undefined") {
       HynaSupabase.init({
         onHydrated: () => {
+          const contentEl = document.querySelector(".content-area");
+          const savedScrollTop = contentEl ? contentEl.scrollTop : 0;
+          const kbGrid = document.querySelector(".ws-kanban-grid");
+          const savedKbLeft = kbGrid ? kbGrid.scrollLeft : 0;
           if (typeof syncEFromDB === "function") syncEFromDB();
           if (typeof renderEmployees === "function") renderEmployees();
           if (typeof syncCeoShellIdentity === "function") syncCeoShellIdentity();
@@ -18803,6 +18807,9 @@ Enterprise Administration Team`;
           else if (curTab === "leaves" && typeof renderLeavesSection === "function") renderLeavesSection();
           else if (curTab === "ide" && typeof renderIdeIntegrationSection === "function") renderIdeIntegrationSection();
           else if (typeof renderAdminModule === "function") renderAdminModule(curTab, curTab);
+          if (contentEl && savedScrollTop > 0) contentEl.scrollTop = savedScrollTop;
+          const newKbGrid = document.querySelector(".ws-kanban-grid");
+          if (newKbGrid && savedKbLeft > 0) newKbGrid.scrollLeft = savedKbLeft;
         },
         onError: (msg) => {
           if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
