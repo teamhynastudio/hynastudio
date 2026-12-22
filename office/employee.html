@@ -6830,8 +6830,6 @@
           return "background:#f1f5f9;color:#475569;border:1px solid #e2e8f0";
         };
 
-        const reviewFilter = window._hynaBenchReviewFilter || "pending";
-        const testFilter = window._hynaBenchTestFilter || "test";
         const isReviewSubmittedToReviewer = (task) => {
           const wf = getEffectiveWfStatus(task);
           return Boolean(task.submittedAt) || wf === "Submitted" || wf === "In Review" || wf === "Review Rejected / Changes Required" || task.status === "In Review";
@@ -6842,6 +6840,7 @@
         };
         const pendingReviewTasks = reviewTasks.filter(({ task }) => !isReviewApprovedTask(task) && isReviewSubmittedToReviewer(task));
         const approvedReviewTasks = reviewTasks.filter(({ task }) => isReviewApprovedTask(task));
+        const reviewFilter = window._hynaBenchReviewFilter || ((pendingReviewTasks.length === 0 && reviewTasks.length > 0) ? "all" : "pending");
         const shownReviewTasks = reviewFilter === "approved" ? approvedReviewTasks : (reviewFilter === "all" ? reviewTasks : pendingReviewTasks);
 
         const isTestSubmittedToTester = (task) => {
@@ -6856,6 +6855,7 @@
           const wf = getEffectiveWfStatus(task);
           return wf === "Completed" || wf === "Testing Completed" || task.status === "Completed";
         });
+        const testFilter = window._hynaBenchTestFilter || ((activeTestTasks.length === 0 && testTasks.length > 0) ? "all" : "test");
         const shownTestTasks = testFilter === "completed" ? completedTestTasks : (testFilter === "all" ? testTasks : activeTestTasks);
 
         const approvalFilter = window._hynaBenchApprovalFilter || "all";
