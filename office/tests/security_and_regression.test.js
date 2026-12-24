@@ -10,6 +10,7 @@ const OFFICE_DIR = path.resolve(__dirname, "..");
 const ROOT_DIR = path.resolve(OFFICE_DIR, "..");
 
 const HynaSecurity = require(path.join(OFFICE_DIR, "hyna_security.js"));
+const HynaSupabase = require(path.join(OFFICE_DIR, "hyna_supabase.js"));
 
 function makeStorage(seed = {}) {
   const store = Object.assign({}, seed);
@@ -224,5 +225,125 @@ describe("Phase 3 & 4 — Sync, DTOs, IDE Extension, Headers & Regression", () =
       assert.match(html, /function openBenchTaskDetailsModal/);
       assert.match(html, /function quickCreateModuleIssue/);
     }
+  });
+});
+
+describe("Project data-integrity regression tests", () => {
+  it("empty sync arrays do not issue DELETE requests", async () => {
+    const originalFetch = global.fetch;
+    const requests = [];
+    global.fetch = async (url, options) => {
+      requests.push({ url, method: options.method });
+      return { ok: true, status: 200, text: async () => "[]" };
+    };
+    try {
+      const result = await HynaSupabase.syncMessages([]);
+      assert.equal(result.ok, true);
+      assert.equal(requests.length, 0);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("task archives normalize IDs, retain local revisions, and honor RPC rejection", async () => {
+    const originalFetch = global.fetch;
+    const originalLocalStorage = global.localStorage;
+    const state = {
+      projects: [{
+        id: "project_1",
+        _sync_version: 4,
+        tasks: [{ id: "task_1" }, { id: "task_2" }]
+      }]
+    };
+    global.localStorage = makeStorage({ hyna_office_db_v1: JSON.stringify(state) });
+    const requests = [];
+    global.fetch = async (url, options) => {
+      requests.push({ url, body: JSON.parse(options.body) });
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify(
+          requests.length === 1
+            ? { ok: true, deleted_count: 1, version: 5 }
+            : { ok: false, error: "admin_required" }
+        )
+      };
+    };
+    try {
+      const archived = await HynaSupabase.softDeleteProjectTasks("project_1", ["task_1"]);
+      assert.equal(archived.ok, true);
+      assert.deepEqual(requests[0].body.p_task_ids, ["project_1__task_1"]);
+      const saved = JSON.parse(global.localStorage.getItem("hyna_office_db_v1"));
+      assert.equal(saved.projects[0]._sync_version, 5);
+      assert.deepEqual(saved.projects[0].tasks, [{ id: "task_2" }]);
+
+      const rejected = await HynaSupabase.softDeleteProjectTasks("project_1", ["task_2"]);
+      assert.equal(rejected.ok, false);
+      assert.equal(rejected.error, "admin_required");
+    } finally {
+      global.fetch = originalFetch;
+      if (originalLocalStorage === undefined) delete global.localStorage;
+      else global.localStorage = originalLocalStorage;
+    }
+  });
+
+  it("stale project snapshots preserve the server revision and surface conflicts", async () => {
+    const originalFetch = global.fetch;
+    const originalLocalStorage = global.localStorage;
+    const originalSessionStorage = global.sessionStorage;
+    const state = {
+      employees: [],
+      projects: [{
+        id: "project_1",
+        key: "P1",
+        name: "Current project",
+        _sync_version: 4,
+        tasks: []
+      }]
+    };
+    global.localStorage = makeStorage({ hyna_office_db_v1: JSON.stringify(state) });
+    global.sessionStorage = makeStorage({ hyna_role: "ceo" });
+    let requestBody;
+    global.fetch = async (url, options) => {
+      requestBody = JSON.parse(options.body);
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({
+          ok: false,
+          conflict: true,
+          error: "project_revision_conflict",
+          version: 5
+        })
+      };
+    };
+    try {
+      const result = await HynaSupabase.syncProject("project_1");
+      assert.equal(result.ok, false);
+      assert.equal(result.conflict, true);
+      assert.equal(requestBody.p_expected_version, 4);
+      assert.deepEqual(requestBody.p_tasks, []);
+      const saved = JSON.parse(global.localStorage.getItem("hyna_office_db_v1"));
+      assert.equal(saved.projects[0]._sync_version, 4);
+    } finally {
+      global.fetch = originalFetch;
+      if (originalLocalStorage === undefined) delete global.localStorage;
+      else global.localStorage = originalLocalStorage;
+      if (originalSessionStorage === undefined) delete global.sessionStorage;
+      else global.sessionStorage = originalSessionStorage;
+    }
+  });
+
+  it("project sync is upsert-only and guarded by server revisions and soft-delete authorization", () => {
+    const supaCode = fs.readFileSync(path.join(OFFICE_DIR, "hyna_supabase.js"), "utf8");
+    const migration = fs.readFileSync(path.join(OFFICE_DIR, "sql/08_project_data_integrity.sql"), "utf8");
+    assert.doesNotMatch(supaCode, /deleteRemovedRows/);
+    assert.doesNotMatch(supaCode, /projects\?select=\*/);
+    assert.match(supaCode, /async function syncTable[\s\S]*?return \{ ok: true, skipped: true \}/);
+    assert.match(migration, /v_project\.version <> p_expected_version/);
+    assert.match(migration, /WHERE id = v_project_id AND deleted_at IS NULL\s+FOR UPDATE/);
+    assert.match(migration, /IF auth\.uid\(\) IS NULL OR NOT public\.hyna_is_admin\(\) THEN/);
+    assert.match(migration, /SET deleted_at = NOW\(\), deleted_by = v_actor/);
+    assert.doesNotMatch(migration, /DELETE\s+FROM\s+public\.(projects|project_members|project_modules|module_assignments|project_tasks|project_milestones|project_risks|project_audit_trail|project_doc_files)\b/i);
   });
 });
