@@ -214,26 +214,65 @@
     /* Sidebar: Perfectly fitted and scrollable */
     .side {
       position: relative;
-      width: var(--side-w);
+      width: 280px;
       flex-shrink: 0;
       height: calc(100vh - 36px);
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 12px 32px -8px rgba(30, 41, 59, 0.08), 0 2px 8px -2px rgba(30, 41, 59, 0.04);
-      background: rgba(255, 255, 255, 0.96);
+      border-radius: 32px;
+      border: 1px solid #e3e9f2;
+      box-shadow: 0 16px 40px rgba(27, 43, 74, 0.10);
+      background: linear-gradient(180deg, #ffffff 70%, #eaf3fb 100%);
       display: flex;
       flex-direction: column;
       padding: 20px 14px 16px;
       overflow: hidden;
     }
 
+    .side::before {
+      content: "";
+      position: absolute;
+      z-index: 4;
+      top: 0;
+      left: 18px;
+      right: 18px;
+      height: 34px;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 8px 15px, #22a36a 0 4px, transparent 5px),
+        radial-gradient(circle at 40px 20px, #e8404c 0 5px, transparent 6px),
+        radial-gradient(circle at 72px 23px, #ffcf53 0 4px, transparent 5px),
+        radial-gradient(circle at 104px 19px, #2e83cc 0 5px, transparent 6px),
+        radial-gradient(circle at 136px 21px, #22a36a 0 4px, transparent 5px),
+        radial-gradient(circle at 168px 16px, #e8404c 0 5px, transparent 6px),
+        radial-gradient(circle at 200px 21px, #ffcf53 0 4px, transparent 5px),
+        radial-gradient(circle at 232px 23px, #2e83cc 0 5px, transparent 6px);
+      border-top: 2px solid rgba(31, 95, 61, 0.42);
+      border-radius: 32px 32px 0 0;
+    }
+
+    .side::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.48;
+      background-image:
+        radial-gradient(circle at 12% 18%, #a9cbe8 0 3px, transparent 4px),
+        radial-gradient(circle at 78% 34%, #c6dbef 0 2px, transparent 3px),
+        radial-gradient(circle at 32% 58%, #b9d3e9 0 2.5px, transparent 3.5px),
+        radial-gradient(circle at 88% 70%, #a9cbe8 0 3px, transparent 4px),
+        radial-gradient(circle at 58% 82%, #c6dbef 0 2px, transparent 3px);
+    }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 2px 6px 14px;
+      padding: 38px 10px 14px;
       border-bottom: none;
       flex-shrink: 0;
+      position: relative;
+      z-index: 5;
     }
 
     .brand-frame {
@@ -320,10 +359,16 @@
     }
 
     .nav.on {
-      color: #5b3ad6;
-      background: linear-gradient(90deg, rgba(109, 77, 224, 0.14) 0%, rgba(109, 77, 224, 0.05) 100%);
-      border: 1.5px solid #7c5ce6;
-      box-shadow: 0 3px 10px -2px rgba(109, 77, 224, 0.16);
+      position: relative;
+      z-index: 5;
+      color: #ffffff;
+      background: repeating-linear-gradient(135deg, #c62335 0 18px, #d93a4a 18px 36px);
+      border: 1.5px solid #c62335;
+      box-shadow:
+        0 8px 16px rgba(155, 16, 32, 0.28),
+        inset 0 -6px 10px rgba(0, 0, 0, 0.18),
+        inset 0 3px 5px rgba(255, 255, 255, 0.32);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.50);
       font-weight: 700;
     }
 
