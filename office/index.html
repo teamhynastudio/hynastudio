@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://dswfycotgaqcxmzhvfkg.supabase.co https://www.hynastudio.com; connect-src 'self' https://dswfycotgaqcxmzhvfkg.supabase.co https://api.emailjs.com; frame-src 'self' blob: https://dswfycotgaqcxmzhvfkg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>HynaStudio – Welcome Back</title>
+  <script>
+    (function () {
+      var p = location.pathname;
+      if (p === '/office' || p.indexOf('/office/') === 0) {
+        window.HYNA_BASE = '/office/';          // Vercel and repo-root servers (keep production unchanged)
+      } else {
+        window.HYNA_BASE = p.substring(0, p.lastIndexOf('/') + 1);  // folder of the current page
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      function resolveScriptUrl(file) {
+        var rel = HYNA_BASE + file;
+        try { return new URL(rel, location.href).href; } catch (e) { return rel; }
+      }
+      function checkScripts() {
+        var missingFiles = [];
+        if (!window.HynaSecurity) missingFiles.push(resolveScriptUrl('hyna_security.js'));
+        if (!window.HynaSupabase) missingFiles.push(resolveScriptUrl('hyna_supabase.js'));
+        if (!missingFiles.length) return;
+        console.error('[Hyna Office] Failed to load required script(s):', missingFiles.join(', '), '| page:', location.href, '| HYNA_BASE:', HYNA_BASE);
+        if (document.getElementById('hyna-head-script-error')) return;
+        var banner = document.createElement('div');
+        banner.id = 'hyna-head-script-error';
+        banner.setAttribute('role', 'alert');
+        banner.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7ff;color:#111827;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;';
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:600px;background:#ffffff;border:1px solid #fca5a5;border-radius:14px;padding:24px 28px;box-shadow:0 12px 32px rgba(17,24,39,.1);';
+        var title = document.createElement('h2');
+        title.style.cssText = 'margin:0 0 10px;font-size:18px;color:#b91c1c;';
+        title.textContent = 'Portal scripts failed to load';
+        var msg = document.createElement('p');
+        msg.style.cssText = 'margin:0 0 12px;font-size:14px;line-height:1.55;color:#374151;';
+        msg.textContent = location.protocol === 'file:'
+          ? 'Open this page through Live Server (Go Live), not by double-clicking the file.'
+          : ('Script failed to load. Start from ' + HYNA_BASE + 'index.html.');
+        var detail = document.createElement('div');
+        detail.style.cssText = 'margin:0;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;text-align:left;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;';
+        detail.textContent = 'Page: ' + location.href + ' | HYNA_BASE: ' + HYNA_BASE + ' | Failed: ' + missingFiles.join(', ');
+        box.appendChild(title);
+        box.appendChild(msg);
+        box.appendChild(detail);
+        banner.appendChild(box);
+        (document.body || document.documentElement).appendChild(banner);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', checkScripts);
+      } else {
+        checkScripts();
+      }
+    })();
+  </script>
+  <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8f7ff;
+      --grid: rgba(99, 102, 241, .07);
+      --arc: #b9a4fb;
+      --dot: #7c6cf0;
+      --glow: rgba(124, 108, 240, .35);
+      --card: #ffffff;
+      --ink: #0b0b0f;
+      --muted: #7b7b86;
+      --line: #d3d3da;
+      --brand: #5e3fd6;
+      --brand-hover: #4e31be;
+      --brand-glow: rgba(94, 63, 214, .28);
+      --chip: #dcdcdc;
+      --card-shadow: rgba(24, 24, 48, .12);
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+      background: var(--bg);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+      color: var(--ink);
+      position: relative
+    }
+
+    /* animated white page background */
+    .bg-anim {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0
+    }
+
+    .grid {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px;
+      -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 15%, transparent 75%);
+      mask-image: radial-gradient(ellipse at 30% 40%, #000 15%, transparent 75%);
+      animation: gridDrift 24s linear infinite
+    }
+
+    @keyframes gridDrift {
+      to {
+        background-position: 40px 40px
+      }
+    }
+
+    svg.arcs {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%
+    }
+
+    .arc {
+      fill: none;
+      stroke: var(--arc);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      opacity: .85
+    }
+
+    .flow {
+      stroke-dasharray: 90 900;
+      animation: flow 7s linear infinite;
+      stroke-width: 2.5;
+      opacity: .95;
+      filter: drop-shadow(0 0 6px var(--glow))
+    }
+
+    .flow.b {
+      animation-duration: 9s;
+      animation-delay: -3s
+    }
+
+    @keyframes flow {
+      from {
+        stroke-dashoffset: 990
+      }
+
+      to {
+        stroke-dashoffset: 0
+      }
+    }
+
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--dot);
+      box-shadow: 0 0 14px 3px var(--glow);
+      animation: float var(--d) ease-in-out infinite alternate, pulse var(--p) ease-in-out infinite
+    }
+
+    @keyframes float {
+      from {
+        transform: translate(0, 0)
+      }
+
+      to {
+        transform: translate(var(--x), var(--y))
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: var(--o1)
+      }
+
+      50% {
+        opacity: var(--o2)
+      }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 980px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid rgba(15, 23, 42, .07);
+      border-radius: 26px;
+      box-shadow: 0 24px 64px -12px var(--card-shadow)
+    }
+
+    /* left visual */
+    .visual {
+      grid-column: 1;
+      grid-row: 1;
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      min-height: 560px;
+      background: #c9e6ff;
+      isolation: isolate
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      z-index: -1
+    }
+
+    .b1 {
+      width: 60%;
+      height: 55%;
+      left: -12%;
+      top: -8%;
+      background: #8fd3ff
+    }
+
+    .b2 {
+      width: 55%;
+      height: 50%;
+      right: -15%;
+      top: -12%;
+      background: #b45cf6
+    }
+
+    .b3 {
+      width: 70%;
+      height: 62%;
+      left: -18%;
+      top: 22%;
+      background: #0a0a96
+    }
+
+    .b4 {
+      width: 46%;
+      height: 50%;
+      left: 18%;
+      top: 20%;
+      background: #6d4de0;
+      filter: blur(60px)
+    }
+
+    .b5 {
+      width: 55%;
+      height: 55%;
+      right: -12%;
+      top: 25%;
+      background: #bfe6ff
+    }
+
+    .b6 {
+      width: 60%;
+      height: 34%;
+      left: -6%;
+      bottom: -10%;
+      background: #8a6df6
+    }
+
+    .b7 {
+      width: 55%;
+      height: 32%;
+      right: -8%;
+      bottom: -8%;
+      background: #d9d6ff
+    }
+
+    .visual .logo-wrap {
+      position: absolute;
+      left: 26px;
+      top: 22px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .visual .logo-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .2)
+    }
+
+    .visual .logo-text {
+      font-size: 17px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: .06em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, .25)
+    }
+
+    .visual .logo-text span {
+      color: #ffffff
+    }
+
+    .scroll-layer {
+      display: contents
+    }
+
+    .copy {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: end;
+      position: relative;
+      margin: 0 38px 38px;
+      z-index: 2;
+      color: #fff;
+      pointer-events: none
+    }
+
+    .copy small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      opacity: .92;
+      margin-bottom: 12px
+    }
+
+    .copy h2 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.24;
+      font-weight: 600;
+      letter-spacing: -.015em
+    }
+
+    /* right form */
+    .form {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px
+    }
+
+    .inner {
+      width: 100%;
+      max-width: 340px
+    }
+
+    .accent-bar {
+      width: 36px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--brand);
+      margin-bottom: 16px
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -.025em;
+      color: var(--ink)
+    }
+
+    h1 span {
+      color: var(--brand)
+    }
+
+    .sub {
+      margin: 0 0 26px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #646473
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e1e26;
+      letter-spacing: -.005em;
+      margin-bottom: 7px
+    }
+
+    label svg {
+      width: 14px;
+      height: 14px;
+      color: #4b5563;
+      flex-shrink: 0
+    }
+
+    .field {
+      position: relative;
+      margin-bottom: 16px
+    }
+
+    .input-wrap {
+      position: relative
+    }
+
+    .input-icon {
+      display: none;
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #6b7280;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center
+    }
+
+    .input-icon svg {
+      width: 16px;
+      height: 16px
+    }
+
+    .field input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border: 1.5px solid #e0e2ea;
+      border-radius: 10px;
+      font: 400 13.5px 'Inter', sans-serif;
+      color: #374151;
+      background: #fff;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s
+    }
+
+    .input-wrap input#pw {
+      padding-right: 42px
+    }
+
+    .field input::placeholder {
+      color: #9ca3af
+    }
+
+    .field input:hover {
+      border-color: #c2c5d4
+    }
+
+    .field input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(94, 63, 214, .14)
+    }
+
+    .field input[type=password] {
+      letter-spacing: 2px
+    }
+
+    .eye {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: 0;
+      padding: 6px;
+      cursor: pointer;
+      color: #6b7280;
+      display: grid;
+      place-items: center;
+      border-radius: 6px
+    }
+
+    .eye svg {
+      width: 16px;
+      height: 16px
+    }
+
+    .form-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: -2px 0 18px
+    }
+
+    .remember {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 400;
+      color: #4b5563;
+      cursor: pointer;
+      user-select: none
+    }
+
+    .remember input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s
+    }
+
+    .remember input:hover {
+      border-color: var(--brand)
+    }
+
+    .remember input:checked {
+      background: var(--brand);
+      border-color: var(--brand)
+    }
+
+    .remember input:checked::after {
+      content: "";
+      width: 8px;
+      height: 5px;
+      border-left: 1.8px solid #fff;
+      border-bottom: 1.8px solid #fff;
+      transform: rotate(-45deg) translate(0.5px, -0.5px)
+    }
+
+    .forgot-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: 500 12.5px 'Inter', sans-serif;
+      color: var(--brand);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      transition: color .15s
+    }
+
+    .forgot-link:hover {
+      color: var(--brand-hover)
+    }
+
+    .forgot-notice {
+      display: none;
+      margin: -4px 0 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #4c1d95;
+      font-size: 12px;
+      line-height: 1.45
+    }
+
+    .forgot-notice.show {
+      display: block
+    }
+
+    .cta {
+      width: 100%;
+      height: 44px;
+      margin-top: 2px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6545e2 0%, #5234ca 100%);
+      color: #fff;
+      font: 600 13.5px 'Inter', sans-serif;
+      letter-spacing: .01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px -6px rgba(94, 63, 214, .45);
+      transition: filter .2s, transform .15s, box-shadow .2s
+    }
+
+    .cta .btn-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .cta .btn-text svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .cta:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 26px -6px rgba(94, 63, 214, .5)
+    }
+
+    .trust-foot {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #6b7280
+    }
+
+    .trust-foot::before,
+    .trust-foot::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e5e7eb
+    }
+
+    .trust-foot span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap
+    }
+
+    .trust-foot svg {
+      width: 14px;
+      height: 14px;
+      color: var(--brand);
+      flex-shrink: 0
+    }
+
+    .or {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 28px 0 20px;
+      font-size: 8px;
+      color: #777
+    }
+
+    .or::before,
+    .or::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #bbb
+    }
+
+    .socials {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px
+    }
+
+    .soc {
+      height: 24px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--chip);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: filter .15s
+    }
+
+    .soc:hover {
+      filter: brightness(.95)
+    }
+
+    .soc svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .soc b {
+      font-size: 10px;
+      font-weight: 700;
+      color: #111
+    }
+
+    .foot {
+      margin: 28px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #777
+    }
+
+    .foot a {
+      color: var(--brand);
+      text-decoration: none
+    }
+
+    .foot a:hover {
+      text-decoration: underline
+    }
+
+    .field select {
+      width: 100%;
+      height: 36px;
+      padding: 0 18px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      font: 400 11.5px 'Inter', sans-serif;
+      color: #333;
+      background: #fff;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .2s, box-shadow .2s;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center
+    }
+
+    .field select:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(109, 77, 224, .15)
+    }
+
+    /* session expired message */
+    .session-msg {
+      margin: 0 0 16px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #c46e16;
+      background: rgba(196, 110, 22, .08);
+      border: 1px solid rgba(196, 110, 22, .2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      text-align: center
+    }
+
+    /* forgot password */
+    .forgot {
+      margin: 16px 0 0;
+      text-align: center;
+      font-size: 12px
+    }
+
+    .forgot a {
+      color: var(--brand);
+      text-decoration: none;
+      font-weight: 500
+    }
+
+    .forgot a:hover {
+      text-decoration: underline
+    }
+
+    /* error state */
+    .error-msg {
+      color: #c2334b;
+      font-size: 11px;
+      margin-top: 6px;
+      display: none
+    }
+
+    .error-msg.show {
+      display: block
+    }
+
+    .field input.input-error {
+      border-color: #c2334b
+    }
+
+    /* loading state */
+    .cta.loading {
+      pointer-events: none;
+      opacity: .7
+    }
+
+    .cta .spinner {
+      display: none;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      margin: 0 auto
+    }
+
+    .cta.loading .btn-text {
+      display: none
+    }
+
+    .cta.loading .spinner {
+      display: inline-block
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    /* ---- animations ---- */
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(.97)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    @keyframes drift1 {
+
+      0%,
+      100% {
+        transform: translate(0, 0) scale(1)
+      }
+
+      50% {
+        transform: translate(9%, 7%) scale(1.15)
+      }
+    }
+
+    @keyframes drift2 {
+
+      0%,
+      100% {
+        transform: translate(0, 0) scale(1)
+      }
+
+      50% {
+        transform: translate(-10%, 9%) scale(1.12)
+      }
+    }
+
+    @keyframes drift3 {
+
+      0%,
+      100% {
+        transform: translate(0, 0) scale(1)
+      }
+
+      50% {
+        transform: translate(8%, -8%) scale(1.1)
+      }
+    }
+
+    @keyframes glow {
+
+      0%,
+      100% {
+        box-shadow: 0 10px 22px -4px var(--brand-glow)
+      }
+
+      50% {
+        box-shadow: 0 14px 30px -2px var(--brand-glow)
+      }
+    }
+
+    .bg-anim {
+      animation: fadeIn .9s ease both
+    }
+
+    .card {
+      animation: cardIn .85s cubic-bezier(.22, 1, .36, 1) both
+    }
+
+    .visual {
+      animation: fadeIn 1s ease .12s both
+    }
+
+    .visual .logo-wrap {
+      animation: riseIn .75s cubic-bezier(.22, 1, .36, 1) .22s both
+    }
+
+    .b1 {
+      animation: drift1 11s ease-in-out infinite
+    }
+
+    .b2 {
+      animation: drift2 13s ease-in-out infinite
+    }
+
+    .b3 {
+      animation: drift3 15s ease-in-out infinite
+    }
+
+    .b4 {
+      animation: drift2 12s ease-in-out infinite reverse
+    }
+
+    .b5 {
+      animation: drift1 14s ease-in-out infinite reverse
+    }
+
+    .b6 {
+      animation: drift3 12s ease-in-out infinite
+    }
+
+    .b7 {
+      animation: drift2 16s ease-in-out infinite
+    }
+
+    .copy {
+      animation: riseIn .85s cubic-bezier(.22, 1, .36, 1) .42s both
+    }
+
+    .inner>* {
+      animation: riseIn .7s cubic-bezier(.22, 1, .36, 1) both
+    }
+
+    .inner>:nth-child(1) {
+      animation-delay: .18s
+    }
+
+    .inner>:nth-child(2) {
+      animation-delay: .26s
+    }
+
+    .inner>:nth-child(3) {
+      animation-delay: .34s
+    }
+
+    .inner>:nth-child(4) {
+      animation-delay: .42s
+    }
+
+    .inner>:nth-child(5),
+    .inner>:nth-child(6) {
+      animation-delay: .5s
+    }
+
+    .cta {
+      position: relative
+    }
+
+    .cta:active {
+      transform: scale(.99)
+    }
+
+    .soc {
+      transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .25s, filter .15s
+    }
+
+    .soc:hover {
+      transform: translateY(-3px);
+      background: #cfcfd6
+    }
+
+    .eye {
+      transition: color .2s
+    }
+
+    .eye:hover {
+      color: var(--ink)
+    }
+
+    .foot a {
+      position: relative
+    }
+
+    .foot a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .3s ease
+    }
+
+    .foot a:hover {
+      text-decoration: none
+    }
+
+    .foot a:hover::after {
+      transform: scaleX(1)
+    }
+
+    @keyframes sheetPopUp {
+      from {
+        opacity: 0;
+        transform: translateY(100%)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes logoPop {
+      from {
+        opacity: 0;
+        transform: scale(.68) translateY(-10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0)
+      }
+    }
+
+    @keyframes brandSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-14px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    @keyframes heroTextIn {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+        filter: blur(4px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0)
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important
+      }
+    }
+
+    .hyna-splash-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(155deg, #f9fbff 0%, #eff5ff 100%);
+      display: block;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateZ(0);
+      will-change: opacity;
+      transition: opacity .33s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .33s;
+    }
+
+    .hyna-splash-transition.active {
+      pointer-events: all;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity .33s cubic-bezier(.22, 1, .36, 1), visibility 0s linear 0s;
+    }
+
+    .hyna-splash-core {
+      position: fixed;
+      left: 43px;
+      top: 41px;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      width: max-content;
+      transform-origin: center center;
+      transform: translate3d(calc(50vw - 50% - 43px), calc(50vh - 50% - 41px), 0) scale(1.45);
+      opacity: 0;
+      transition: transform .45s cubic-bezier(.22, 1, .36, 1) .05s, opacity .30s ease .05s;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    .hyna-splash-transition.active .hyna-splash-core {
+      transform: translate3d(calc(50vw - 50% - 43px), calc(50vh - 50% - 41px), 0) scale(1.55);
+      opacity: 1;
+    }
+
+    .hyna-splash-transition.dock-top-left .hyna-splash-core {
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform .53s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .hyna-splash-mark-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
+    }
+
+    .hyna-splash-mark {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .hyna-splash-word {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      line-height: 1.4;
+      color: #000000;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    @media(max-width:820px) {
+      .hyna-splash-core {
+        left: 24px;
+        top: 24px;
+        transform: translate3d(calc(50vw - 50% - 24px), calc(50vh - 50% - 24px), 0) scale(1.22);
+      }
+
+      .hyna-splash-transition.active .hyna-splash-core {
+        transform: translate3d(calc(50vw - 50% - 24px), calc(50vh - 50% - 24px), 0) scale(1.36);
+      }
+
+      .hyna-splash-transition.dock-top-left .hyna-splash-core {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .hyna-splash-word span {
+      display: inline-block;
+      opacity: 0;
+      transform: translate3d(0, 4px, 0);
+      transition: opacity .28s cubic-bezier(.22, 1, .36, 1), transform .28s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .hyna-splash-word span.sp {
+      width: .42em;
+    }
+
+    .hyna-splash-word.typing span.on {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    @media(max-width:820px) {
+      :root {
+        padding-top: 0;
+        padding-bottom: 0
+      }
+
+      html,
+      body {
+        height: 100%;
+        height: 100dvh;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #6d4de0
+      }
+
+      body {
+        display: block
+      }
+
+      .bg-anim {
+        display: none
+      }
+
+      .card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        min-height: 100dvh;
+        max-width: 100%;
+        border-radius: 0;
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+        display: block;
+        overflow: hidden;
+        background: transparent;
+        animation: none
+      }
+
+      /* 1. FIXED LAYER: gradient background + header logo */
+      .visual {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        z-index: 0;
+        pointer-events: none;
+        animation: fadeIn .7s ease both
+      }
+
+      .visual .logo-wrap {
+        position: fixed;
+        left: 22px;
+        top: calc(20px + env(safe-area-inset-top, 0px));
+        z-index: 1;
+        animation: none
+      }
+
+      .visual .logo-img {
+        animation: logoPop .7s cubic-bezier(.22, 1, .36, 1) .12s both
+      }
+
+      .visual .logo-text {
+        animation: brandSlideIn .65s cubic-bezier(.22, 1, .36, 1) .24s both
+      }
+
+      /* 2. SCROLLING LAYER: headline + white card scroll together over fixed layer */
+      .scroll-layer {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        padding-top: calc(88px + env(safe-area-inset-top, 0px))
+      }
+
+      .copy {
+        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        margin: 0;
+        padding: 16px 24px 24px;
+        animation: none
+      }
+
+      .copy small {
+        font-size: 11px;
+        margin-bottom: 10px;
+        animation: heroTextIn .75s cubic-bezier(.22, 1, .36, 1) .28s both
+      }
+
+      .copy h2 {
+        font-size: 22px;
+        line-height: 1.25;
+        animation: heroTextIn .85s cubic-bezier(.22, 1, .36, 1) .42s both
+      }
+
+      .form {
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: 60vh;
+        min-height: 60dvh;
+        background: #ffffff;
+        border-radius: 28px 28px 0 0;
+        margin-top: 0;
+        position: relative;
+        z-index: 2;
+        padding: 28px 22px calc(28px + env(safe-area-inset-bottom, 0px));
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 -12px 36px rgba(15, 23, 42, .14);
+        animation: sheetPopUp .72s cubic-bezier(.22, 1, .36, 1) .12s both
+      }
+
+      .inner {
+        max-width: 420px;
+        margin: 0 auto
+      }
+
+      .inner>* {
+        animation: riseIn .6s cubic-bezier(.22, 1, .36, 1) both
+      }
+
+      .inner>:nth-child(2) {
+        animation-delay: .28s
+      }
+
+      .inner>:nth-child(3) {
+        animation-delay: .34s
+      }
+
+      .inner>:nth-child(4) {
+        animation-delay: .4s
+      }
+
+      .inner>:nth-child(5),
+      .inner>:nth-child(6) {
+        animation-delay: .46s
+      }
+
+      .accent-bar {
+        display: none
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 26px
+      }
+
+      .sub {
+        text-align: center;
+        margin-bottom: 22px;
+        font-size: 13px
+      }
+
+      .input-icon {
+        display: flex
+      }
+
+      .field input {
+        height: 46px;
+        border-radius: 12px;
+        font-size: 14px
+      }
+
+      .input-wrap input.has-icon {
+        padding-left: 42px
+      }
+
+      .cta {
+        height: 46px;
+        border-radius: 999px;
+        margin-top: 4px
+      }
+    }
+
+    @media(max-width:390px) {
+      .copy h2 {
+        font-size: 20px
+      }
+
+      .form {
+        padding: 24px 18px calc(24px + env(safe-area-inset-bottom, 0px))
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-anim" aria-hidden="true">
+    <div class="grid"></div>
+    <svg class="arcs" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice">
+      <path class="arc" d="M0 0 C200 40 450 130 626 270" />
+      <path class="arc flow" d="M0 0 C200 40 450 130 626 270" />
+      <path class="arc" d="M1010 653 C1130 710 1250 745 1366 768" />
+      <path class="arc flow b" d="M1010 653 C1130 710 1250 745 1366 768" />
+    </svg>
+    <div id="dots"></div>
+  </div>
+
+  <main class="card">
+    <section class="visual" aria-hidden="true">
+      <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i>
+      <i class="blob b5"></i><i class="blob b6"></i><i class="blob b7"></i>
+      <div class="logo-wrap">
+        <img class="logo-img" data-hyna-src="assets/hyna_logo.jpg" alt="HynaStudio">
+        <span class="logo-text">HYNA<span>STUDIO</span></span>
+      </div>
+    </section>
+
+    <div class="scroll-layer">
+      <div class="copy" aria-hidden="true">
+        <small>HynaStudio Workspace</small>
+        <h2>Your unified hub for clarity and productivity</h2>
+      </div>
+
+      <section class="form">
+        <div class="inner" id="loginFormContainer">
+          <div class="accent-bar" aria-hidden="true"></div>
+          <h1 id="formTitle">Welcome <span>Back</span></h1>
+          <p class="sub" id="formSubtitle">Enter your corporate credentials to access your workspace</p>
+
+          <!-- Standard Login Fields -->
+          <div id="loginFieldsWrapper">
+            <div class="field">
+              <label for="email">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+                Corporate Email Address
+              </label>
+              <div class="input-wrap">
+                <span class="input-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
+                <input id="email" class="has-icon" type="email" value="" autocomplete="off" readonly
+                  onfocus="this.removeAttribute('readonly')">
+              </div>
+              <p class="error-msg" id="emailError">Please enter a valid email address</p>
+            </div>
+            <div class="field" style="display:none">
+              <label for="role">Select Role</label>
+              <select id="role">
+                <option value="ceo">CEO</option>
+                <option value="manager">Manager</option>
+                <option value="hr">HR</option>
+                <option value="employee" selected>Employee</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pw">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                Password
+              </label>
+              <div class="input-wrap">
+                <span class="input-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input id="pw" class="has-icon" type="password" value="" autocomplete="new-password">
+                <button class="eye" id="eye" type="button" aria-label="Show password">
+                  <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                </button>
+              </div>
+              <p class="error-msg" id="pwError">Password must be at least 6 characters</p>
+            </div>
+
+            <div class="form-meta">
+              <label class="remember">
+                <input type="checkbox" id="rememberMe">
+                <span>Remember me</span>
+              </label>
+              <button type="button" class="forgot-link" id="forgotBtn">Forgot password?</button>
+            </div>
+
+            <div class="forgot-notice" id="forgotNotice" role="status">
+              Please contact your HR administrator or IT helpdesk to reset your corporate password.
+            </div>
+
+            <button class="cta" type="button" id="ctaBtn">
+              <span class="btn-text">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                  <polyline points="10 17 15 12 10 7" />
+                  <line x1="15" y1="12" x2="3" y2="12" />
+                </svg>
+                Sign In
+              </span>
+              <span class="spinner"></span>
+            </button>
+          </div>
+
+          <!-- Create New Permanent Password Flow (First Time Login with Temp Password) -->
+          <div id="createPasswordWrapper" style="display:none">
+            <div
+              style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:12.5px;line-height:1.45;color:#334155">
+              <b>First-Time Setup:</b> You signed in with a temporary password. Please create a personal password to
+              secure your account.
+            </div>
+
+            <div class="field">
+              <label for="newPw">Create New Password</label>
+              <input id="newPw" type="password" placeholder="At least 6 characters" autocomplete="new-password">
+              <p class="error-msg" id="newPwError">Password must be at least 6 characters</p>
+            </div>
+
+            <div class="field">
+              <label for="confirmPw">Confirm New Password</label>
+              <input id="confirmPw" type="password" placeholder="Re-enter your password" autocomplete="new-password">
+              <p class="error-msg" id="confirmPwError">Passwords do not match</p>
+            </div>
+
+            <button class="cta" type="button" id="saveNewPwBtn">
+              <span class="btn-text">Save Password &amp; Open Dashboard</span>
+              <span class="spinner"></span>
+            </button>
+          </div>
+
+          <div class="trust-foot" aria-hidden="true">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              Secure &amp; Trusted
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="hyna-splash-transition" id="hynaSplashTransition" aria-hidden="true">
+    <div class="hyna-splash-core">
+      <div class="hyna-splash-mark-wrap">
+        <img class="hyna-splash-mark" data-hyna-src="assets/hyna_logo.jpg" decoding="sync" loading="eager"
+          alt="HynaStudio Logo">
+      </div>
+      <div class="hyna-splash-word" id="hynaSplashWord">
+        <span>H</span><span>Y</span><span>N</span><span>A</span><span>S</span><span>T</span><span>U</span><span>D</span><span>I</span><span>O</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.querySelectorAll('img[data-hyna-src]').forEach(function (el) {
+      el.src = HYNA_BASE + el.getAttribute('data-hyna-src');
+    });
+    if (typeof document.write === 'function') {
+      document.write('<script src="' + HYNA_BASE + 'hyna_security.js"><\/script>');
+      document.write('<script src="' + HYNA_BASE + 'hyna_supabase.js"><\/script>');
+    }
+  </script>
+  <script>
+    (function () {
+      var dotsHost = document.getElementById('dots');
+      if (dotsHost) {
+        var r = function (a, b) { return a + Math.random() * (b - a); };
+        for (var i = 0; i < 26; i++) {
+          var d = document.createElement('div');
+          d.className = 'dot';
+          var s = r(3, 7);
+          d.style.cssText = 'left:' + r(1, 99) + '%;top:' + r(1, 99) + '%;width:' + s + 'px;height:' + s + 'px;' +
+            '--x:' + r(-40, 40) + 'px;--y:' + r(-50, 50) + 'px;--d:' + r(8, 18) + 's;--p:' + r(3, 7) + 's;--o1:' + r(.15, .35) + ';--o2:' + r(.6, .95);
+          dotsHost.appendChild(d);
+        }
+      }
+
+      var pw = document.getElementById('pw');
+      var eye = document.getElementById('eye');
+      var eyeIcon = document.getElementById('eyeIcon');
+      var rememberMe = document.getElementById('rememberMe');
+      var forgotBtn = document.getElementById('forgotBtn');
+      var forgotNotice = document.getElementById('forgotNotice');
+      var cta = document.getElementById('ctaBtn');
+      var emailInput = document.getElementById('email');
+      var emailError = document.getElementById('emailError');
+      var pwError = document.getElementById('pwError');
+
+      var roleSelect = document.getElementById('role');
+
+      var saveNewPwBtn = document.getElementById('saveNewPwBtn');
+      var newPwInput = document.getElementById('newPw');
+      var confirmPwInput = document.getElementById('confirmPw');
+      var newPwError = document.getElementById('newPwError');
+      var confirmPwError = document.getElementById('confirmPwError');
+      var loginFieldsWrapper = document.getElementById('loginFieldsWrapper');
+      var createPasswordWrapper = document.getElementById('createPasswordWrapper');
+      var formTitle = document.getElementById('formTitle');
+      var formSubtitle = document.getElementById('formSubtitle');
+
+      var pendingResetEmployee = null;
+
+      // Start with empty fields on page load
+      emailInput.value = '';
+      pw.value = '';
+
+      var splashOverlay = document.getElementById('hynaSplashTransition');
+      var splashWord = document.getElementById('hynaSplashWord');
+      var splashLetters = splashWord ? Array.prototype.slice.call(splashWord.querySelectorAll('span')) : [];
+
+      function navigateWithSplash(triggerBtn, targetUrl) {
+        var dest = targetUrl || (HYNA_BASE + 'employee.html');
+        try {
+          sessionStorage.setItem('hyna_transition_in', '1');
+        } catch (err) { }
+
+        // Prefetch target document immediately so navigation feels instant
+        try {
+          if (!document.querySelector('link[rel="prefetch"][href="' + dest + '"]')) {
+            var pf = document.createElement('link');
+            pf.rel = 'prefetch';
+            pf.as = 'document';
+            pf.href = dest;
+            document.head.appendChild(pf);
+          }
+        } catch (err) { }
+
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!splashOverlay || reduced) {
+          window.location.href = dest;
+          return;
+        }
+
+        if (splashWord) {
+          splashWord.classList.add('typing');
+          splashLetters.forEach(function (ch) { ch.classList.remove('on'); });
+        }
+
+        splashOverlay.classList.remove('dock-top-left');
+        splashOverlay.style.clipPath = '';
+        splashOverlay.style.webkitClipPath = '';
+        requestAnimationFrame(function () {
+          splashOverlay.classList.add('active');
+        });
+
+        // Stage 1: Crisp GPU letter-by-letter "HYNASTUDIO" reveal (0.8x smooth pacing)
+        splashLetters.forEach(function (ch, idx) {
+          setTimeout(function () {
+            ch.classList.add('on');
+          }, 150 + idx * 45);
+        });
+
+        // Stage 2: Smoothly glide the logo + wordmark to the top-left corner
+        setTimeout(function () {
+          splashOverlay.classList.add('dock-top-left');
+        }, 850);
+
+        // Stage 3: Navigate cleanly once settled at top-left coordinates
+        setTimeout(function () {
+          window.location.href = dest;
+        }, 1400);
+      }
+
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted) {
+          pw.value = '';
+          emailInput.value = '';
+          if (rememberMe) rememberMe.checked = false;
+          if (splashOverlay) {
+            splashOverlay.classList.remove('active');
+            splashOverlay.classList.remove('dock-top-left');
+          }
+          cta.classList.remove('loading');
+          saveNewPwBtn.classList.remove('loading');
+        }
+      });
+
+      // Always open with blank corporate email (clear any previously remembered email)
+      try {
+        localStorage.removeItem('hyna_remember_email');
+      } catch (err) { }
+      emailInput.value = '';
+      if (rememberMe) rememberMe.checked = false;
+      setTimeout(function () {
+        if (document.activeElement !== emailInput) {
+          emailInput.value = '';
+        }
+      }, 150);
+
+      forgotBtn.addEventListener('click', async function () {
+        var cleanEmail = emailInput.value.trim().toLowerCase();
+        if (cleanEmail && isValidEmail(cleanEmail) && typeof HynaSecurity !== 'undefined') {
+          var resetRes = await HynaSecurity.sendPasswordReset(cleanEmail);
+          forgotNotice.textContent = resetRes.ok ? resetRes.message : (resetRes.error || 'Unable to process reset request.');
+          forgotNotice.classList.add('show');
+          return;
+        }
+        forgotNotice.textContent = 'Enter your corporate email above and click Forgot password to receive a Supabase Auth reset link.';
+        forgotNotice.classList.toggle('show');
+      });
+
+      // Toggle password visibility
+      eye.addEventListener('click', function () {
+        var show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        if (eyeIcon) {
+          eyeIcon.innerHTML = show
+            ? '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" />'
+            : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" />';
+        }
+      });
+
+      // Simple email validation
+      function isValidEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      }
+
+      // Authorized executive email map
+      var emailRoleMap = {
+        'vigneshvelappan73051@gmail.com': 'ceo',
+        'ceo@hynastudio.com': 'ceo',
+        'admin@hynastudio.com': 'admin'
+      };
+
+      function getDirectoryDb() {
+        try {
+          var raw = localStorage.getItem('hyna_office_db_v1');
+          if (!raw) return { employees: [] };
+          var parsed = JSON.parse(raw);
+          return parsed && Array.isArray(parsed.employees) ? parsed : { employees: [] };
+        } catch (err) {
+          return { employees: [] };
+        }
+      }
+
+      function findEmployeeByEmail(email) {
+        var norm = (email || '').trim().toLowerCase();
+        var db = getDirectoryDb();
+        var deletedEmails = Array.isArray(db.deleted_employee_emails) ? db.deleted_employee_emails.map(function (x) { return String(x).toLowerCase(); }) : [];
+        if (deletedEmails.indexOf(norm) !== -1) return null;
+        var list = db.employees || [];
+        for (var i = 0; i < list.length; i++) {
+          if ((list[i].email || '').trim().toLowerCase() === norm) {
+            return list[i];
+          }
+        }
+        return null;
+      }
+
+      emailInput.addEventListener('input', function () {
+        var norm = emailInput.value.trim().toLowerCase();
+        var detected = emailRoleMap[norm];
+        var matched = findEmployeeByEmail(norm);
+        if (detected) {
+          roleSelect.value = detected;
+        } else if (matched) {
+          roleSelect.value = 'employee';
+          if (matched.temp_password) {
+            pw.value = '';
+            pw.placeholder = 'Enter temporary password from invitation email';
+          }
+        }
+        emailInput.classList.remove('input-error');
+        emailError.classList.remove('show');
+      });
+      pw.addEventListener('input', function () {
+        pw.classList.remove('input-error');
+        pwError.classList.remove('show');
+      });
+
+      // Get Started → validate then navigate to dashboard
+      cta.addEventListener('click', async function () {
+        var valid = true;
+        var cleanEmail = emailInput.value.trim().toLowerCase();
+        var enteredPass = pw.value.trim();
+
+        if (!cleanEmail || !isValidEmail(cleanEmail)) {
+          emailInput.classList.add('input-error');
+          emailError.textContent = "Please enter a valid email address";
+          emailError.classList.add('show');
+          valid = false;
+        }
+        if (!enteredPass || enteredPass.length < 6) {
+          pw.classList.add('input-error');
+          pwError.textContent = "Password must be at least 6 characters";
+          pwError.classList.add('show');
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        if (typeof HynaSecurity === 'undefined') {
+          pwError.textContent = "Security module unavailable. Refresh the page.";
+          pwError.classList.add('show');
+          return;
+        }
+
+        cta.classList.add('loading');
+        var authRes = await HynaSecurity.signInWithPassword(cleanEmail, enteredPass);
+        if (!authRes.ok) {
+          cta.classList.remove('loading');
+          pw.classList.add('input-error');
+          pwError.textContent = authRes.error || "Invalid credentials";
+          pwError.classList.add('show');
+          return;
+        }
+
+        var verifiedRole = HynaSecurity.deriveRoleFromVerifiedUser(authRes.user);
+        if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.syncLoginDirectory === 'function') {
+          try { await HynaSupabase.syncLoginDirectory(); } catch (err) {
+            if (typeof console !== 'undefined' && console.warn) console.warn('[Login] Directory sync warning:', err && err.message ? err.message : err);
+          }
+        }
+        var matchedEmp = findEmployeeByEmail(cleanEmail);
+        if (verifiedRole === 'employee' && matchedEmp) {
+          var empStatus = String(matchedEmp.status || '').toLowerCase();
+          if (empStatus === 'inactive' || empStatus === 'terminated' || empStatus === 'suspended') {
+            cta.classList.remove('loading');
+            await HynaSecurity.performLogout(HYNA_BASE + 'index.html');
+            emailInput.classList.add('input-error');
+            emailError.textContent = "This employee account is inactive. Contact Admin.";
+            emailError.classList.add('show');
+            return;
+          }
+        }
+
+        try {
+          if (rememberMe && rememberMe.checked) {
+            localStorage.setItem('hyna_remember_email', cleanEmail);
+          } else {
+            localStorage.removeItem('hyna_remember_email');
+          }
+        } catch (err) { /* ignore storage errors */ }
+
+        var displayName = (authRes.user && authRes.user.user_metadata && authRes.user.user_metadata.name)
+          || (matchedEmp && matchedEmp.name)
+          || (verifiedRole === 'ceo' ? 'Vignesh (CEO)' : (verifiedRole === 'admin' ? 'Hyna Studio Admin' : cleanEmail));
+        var displayId = (matchedEmp && matchedEmp.id)
+          || (authRes.user && authRes.user.id)
+          || (verifiedRole === 'admin' ? 'admin' : (verifiedRole === 'ceo' ? 'ceo' : cleanEmail));
+
+        sessionStorage.setItem('hyna_role', verifiedRole);
+        sessionStorage.setItem('hyna_user_email', cleanEmail);
+        sessionStorage.setItem('hyna_user_id', displayId);
+        sessionStorage.setItem('hyna_user_name', displayName);
+
+        if (matchedEmp && matchedEmp.must_change_password) {
+          cta.classList.remove('loading');
+          switchToCreatePasswordView(matchedEmp);
+          return;
+        }
+
+        var destPath = verifiedRole === 'admin'
+          ? (HYNA_BASE + 'admin-portal.html')
+          : (verifiedRole === 'ceo' ? (HYNA_BASE + 'admin.html') : (HYNA_BASE + 'employee.html'));
+        navigateWithSplash(cta, destPath);
+      });
+
+      function switchToCreatePasswordView(emp) {
+        pendingResetEmployee = emp;
+        loginFieldsWrapper.style.display = 'none';
+        createPasswordWrapper.style.display = 'block';
+        formTitle.innerHTML = 'Create New <span>Password</span>';
+        formSubtitle.textContent = 'Set up your permanent account password for ' + emp.name;
+        newPwInput.value = '';
+        confirmPwInput.value = '';
+        newPwInput.focus();
+      }
+
+      saveNewPwBtn.addEventListener('click', async function () {
+        if (!pendingResetEmployee) return;
+
+        var p1 = newPwInput.value.trim();
+        var p2 = confirmPwInput.value.trim();
+        var valid = true;
+
+        newPwInput.classList.remove('input-error');
+        newPwError.classList.remove('show');
+        confirmPwInput.classList.remove('input-error');
+        confirmPwError.classList.remove('show');
+
+        if (!p1 || p1.length < 6) {
+          newPwInput.classList.add('input-error');
+          newPwError.classList.add('show');
+          valid = false;
+        }
+
+        if (p1 !== p2) {
+          confirmPwInput.classList.add('input-error');
+          confirmPwError.classList.add('show');
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        saveNewPwBtn.classList.add('loading');
+
+        if (typeof HynaSecurity !== 'undefined') {
+          var upd = await HynaSecurity.updateAuthenticatedPassword(p1);
+          if (!upd.ok) {
+            saveNewPwBtn.classList.remove('loading');
+            newPwInput.classList.add('input-error');
+            newPwError.textContent = upd.error || 'Failed to update password';
+            newPwError.classList.add('show');
+            return;
+          }
+        }
+
+        var db = getDirectoryDb();
+        var emp = (db.employees || []).find(function (e) {
+          return e.id === pendingResetEmployee.id || (e.email || '').toLowerCase() === pendingResetEmployee.email.toLowerCase();
+        });
+
+        if (emp) {
+          delete emp.password;
+          delete emp.temp_password;
+          emp.has_temporary_password = false;
+          emp.must_change_password = false;
+          emp.password_updated_at = new Date().toISOString();
+          localStorage.setItem('hyna_office_db_v1', JSON.stringify(db));
+        }
+
+        if (typeof HynaSupabase !== 'undefined' && typeof HynaSupabase.saveEmployeePassword === 'function') {
+          try {
+            await HynaSupabase.saveEmployeePassword((emp && emp.email) || pendingResetEmployee.email);
+          } catch (err) {
+            if (typeof console !== 'undefined' && console.warn) {
+              console.warn('[Login] Failed to persist password reset flag to Supabase:', err && err.message ? err.message : err);
+            }
+          }
+        }
+
+        navigateWithSplash(saveNewPwBtn, HYNA_BASE + 'employee.html');
+      });
+
+      // Allow Enter key to submit
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          if (createPasswordWrapper.style.display === 'block') {
+            saveNewPwBtn.click();
+          } else {
+            cta.click();
+          }
+        }
+      });
+
+      if (typeof HynaSecurity === 'undefined' || typeof HynaSupabase === 'undefined') {
+        var missingScripts = [];
+        if (typeof HynaSecurity === 'undefined') missingScripts.push('HynaSecurity');
+        if (typeof HynaSupabase === 'undefined') missingScripts.push('HynaSupabase');
+        var formHost = document.querySelector('.form') || document.body;
+        if (formHost) {
+          var banner = document.createElement('div');
+          banner.style.cssText = 'margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font:13px/1.5 Inter,system-ui,sans-serif';
+          banner.innerHTML = '<strong>Portal scripts failed to load (' + missingScripts.join(', ') + ').</strong> Start from <code>' + HYNA_BASE + 'index.html</code>.';
+          formHost.prepend(banner);
+        }
+      }
+
+      if (typeof HynaSupabase !== "undefined") {
+        HynaSupabase.syncLoginDirectory();
+      }
+    })();
+  </script>
+</body>
+
+</html>
