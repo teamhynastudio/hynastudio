@@ -562,19 +562,30 @@ BEGIN
     RETURN jsonb_build_object('ok', FALSE, 'error', 'project_membership_required');
   END IF;
 
-  SELECT COUNT(DISTINCT value) INTO v_requested FROM jsonb_array_elements_text(p_task_ids);
-  SELECT COUNT(*) INTO v_count FROM public.project_tasks
-  WHERE project_id = p_project_id AND deleted_at IS NULL
-    AND id IN (SELECT value FROM jsonb_array_elements_text(p_task_ids));
-  IF v_count <> v_requested THEN
-    RETURN jsonb_build_object('ok', FALSE, 'error', 'one_or_more_active_tasks_not_found');
-  END IF;
-
   v_actor := LOWER(COALESCE(auth.jwt() ->> 'email', auth.uid()::TEXT));
-  UPDATE public.project_tasks
+  WITH requested_ids AS (
+    SELECT DISTINCT
+      value AS raw_id,
+      CASE
+        WHEN POSITION(p_project_id || '__' IN value) = 1
+          THEN SUBSTRING(value FROM CHAR_LENGTH(p_project_id || '__') + 1)
+        ELSE value
+      END AS short_id,
+      CASE
+        WHEN POSITION(p_project_id || '__' IN value) = 1
+          THEN value
+        ELSE p_project_id || '__' || value
+      END AS full_id
+    FROM jsonb_array_elements_text(p_task_ids)
+  )
+  UPDATE public.project_tasks pt
   SET deleted_at = NOW(), deleted_by = v_actor
-  WHERE project_id = p_project_id AND deleted_at IS NULL
-    AND id IN (SELECT value FROM jsonb_array_elements_text(p_task_ids));
+  FROM requested_ids r
+  WHERE pt.project_id = p_project_id
+    AND pt.deleted_at IS NULL
+    AND (pt.id = r.full_id OR pt.id = r.short_id);
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+
   SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'Completed')
   INTO v_task_total, v_task_completed
   FROM public.project_tasks
@@ -588,12 +599,14 @@ BEGIN
       END
   WHERE id = p_project_id
   RETURNING version INTO v_version;
-  INSERT INTO public.project_audit_trail (id, project_id, actor_name, action)
-  VALUES (
-    'tasks_delete_' || MD5(p_project_id || ':' || v_actor || ':' || clock_timestamp()::TEXT),
-    p_project_id, v_actor, 'Soft-deleted project tasks: ' ||
-      (SELECT STRING_AGG(value, ', ' ORDER BY value) FROM jsonb_array_elements_text(p_task_ids))
-  );
+  IF v_count > 0 THEN
+    INSERT INTO public.project_audit_trail (id, project_id, actor_name, action)
+    VALUES (
+      'tasks_delete_' || MD5(p_project_id || ':' || v_actor || ':' || clock_timestamp()::TEXT),
+      p_project_id, v_actor, 'Soft-deleted project tasks: ' ||
+        (SELECT STRING_AGG(value, ', ' ORDER BY value) FROM jsonb_array_elements_text(p_task_ids))
+    );
+  END IF;
   RETURN jsonb_build_object('ok', TRUE, 'deleted_count', v_count, 'version', v_version);
 END;
 $$;
@@ -651,3 +664,4 @@ GRANT EXECUTE ON FUNCTION public.hyna_soft_delete_project_tasks(TEXT, JSONB) TO 
 GRANT EXECUTE ON FUNCTION public.hyna_transition_task_status(TEXT, TEXT) TO authenticated;
 
 COMMIT;
+NOTIFY pgrst, 'reload schema';
