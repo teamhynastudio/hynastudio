@@ -1,18 +1,14 @@
 BEGIN;
-
 ALTER TABLE public.projects
   ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1,
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS deleted_by TEXT;
-
 ALTER TABLE public.project_doc_files
   ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-
 ALTER TABLE public.project_tasks
   ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS deleted_by TEXT;
-
 DO $$
 DECLARE
   fk RECORD;
@@ -31,7 +27,6 @@ BEGIN
   END LOOP;
 END;
 $$;
-
 REVOKE INSERT, UPDATE, DELETE ON
   public.projects,
   public.project_members,
@@ -43,7 +38,6 @@ REVOKE INSERT, UPDATE, DELETE ON
   public.project_audit_trail,
   public.project_doc_files
 FROM anon, authenticated;
-
 DROP POLICY IF EXISTS "hyna_projects_emp_insert" ON public.projects;
 DROP POLICY IF EXISTS "hyna_projects_emp_update" ON public.projects;
 DROP POLICY IF EXISTS "hyna_ma_emp_update" ON public.module_assignments;
@@ -52,7 +46,6 @@ DROP POLICY IF EXISTS "hyna_ptasks_emp_write" ON public.project_tasks;
 DROP POLICY IF EXISTS "hyna_pat_insert" ON public.project_audit_trail;
 DROP POLICY IF EXISTS "hyna_pat_update" ON public.project_audit_trail;
 DROP POLICY IF EXISTS "hyna_pdocs_insert" ON public.project_doc_files;
-
 CREATE OR REPLACE FUNCTION public.hyna_sync_project_snapshot(
   p_project JSONB,
   p_expected_version BIGINT,
