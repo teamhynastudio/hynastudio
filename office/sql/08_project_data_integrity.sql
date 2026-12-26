@@ -137,7 +137,7 @@ BEGIN
     ) VALUES (
       v_project_id, COALESCE(p_project ->> 'key', 'PROJ'), p_project ->> 'name',
       COALESCE(p_project ->> 'description', ''), COALESCE(p_project ->> 'icon', '🚀'),
-      v_start::TEXT, v_deadline::TEXT, COALESCE(v_amount, 0), COALESCE(p_project ->> 'status', 'Planning'),
+      v_start::TEXT, v_deadline::TEXT, COALESCE(v_amount, 0)::TEXT, COALESCE(p_project ->> 'status', 'Planning'),
       COALESCE(p_project ->> 'project_type', 'Application'),
       COALESCE(p_project ->> 'assignment_type', 'Teams'),
       COALESCE(p_project ->> 'client_name', ''), COALESCE(p_project ->> 'health', 'ON TRACK'),
@@ -211,7 +211,7 @@ BEGIN
         icon = COALESCE(p_project ->> 'icon', icon),
         start_date = COALESCE(v_start::TEXT, start_date),
         deadline = COALESCE(v_deadline::TEXT, deadline),
-        amount = COALESCE(v_amount, amount),
+        amount = COALESCE(v_amount::TEXT, amount),
         status = COALESCE(p_project ->> 'status', status),
         project_type = COALESCE(p_project ->> 'project_type', project_type),
         assignment_type = COALESCE(p_project ->> 'assignment_type', assignment_type),
