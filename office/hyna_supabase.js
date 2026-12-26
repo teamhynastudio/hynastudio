@@ -773,9 +773,20 @@
       return { ok: false, error, conflict: Boolean(request.data && request.data.conflict) };
     }
 
-    localProject._sync_version = Number(request.data.version);
+    const newVersion = Number(request.data.version);
+    localProject._sync_version = newVersion;
     try {
-      global.localStorage.setItem(DB_KEY, JSON.stringify(db));
+      const latestRaw = global.localStorage && global.localStorage.getItem(DB_KEY);
+      const latestDb = safeParse(latestRaw, null) || db;
+      const latestProj = latestDb && Array.isArray(latestDb.projects)
+        ? latestDb.projects.find(row => row.id === projectId)
+        : null;
+      if (latestProj) {
+        latestProj._sync_version = newVersion;
+        global.localStorage.setItem(DB_KEY, JSON.stringify(latestDb));
+      } else {
+        global.localStorage.setItem(DB_KEY, JSON.stringify(db));
+      }
     } catch (err) {
       notifyError("Project saved remotely, but its revision could not be cached locally", {
         stage: "syncProjectSnapshot",
@@ -783,7 +794,7 @@
         exception: err
       });
     }
-    return { ok: true, version: localProject._sync_version };
+    return { ok: true, version: newVersion };
   }
 
   async function pushSingleSnapshot(db) {
@@ -866,10 +877,12 @@
       }
     }
 
+    let firstProjectErr = null;
     for (const project of p.projects) {
       const synced = await syncProjectSnapshot(db, p, project.id);
-      if (!synced.ok) return synced;
+      if (!synced.ok && !firstProjectErr) firstProjectErr = synced;
     }
+    if (firstProjectErr) return firstProjectErr;
 
     const pushedVer = (Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra && Number(p.company_settings[0].extra._sync_version)) || 0;
     if (pushedVer > 0 && upsertOk.company_settings) {
