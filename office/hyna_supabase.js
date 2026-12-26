@@ -734,35 +734,21 @@
     const arraysForProject = (rows) => rows.filter(row => row.project_id === projectId);
     const isAdmin = isPrivilegedSession();
     const actorId = global.sessionStorage ? global.sessionStorage.getItem("hyna_user_id") || "" : "";
-    const actorName = global.sessionStorage ? (global.sessionStorage.getItem("hyna_user_name") || "").trim().toLowerCase() : "";
-    const actorEmail = global.sessionStorage ? (global.sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase() : "";
-    const assignedToActor = (task) => {
-      const assignee = String(task.assignee || "").trim().toLowerCase();
-      return Boolean(assignee && (
-        (actorName && assignee.includes(actorName)) ||
-        (actorEmail && assignee === actorEmail)
-      ));
-    };
     const request = await supaReq("rpc/hyna_sync_project_snapshot", {
       method: "POST",
       body: JSON.stringify({
         p_project: project,
         p_expected_version: Number(localProject._sync_version) || 0,
         p_members: isAdmin ? arraysForProject(payloads.project_members) : [],
-        p_modules: isAdmin ? arraysForProject(payloads.project_modules) : [],
+        p_modules: arraysForProject(payloads.project_modules),
         p_assignments: isAdmin
           ? arraysForProject(payloads.module_assignments)
           : arraysForProject(payloads.module_assignments).filter(row => row.employee_id === actorId),
-        p_tasks: isAdmin ? arraysForProject(payloads.project_tasks) : arraysForProject(payloads.project_tasks).filter(assignedToActor),
+        p_tasks: arraysForProject(payloads.project_tasks),
         p_milestones: isAdmin ? arraysForProject(payloads.project_milestones) : [],
         p_risks: isAdmin ? arraysForProject(payloads.project_risks) : [],
         p_audit: arraysForProject(payloads.project_audit_trail),
-        p_documents: isAdmin
-          ? arraysForProject(payloads.project_doc_files)
-          : arraysForProject(payloads.project_doc_files).filter(row =>
-            row.kind === "completion_pdf" &&
-            String(row.added_by || "").trim().toLowerCase() === actorName
-          ),
+        p_documents: arraysForProject(payloads.project_doc_files),
         p_xp_transactions: isAdmin ? payloads.xp_transactions.filter(row => row.project_id === projectId) : []
       })
     });
@@ -850,6 +836,7 @@
       ["ide_audit_logs", p.ide_audit_logs]
     ];
     const upsertOk = {};
+    let firstTableErr = null;
     for (const [table, rows] of upsertOrder) {
       const cleanRows = (rows || []).filter(r => r && r.id);
       if (!cleanRows.length) {
@@ -858,7 +845,7 @@
       }
       const res = await upsertRows(table, cleanRows, false);
       upsertOk[table] = res.ok;
-      if (!res.ok) return res;
+      if (!res.ok && !firstTableErr) firstTableErr = res;
     }
     if (HynaSupabase.ideSchemaReady !== false) {
       for (const [table, rows] of ideUpsertOrder) {
