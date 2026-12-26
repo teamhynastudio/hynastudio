@@ -885,6 +885,7 @@
         }
       } catch (e) { /* ignore storage sync update */ }
     }
+    if (firstTableErr) return firstTableErr;
     return { ok: true };
   }
 

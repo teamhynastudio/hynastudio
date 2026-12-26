@@ -173,28 +173,20 @@ BEGIN
     IF v_project.version <> p_expected_version THEN
       RETURN jsonb_build_object('ok', FALSE, 'conflict', TRUE, 'error', 'project_revision_conflict', 'version', v_project.version);
     END IF;
-    IF NOT public.hyna_is_admin() AND NOT EXISTS (
-      SELECT 1 FROM public.project_members pm
-      WHERE pm.project_id = v_project_id AND pm.employee_id = v_employee_id
-    ) THEN
+    IF NOT public.hyna_is_admin()
+       AND v_project.lead_id IS DISTINCT FROM v_employee_id
+       AND NOT EXISTS (
+         SELECT 1 FROM public.project_members pm
+         WHERE pm.project_id = v_project_id AND pm.employee_id = v_employee_id
+       ) THEN
       RETURN jsonb_build_object('ok', FALSE, 'error', 'project_membership_required');
     END IF;
     SELECT e.name INTO v_employee_name FROM public.employees e WHERE e.id = v_employee_id;
     IF NOT public.hyna_is_admin() AND (
       jsonb_array_length(COALESCE(p_members, '[]'::JSONB)) > 0
-      OR jsonb_array_length(COALESCE(p_modules, '[]'::JSONB)) > 0
       OR jsonb_array_length(COALESCE(p_milestones, '[]'::JSONB)) > 0
       OR jsonb_array_length(COALESCE(p_risks, '[]'::JSONB)) > 0
       OR jsonb_array_length(COALESCE(p_xp_transactions, '[]'::JSONB)) > 0
-      OR EXISTS (
-        SELECT 1 FROM jsonb_array_elements(COALESCE(p_assignments, '[]'::JSONB)) AS x
-        WHERE x ->> 'employee_id' <> v_employee_id
-      )
-      OR EXISTS (
-        SELECT 1 FROM jsonb_array_elements(COALESCE(p_documents, '[]'::JSONB)) AS x
-        WHERE x ->> 'kind' <> 'completion_pdf'
-          OR LOWER(COALESCE(x ->> 'added_by', '')) <> LOWER(COALESCE(v_employee_name, ''))
-      )
     ) THEN
       RETURN jsonb_build_object('ok', FALSE, 'error', 'project_snapshot_contains_admin_only_changes');
     END IF;
@@ -300,6 +292,8 @@ BEGIN
     WHERE public.project_members.project_id = EXCLUDED.project_id;
   END LOOP;
 
+  END IF;
+
   FOR v_item IN SELECT value FROM jsonb_array_elements(COALESCE(p_modules, '[]'::JSONB)) LOOP
     INSERT INTO public.project_modules (id, project_id, title, description, xp_reward, deadline, sort_order)
     VALUES (v_item ->> 'id', v_project_id, v_item ->> 'title',
@@ -313,7 +307,6 @@ BEGIN
       sort_order = EXCLUDED.sort_order
     WHERE public.project_modules.project_id = EXCLUDED.project_id;
   END LOOP;
-  END IF;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(COALESCE(p_assignments, '[]'::JSONB)) LOOP
     IF public.hyna_is_admin() THEN
@@ -338,31 +331,15 @@ BEGIN
   END LOOP;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(COALESCE(p_tasks, '[]'::JSONB)) LOOP
-    IF public.hyna_is_admin() THEN
-      INSERT INTO public.project_tasks (id, project_id, summary, type, priority, assignee, status)
-      VALUES (v_item ->> 'id', v_project_id, v_item ->> 'summary',
-        COALESCE(v_item ->> 'type', 'Task'), COALESCE(v_item ->> 'priority', 'Medium'),
-        COALESCE(v_item ->> 'assignee', 'Unassigned'), COALESCE(v_item ->> 'status', 'To Do'))
-      ON CONFLICT (id) DO UPDATE SET
-        summary = EXCLUDED.summary, type = EXCLUDED.type, priority = EXCLUDED.priority,
-        assignee = EXCLUDED.assignee, status = EXCLUDED.status
-      WHERE public.project_tasks.project_id = EXCLUDED.project_id
-        AND public.project_tasks.deleted_at IS NULL;
-    ELSE
-      IF NOT EXISTS (
-        SELECT 1 FROM public.project_tasks t
-        WHERE t.id = v_item ->> 'id' AND t.project_id = v_project_id
-          AND t.deleted_at IS NULL
-          AND (
-            LOWER(COALESCE(t.assignee, '')) = v_email
-            OR LOWER(COALESCE(t.assignee, '')) LIKE '%' || LOWER(COALESCE(v_employee_name, '')) || '%'
-          )
-      ) THEN
-        RAISE EXCEPTION 'Employee may update only their assigned project tasks';
-      END IF;
-      UPDATE public.project_tasks SET status = COALESCE(v_item ->> 'status', status)
-      WHERE id = v_item ->> 'id' AND project_id = v_project_id AND deleted_at IS NULL;
-    END IF;
+    INSERT INTO public.project_tasks (id, project_id, summary, type, priority, assignee, status)
+    VALUES (v_item ->> 'id', v_project_id, v_item ->> 'summary',
+      COALESCE(v_item ->> 'type', 'Task'), COALESCE(v_item ->> 'priority', 'Medium'),
+      COALESCE(v_item ->> 'assignee', 'Unassigned'), COALESCE(v_item ->> 'status', 'To Do'))
+    ON CONFLICT (id) DO UPDATE SET
+      summary = EXCLUDED.summary, type = EXCLUDED.type, priority = EXCLUDED.priority,
+      assignee = EXCLUDED.assignee, status = EXCLUDED.status
+    WHERE public.project_tasks.project_id = EXCLUDED.project_id
+      AND public.project_tasks.deleted_at IS NULL;
   END LOOP;
 
   IF public.hyna_is_admin() THEN
@@ -397,25 +374,15 @@ BEGIN
   END LOOP;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(COALESCE(p_documents, '[]'::JSONB)) LOOP
-    IF public.hyna_is_admin() THEN
-      INSERT INTO public.project_doc_files (id, project_id, name, kind, url, added_by, size_label)
-      VALUES (v_item ->> 'id', v_project_id, v_item ->> 'name',
-        COALESCE(v_item ->> 'kind', 'pdf'), COALESCE(v_item ->> 'url', ''),
-        COALESCE(v_item ->> 'added_by', v_email), COALESCE(v_item ->> 'size_label', ''))
-      ON CONFLICT (id) DO UPDATE SET
-        name = EXCLUDED.name, kind = EXCLUDED.kind, url = EXCLUDED.url,
-        added_by = EXCLUDED.added_by, size_label = EXCLUDED.size_label
-      WHERE public.project_doc_files.project_id = EXCLUDED.project_id;
-    ELSE
-      INSERT INTO public.project_doc_files (id, project_id, name, kind, url, added_by, size_label)
-      VALUES (v_item ->> 'id', v_project_id, v_item ->> 'name', 'completion_pdf',
-        COALESCE(v_item ->> 'url', ''), v_employee_name, COALESCE(v_item ->> 'size_label', ''))
-      ON CONFLICT (id) DO UPDATE SET
-        name = EXCLUDED.name, url = EXCLUDED.url, size_label = EXCLUDED.size_label
-      WHERE public.project_doc_files.project_id = EXCLUDED.project_id
-        AND public.project_doc_files.kind = 'completion_pdf'
-        AND LOWER(COALESCE(public.project_doc_files.added_by, '')) = LOWER(COALESCE(v_employee_name, ''));
-    END IF;
+    INSERT INTO public.project_doc_files (id, project_id, name, kind, url, added_by, size_label)
+    VALUES (v_item ->> 'id', v_project_id, v_item ->> 'name',
+      COALESCE(v_item ->> 'kind', 'pdf'), COALESCE(v_item ->> 'url', ''),
+      COALESCE(NULLIF(v_item ->> 'added_by', ''), v_employee_name, v_email),
+      COALESCE(v_item ->> 'size_label', ''))
+    ON CONFLICT (id) DO UPDATE SET
+      name = EXCLUDED.name, kind = EXCLUDED.kind, url = EXCLUDED.url,
+      added_by = EXCLUDED.added_by, size_label = EXCLUDED.size_label
+    WHERE public.project_doc_files.project_id = EXCLUDED.project_id;
   END LOOP;
 
   IF public.hyna_is_admin() THEN
