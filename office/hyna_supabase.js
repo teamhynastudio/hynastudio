@@ -2025,7 +2025,12 @@
           body: file
         });
         if (!upRes.ok) {
-          return { ok: false, status: upRes.status, error: "Storage upload HTTP " + upRes.status };
+          const body = await upRes.json().catch(() => null);
+          return {
+            ok: false,
+            status: upRes.status,
+            error: (body && (body.message || body.error)) || ("Storage upload HTTP " + upRes.status)
+          };
         }
         const signRes = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${cleanBucket}/${cleanPath}`, {
           method: "POST",
