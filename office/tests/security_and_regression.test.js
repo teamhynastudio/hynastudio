@@ -347,3 +347,173 @@ describe("Project data-integrity regression tests", () => {
     assert.doesNotMatch(migration, /DELETE\s+FROM\s+public\.(projects|project_members|project_modules|module_assignments|project_tasks|project_milestones|project_risks|project_audit_trail|project_doc_files)\b/i);
   });
 });
+
+describe("Module persistence integration tests (mocked Supabase)", () => {
+  it("persists modules and every attachment before reloading the project", async () => {
+    const originalFetch = global.fetch;
+    const originalLocalStorage = global.localStorage;
+    const originalSessionStorage = global.sessionStorage;
+    const requests = [];
+    const modules = [];
+    const attachments = [];
+    let failModuleInsert = false;
+    let failUpload = false;
+    global.localStorage = makeStorage({
+      hyna_office_db_v1: JSON.stringify({ employees: [], projects: [], project_members: [] })
+    });
+    global.sessionStorage = makeStorage({
+      hyna_auth_session: JSON.stringify({ access_token: "mock-access-token" }),
+      hyna_user_email: "lead@example.com",
+      hyna_user_id: "emp_1"
+    });
+    const response = (status, data) => ({
+      ok: status >= 200 && status < 300,
+      status,
+      text: async () => JSON.stringify(data),
+      json: async () => data
+    });
+    global.fetch = async (url, options = {}) => {
+      const parsedUrl = new URL(url);
+      const path = parsedUrl.pathname + parsedUrl.search;
+      const method = options.method || "GET";
+      requests.push({ path, method });
+      if (path.includes("/storage/v1/object/sign/")) {
+        return response(200, { signedURL: "/storage/v1/object/sign/mock" });
+      }
+      if (path.includes("/storage/v1/object/hyna-attachments/")) {
+        return failUpload ? response(500, { message: "mock storage failure" }) : response(200, {});
+      }
+      if (path.endsWith("/rpc/hyna_create_project_module")) {
+        if (failModuleInsert) return response(403, { code: "42501", message: "mock insert denied" });
+        const input = JSON.parse(options.body).p_module;
+        let row = modules.find(item => item.id === input.id);
+        if (!row) {
+          row = {
+            id: input.id,
+            project_id: input.project_id,
+            summary: input.title,
+            description: input.description,
+            type: input.type,
+            priority: input.priority,
+            assignee: input.assignee,
+            assignee_id: input.assignee_id,
+            status: input.status,
+            created_by: "lead@example.com",
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          };
+          modules.push(row);
+        }
+        return response(200, { ok: true, module: row });
+      }
+      if (path.endsWith("/rpc/hyna_link_project_module_attachment")) {
+        const input = JSON.parse(options.body).p_attachment;
+        let row = attachments.find(item => item.id === input.id);
+        if (!row) {
+          row = Object.assign({}, input, { name: input.original_name, kind: "module_pdf", added_by: "lead@example.com", created_at: new Date().toISOString() });
+          attachments.push(row);
+        }
+        return response(200, { ok: true, attachment: row });
+      }
+      if (path.includes("/rest/v1/project_tasks?")) return response(200, modules);
+      if (path.includes("/rest/v1/project_doc_files?")) return response(200, attachments);
+      if (path.includes("/rest/v1/projects?")) {
+        return response(200, [{
+          id: "project_1", key: "TEST", name: "Test Project", lead_id: "emp_1",
+          version: 1, status: "active", created_at: new Date().toISOString()
+        }]);
+      }
+      if (path.includes("/rest/v1/employees?")) {
+        return response(200, [{ id: "emp_1", name: "Project Lead", email: "lead@example.com", role: "employee" }]);
+      }
+      if (path.includes("/rest/v1/project_members?")) {
+        return response(200, [{ id: "pm_1", project_id: "project_1", employee_id: "emp_1", role: "lead" }]);
+      }
+      return response(200, []);
+    };
+    try {
+      const noFile = await HynaSupabase.createModuleWithAttachments("project_1", {
+        id: "TEST-101", title: "No file module", description: "Persists directly",
+        type: "Task", priority: "High", status: "To Do", assignee: "Project Lead", assignee_id: "emp_1"
+      }, []);
+      assert.equal(noFile.ok, true);
+      assert.equal(noFile.module.description, "Persists directly");
+
+      const withFiles = await HynaSupabase.createModuleWithAttachments("project_1", {
+        id: "TEST-102", title: "Multiple file module", description: "Both files are linked",
+        type: "Feature", priority: "Medium", status: "To Do", assignee: "Project Lead", assignee_id: "emp_1"
+      }, [
+        { attachmentId: "att_101", sizeLabel: "1 KB", file: { name: "one.pdf", type: "application/pdf", size: 1024 } },
+        { attachmentId: "att_102", sizeLabel: "2 KB", file: { name: "two.pdf", type: "application/pdf", size: 2048 } }
+      ]);
+      assert.equal(withFiles.ok, true, withFiles.error);
+      assert.equal(withFiles.linkedCount, 2);
+      assert.equal(withFiles.module.attachments.length, 2);
+      assert.ok(withFiles.module.attachments.every(item => item.module_id === "project_1__TEST-102"));
+      assert.ok(requests.findIndex(item => item.path.endsWith("/rpc/hyna_create_project_module")) <
+        requests.findIndex(item => item.path.includes("/storage/v1/object/hyna-attachments/")));
+      assert.equal(modules.length, 2);
+
+      const refreshed = await HynaSupabase.loadProjectModules("project_1");
+      assert.equal(refreshed.ok, true);
+      assert.equal(refreshed.modules.length, 2);
+      assert.equal(refreshed.modules.find(item => item.id === "TEST-102").attachments.length, 2);
+
+      failModuleInsert = true;
+      const beforeDeniedUploads = requests.filter(item => item.path.includes("/storage/v1/object/hyna-attachments/")).length;
+      const denied = await HynaSupabase.createModuleWithAttachments("project_1", {
+        id: "TEST-103", title: "Denied module", type: "Task", priority: "Low"
+      }, [{ attachmentId: "att_103", file: { name: "blocked.pdf", type: "application/pdf", size: 3 } }]);
+      assert.equal(denied.ok, false);
+      assert.equal(requests.filter(item => item.path.includes("/storage/v1/object/hyna-attachments/")).length, beforeDeniedUploads);
+
+      failModuleInsert = false;
+      failUpload = true;
+      const uploadFailure = await HynaSupabase.createModuleWithAttachments("project_1", {
+        id: "TEST-104", title: "Upload failure", type: "Task", priority: "Low"
+      }, [{ attachmentId: "att_104", file: { name: "failed.pdf", type: "application/pdf", size: 3 } }]);
+      assert.equal(uploadFailure.ok, false);
+      assert.equal(uploadFailure.moduleCreated, true);
+      assert.match(uploadFailure.error, /mock storage failure/);
+      assert.equal(modules.some(item => item.id === "project_1__TEST-104"), true);
+    } finally {
+      global.fetch = originalFetch;
+      if (originalLocalStorage === undefined) delete global.localStorage;
+      else global.localStorage = originalLocalStorage;
+      if (originalSessionStorage === undefined) delete global.sessionStorage;
+      else global.sessionStorage = originalSessionStorage;
+    }
+  });
+
+  it("does not replace cached modules when the project task query fails", async () => {
+    const originalFetch = global.fetch;
+    const originalLocalStorage = global.localStorage;
+    const originalSessionStorage = global.sessionStorage;
+    const existing = {
+      employees: [],
+      projects: [{ id: "project_1", tasks: [{ id: "TEST-101", summary: "Keep me" }] }]
+    };
+    global.localStorage = makeStorage({ hyna_office_db_v1: JSON.stringify(existing) });
+    global.sessionStorage = makeStorage();
+    global.fetch = async url => {
+      const path = new URL(url).pathname + new URL(url).search;
+      if (path.includes("/rest/v1/project_tasks?")) {
+        return { ok: false, status: 403, text: async () => JSON.stringify({ code: "42501", message: "permission denied" }) };
+      }
+      return { ok: true, status: 200, text: async () => "[]" };
+    };
+    try {
+      const result = await HynaSupabase.pullFromCloud();
+      assert.equal(result.ok, false);
+      assert.match(result.error, /Module\/task records could not be loaded/);
+      const saved = JSON.parse(global.localStorage.getItem("hyna_office_db_v1"));
+      assert.equal(saved.projects[0].tasks[0].summary, "Keep me");
+    } finally {
+      global.fetch = originalFetch;
+      if (originalLocalStorage === undefined) delete global.localStorage;
+      else global.localStorage = originalLocalStorage;
+      if (originalSessionStorage === undefined) delete global.sessionStorage;
+      else global.sessionStorage = originalSessionStorage;
+    }
+  });
+});

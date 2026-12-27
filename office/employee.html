@@ -11425,6 +11425,7 @@ Chief Executive Officer | HynaStudio`;
         window._hynaStagedModuleFiles[projectId] = [];
         delete window._hynaModuleCreatorDraft[projectId];
         if (titleInput) titleInput.value = "";
+        if (descriptionInput) descriptionInput.value = "";
         toast("Created module " + result.moduleId + (result.linkedCount
           ? " with " + result.linkedCount + " attached file" + (result.linkedCount === 1 ? "" : "s")
           : ""));
@@ -11526,6 +11527,10 @@ Chief Executive Officer | HynaStudio`;
       const project = (db.projects || []).find(proj => proj.id === projectId) || null;
       const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
       if (!task) { toast("Module not found"); return; }
+      if (Array.isArray(task.attachments) && task.attachments.length) {
+        await downloadProjectModuleAttachment(projectId, taskId, task.attachments[0].id);
+        return;
+      }
       let fileUrl = (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || task.fileUrl || "";
       if ((!fileUrl || /^storage:\/\//i.test(fileUrl)) && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
         try {
@@ -13955,7 +13960,9 @@ Chief Executive Officer | HynaStudio`;
         },
         onError: (msg) => {
           if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
-            toast("Supabase blocked save (RLS 42501): enable anon write policies in Supabase SQL Editor", "er");
+            toast("Supabase access error: " + msg, "er");
+          } else if (msg) {
+            toast("Supabase sync error: " + msg, "er");
           }
         }
       });
