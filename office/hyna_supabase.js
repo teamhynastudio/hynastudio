@@ -958,6 +958,45 @@
     return await pushFullDBImmediate(db);
   }
 
+  function dataUrlToBlob(dataUrl) {
+    if (typeof dataUrl !== "string" || !/^data:/i.test(dataUrl)) return null;
+    if (typeof atob !== "function" || typeof Blob !== "function") return null;
+    try {
+      const comma = dataUrl.indexOf(",");
+      if (comma < 0) return null;
+      const meta = dataUrl.slice(5, comma);
+      const b64 = dataUrl.slice(comma + 1);
+      const mime = (meta.split(";")[0] || "application/octet-stream").trim();
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function resolveStorageUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const m = rawUrl.match(/^storage:\/\/([a-z0-9_-]+)\/(.+)$/i);
+    if (!m) return rawUrl;
+    if (typeof fetch !== "function") return "";
+    try {
+      const bucket = m[1];
+      const objectPath = m[2];
+      const signRes = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ expiresIn: 3600 })
+      });
+      if (!signRes.ok) return "";
+      const signData = await signRes.json().catch(() => null);
+      return signData && signData.signedURL ? (SUPABASE_URL + "/storage/v1" + signData.signedURL) : "";
+    } catch (e) {
+      return "";
+    }
+  }
+
   const HynaSupabase = {
     url: SUPABASE_URL,
     key: SUPABASE_KEY,
@@ -1484,14 +1523,28 @@
     async upsertModuleFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
       if (!projectId || !taskId || !fileName) return { ok: false };
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
-      if (typeof window !== "undefined" && fileUrl) {
+      let storedUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      let signedPreview = fileUrl || "";
+      if (fileUrl && /^data:/i.test(fileUrl)) {
+        const blob = dataUrlToBlob(fileUrl);
+        if (blob) {
+          const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "_");
+          const objPath = `projects/${projectId}/modules/${cleanTid}/${safeName}`;
+          const up = await HynaSupabase.uploadAttachmentToStorage("hyna-attachments", objPath, blob);
+          if (up && up.ok && up.path) {
+            storedUrl = "storage://hyna-attachments/" + up.path;
+            signedPreview = up.signedUrl || signedPreview;
+          }
+        }
+      }
+      if (typeof window !== "undefined" && signedPreview) {
         window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-        window._hynaModuleFileUrls[projectId + "__" + cleanTid] = fileUrl;
+        window._hynaModuleFileUrls[projectId + "__" + cleanTid] = signedPreview;
       }
       return await persistProjectTaskFile(projectId, cleanTid, {
         fileName,
         fileSize: fileSize || "",
-        fileUrl: fileUrl && fileUrl.length <= 8000000 ? fileUrl : "",
+        fileUrl: storedUrl,
         fileAddedBy: addedBy || "Lead"
       });
     },
@@ -1502,16 +1555,18 @@
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
       const cacheKey = projectId + "__" + cleanTid;
       if (typeof window !== "undefined" && window._hynaModuleFileUrls && window._hynaModuleFileUrls[cacheKey]) {
-        return window._hynaModuleFileUrls[cacheKey];
+        const cached = window._hynaModuleFileUrls[cacheKey];
+        if (!/^storage:\/\//i.test(cached)) return cached;
       }
       const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("modfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
       const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
       if (row && row.url) {
-        if (typeof window !== "undefined") {
+        const resolved = await resolveStorageUrl(row.url);
+        if (resolved && typeof window !== "undefined") {
           window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-          window._hynaModuleFileUrls[cacheKey] = row.url;
+          window._hynaModuleFileUrls[cacheKey] = resolved;
         }
-        return row.url;
+        return resolved;
       }
       return "";
     },
@@ -1519,14 +1574,28 @@
     async upsertCompletionFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
       if (!projectId || !taskId || !fileName) return { ok: false };
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
-      if (typeof window !== "undefined" && fileUrl) {
+      let storedUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      let signedPreview = fileUrl || "";
+      if (fileUrl && /^data:/i.test(fileUrl)) {
+        const blob = dataUrlToBlob(fileUrl);
+        if (blob) {
+          const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "_");
+          const objPath = `projects/${projectId}/completions/${cleanTid}/${safeName}`;
+          const up = await HynaSupabase.uploadAttachmentToStorage("hyna-attachments", objPath, blob);
+          if (up && up.ok && up.path) {
+            storedUrl = "storage://hyna-attachments/" + up.path;
+            signedPreview = up.signedUrl || signedPreview;
+          }
+        }
+      }
+      if (typeof window !== "undefined" && signedPreview) {
         window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
-        window._hynaCompletionFileUrls[projectId + "__" + cleanTid] = fileUrl;
+        window._hynaCompletionFileUrls[projectId + "__" + cleanTid] = signedPreview;
       }
       return await persistProjectTaskFile(projectId, cleanTid, {
         completionFileName: fileName,
         completionFileSize: fileSize || "",
-        completionFileUrl: fileUrl && fileUrl.length <= 8000000 ? fileUrl : "",
+        completionFileUrl: storedUrl,
         completionFileAddedBy: addedBy || "Employee"
       });
     },
@@ -1537,16 +1606,18 @@
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
       const cacheKey = projectId + "__" + cleanTid;
       if (typeof window !== "undefined" && window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[cacheKey]) {
-        return window._hynaCompletionFileUrls[cacheKey];
+        const cached = window._hynaCompletionFileUrls[cacheKey];
+        if (!/^storage:\/\//i.test(cached)) return cached;
       }
       const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("compfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
       const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
       if (row && row.url) {
-        if (typeof window !== "undefined") {
+        const resolved = await resolveStorageUrl(row.url);
+        if (resolved && typeof window !== "undefined") {
           window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
-          window._hynaCompletionFileUrls[cacheKey] = row.url;
+          window._hynaCompletionFileUrls[cacheKey] = resolved;
         }
-        return row.url;
+        return resolved;
       }
       return "";
     },
