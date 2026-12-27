@@ -1054,6 +1054,8 @@
     },
 
     async loadProjectModules(projectId) {
+      const ready = await this.waitForInitialization();
+      if (!ready.ok) return ready;
       const refreshed = await this.pullFromCloud();
       if (!refreshed || !refreshed.ok) return refreshed || { ok: false, error: "Module refresh failed" };
       const db = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null) || {};

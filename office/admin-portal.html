@@ -14056,6 +14056,11 @@
       if (el) el.classList.remove("hide");
       if (id === "dashboard") {
         initDashboardView();
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.loadProjectModules === "function") {
+          Promise.resolve().then(() => HynaSupabase.loadProjectModules()).then(result => {
+            if (!result.ok) toast("Could not refresh project modules: " + (result.error || "database error"), "er");
+          }).catch(err => toast("Could not refresh project modules: " + (err.message || String(err)), "er"));
+        }
       }
       if (id === "other") {
         if (k === "tasks") {
@@ -15926,6 +15931,11 @@ Enterprise Administration Team`;
       activeProjectId = projectId;
       currentWorkspaceTab = "board";
       renderProjectsSection();
+      if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.loadProjectModules === "function") {
+        HynaSupabase.loadProjectModules(projectId).then(result => {
+          if (!result.ok) toast("Could not refresh project modules: " + (result.error || "database error"), "er");
+        }).catch(err => toast("Could not refresh project modules: " + (err.message || String(err)), "er"));
+      }
     }
 
     function closeProjectWorkspace() {

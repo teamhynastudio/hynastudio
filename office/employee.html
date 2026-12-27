@@ -10169,6 +10169,11 @@ Chief Executive Officer | HynaStudio`;
       activeProjectId = projectId;
       currentWorkspaceTab = "board";
       renderProjectsSection();
+      if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.loadProjectModules === "function") {
+        HynaSupabase.loadProjectModules(projectId).then(result => {
+          if (!result.ok) toast("Could not refresh project modules: " + (result.error || "database error"));
+        }).catch(err => toast("Could not refresh project modules: " + (err.message || String(err))));
+      }
     }
 
     function closeProjectWorkspace() {
@@ -13957,7 +13962,9 @@ Chief Executive Officer | HynaStudio`;
       const now = Date.now();
       if (now - _hynaLastCloudPullAt < 1000) return;
       _hynaLastCloudPullAt = now;
-      HynaSupabase.pullFromCloud().catch(() => { });
+      HynaSupabase.loadProjectModules().then(result => {
+        if (!result.ok) toast("Could not refresh project modules: " + (result.error || "database error"));
+      }).catch(err => toast("Could not refresh project modules: " + (err.message || String(err))));
     }
     window.addEventListener("focus", refreshEmployeeCloudSync);
 
