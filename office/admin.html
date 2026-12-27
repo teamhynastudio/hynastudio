@@ -16255,154 +16255,100 @@ Enterprise Administration Team`;
     }
 
     async function quickCreateModuleIssue(projectId) {
-      const actor = HynaDB.resolveCurrentUser();
+      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
+        await window._hynaStagedModulePromises[projectId];
+      }
+      if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.createModuleWithAttachments !== "function") {
+        toast("Module persistence service is unavailable. Reload the page or contact an administrator.");
+        return;
+      }
+      const ready = await HynaSupabase.waitForInitialization();
+      if (!ready.ok) {
+        toast("Could not load project data from Supabase: " + (ready.error || "initialization failed"));
+        return;
+      }
       const db = HynaDB.load();
       const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
         ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
         : (db.projects || []).find(pr => pr.id === projectId);
+      if (!proj) {
+        toast("Invalid project ID. Reload the project and try again.");
+        return;
+      }
       if (!canActorManageKanban(proj)) {
         toast("Only Team Lead or Admin can create modules");
         return;
-      }
-      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
-        try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
       }
       const titleInput = document.getElementById("ws-new-task-title");
       const typeInput = document.getElementById("ws-new-task-type");
       const priorityInput = document.getElementById("ws-new-task-priority");
       const assigneeInput = document.getElementById("ws-new-task-assignee");
-      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
-
-      const summary = ((titleInput && titleInput.value ? titleInput.value : "") || draft.title || "").trim();
       const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
-
-      if (!summary && !staged.length) {
-        toast("Module title or uploaded file is required");
+      const drafts = window._hynaModuleCreatorDraft || (window._hynaModuleCreatorDraft = {});
+      const draft = drafts[projectId] || (drafts[projectId] = {});
+      const title = ((titleInput && titleInput.value) || draft.title || (staged[0] && staged[0].file && staged[0].file.name) || "").trim();
+      if (!title) {
+        toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
       }
-
       const type = (typeInput && typeInput.value) || draft.type || "Task";
       const priority = (priorityInput && priorityInput.value) || draft.priority || "Medium";
       const assigneeName = (assigneeInput && assigneeInput.value) || draft.assignee || "Unassigned";
-      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
-
-      const rollbackLocalTask = (taskId) => {
-        try {
-          const freshDb = HynaDB.load();
-          const freshProj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
-            ? HynaDB.getProjectOrTaskWorkspace(freshDb, projectId)
-            : (freshDb.projects || []).find(pr => pr.id === projectId);
-          if (!freshProj || !Array.isArray(freshProj.tasks)) return;
-          freshProj.tasks = freshProj.tasks.filter(t => t.id !== taskId);
-          const done = freshProj.tasks.filter(t => t.status === "Completed").length;
-          freshProj.completed_tasks = done;
-          freshProj.total_tasks = freshProj.tasks.length;
-          freshProj.progress = freshProj.tasks.length > 0 ? Math.round((done / freshProj.tasks.length) * 100) : 0;
-          HynaDB.save(freshDb, { skipCloud: true });
-        } catch (rbErr) { /* ignore rollback error */ }
-      };
-
-      const canUseSupabase = typeof HynaSupabase !== "undefined" && typeof HynaSupabase.syncProject === "function";
-      const computeNextTaskId = () => {
-        const curDb = HynaDB.load();
-        const curProj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
-          ? HynaDB.getProjectOrTaskWorkspace(curDb, projectId)
-          : (curDb.projects || []).find(pr => pr.id === projectId);
-        const key = (curProj && curProj.key) || "PROJ";
-        const allWithKey = (curDb.projects || []).flatMap(pr => pr.tasks || []).concat((curProj && curProj.tasks) || []);
-        const maxNum = allWithKey.reduce((max, t) => {
-          const tid = String(t.id || "");
-          if (!tid.startsWith(key + "-")) return max;
-          const match = tid.match(/\d+/);
-          return match ? Math.max(max, parseInt(match[0], 10)) : max;
+      const assignee = assigneeName === "Unassigned" ? null : (db.employees || []).find(employee =>
+        String(employee.name || "").trim().toLowerCase() === assigneeName.trim().toLowerCase()
+      );
+      if (assigneeName !== "Unassigned" && !assignee) {
+        toast("Selected assignee could not be matched to an employee record. Refresh the project member list.");
+        return;
+      }
+      const nextModuleId = () => {
+        const key = proj.key || "PROJ";
+        const ids = (db.projects || []).flatMap(project => project.tasks || []).map(task => String(task.id || ""));
+        const max = ids.reduce((value, id) => {
+          if (!id.startsWith(key + "-")) return value;
+          const match = id.match(/\d+/);
+          return match ? Math.max(value, Number(match[0])) : value;
         }, 100);
-        return key + "-" + (maxNum + 1);
+        return key + "-" + (max + 1);
       };
-
+      const moduleId = draft.moduleId || nextModuleId();
+      draft.moduleId = moduleId;
       try {
-        if (staged.length) {
-          const created = [];
-          for (const item of staged) {
-            const taskSummary = (staged.length === 1 && summary) ? summary : (summary ? `${summary} — ${item.file.name}` : item.file.name);
-            let storedUrl = item.fileUrl || "";
-            let signedPreview = item.fileUrl || "";
-
-            // Step 1: Upload PDF to Supabase Storage FIRST before creating the DB record
-            if (canUseSupabase && typeof HynaSupabase.uploadAttachmentToStorage === "function" && item.file) {
-              const nextTid = computeNextTaskId();
-              const safeName = String(item.file.name).replace(/[^a-zA-Z0-9._-]/g, "_");
-              const objPath = `projects/${projectId}/modules/${nextTid}/${safeName}`;
-              const up = await HynaSupabase.uploadAttachmentToStorage("hyna-attachments", objPath, item.file);
-              if (!up || !up.ok || !up.path) {
-                toast("PDF upload failed: " + ((up && up.error) || "Storage error"));
-                return;
-              }
-              storedUrl = "storage://hyna-attachments/" + up.path;
-              signedPreview = up.signedUrl || signedPreview;
-            }
-
-            // Step 2: Write module record locally without raw base64, then commit atomically to Supabase
-            const newTask = HynaDB.createProjectTask(projectId, {
-              summary: taskSummary,
-              type,
-              priority,
-              assignee: assigneeName,
-              assigneeRole,
-              fileName: item.file.name,
-              fileSize: item.sizeLabel,
-              fileUrl: storedUrl,
-              uploadedModule: true
-            }, actor, { skipCloud: true });
-
-            if (canUseSupabase) {
-              const synced = await HynaSupabase.syncProject(projectId);
-              if (!synced || !synced.ok) {
-                rollbackLocalTask(newTask.id);
-                toast("Module failed to save to Supabase: " + ((synced && synced.error) || "Database error"));
-                refreshActiveWorkspace(projectId);
-                return;
-              }
-            }
-
-            if (signedPreview && typeof window !== "undefined") {
-              window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-              window._hynaModuleFileUrls[projectId + "__" + newTask.id] = signedPreview;
-            }
-            created.push(newTask);
-          }
-          window._hynaStagedModuleFiles[projectId] = [];
-          delete window._hynaModuleCreatorDraft[projectId];
-          if (titleInput) titleInput.value = "";
-          toast(created.length === 1 ? `Created module ${created[0].id} (${staged[0].file.name})` : `Created ${created.length} modules`);
-          refreshActiveWorkspace(projectId);
-          return;
-        }
-
-        const newTask = HynaDB.createProjectTask(projectId, {
-          summary,
+        const result = await HynaSupabase.createModuleWithAttachments(projectId, {
+          id: moduleId,
+          title,
+          description: draft.description || "",
           type,
           priority,
+          status: "To Do",
           assignee: assigneeName,
-          assigneeRole
-        }, actor, { skipCloud: true });
-
-        if (canUseSupabase) {
-          const synced = await HynaSupabase.syncProject(projectId);
-          if (!synced || !synced.ok) {
-            rollbackLocalTask(newTask.id);
-            toast("Module failed to save to Supabase: " + ((synced && synced.error) || "Database error"));
-            refreshActiveWorkspace(projectId);
-            return;
+          assignee_id: assignee ? assignee.id : null
+        }, staged);
+        if (!result.ok) {
+          if (result.moduleCreated) {
+            draft.moduleId = result.moduleId || moduleId;
+            const refreshed = await HynaSupabase.loadProjectModules(projectId);
+            if (!refreshed.ok) {
+              toast((result.error || "Module operation failed") + " Dashboard refresh also failed: " + (refreshed.error || "unknown error"));
+              return;
+            }
           }
+          toast(result.error || "Module could not be saved");
+          if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
+          else if (typeof renderProjectDetail === "function") renderProjectDetail(projectId);
+          return;
         }
-
+        window._hynaStagedModuleFiles[projectId] = [];
         delete window._hynaModuleCreatorDraft[projectId];
-        toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
-        refreshActiveWorkspace(projectId);
+        toast("Created module " + result.moduleId + (result.linkedCount
+          ? " with " + result.linkedCount + " attached file" + (result.linkedCount === 1 ? "" : "s")
+          : ""));
+        if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
+        else if (typeof renderProjectDetail === "function") renderProjectDetail(projectId);
       } catch (err) {
-        toast("Error: " + err.message);
+        toast("Module creation failed: " + (err && err.message ? err.message : String(err)));
       }
     }
 

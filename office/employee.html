@@ -11325,9 +11325,8 @@ Chief Executive Officer | HynaStudio`;
     }
 
     async function quickCreateModuleIssue(projectId) {
-      const actor = HynaDB.resolveCurrentUser();
       if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
-        try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
+        await window._hynaStagedModulePromises[projectId];
       }
       if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.createModuleWithAttachments !== "function") {
         toast("Module persistence service is unavailable. Reload the page or contact an administrator.");
@@ -11339,7 +11338,9 @@ Chief Executive Officer | HynaStudio`;
         return;
       }
       const db = HynaDB.load();
-      const proj = (db.projects || []).find(pr => pr.id === projectId);
+      const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(pr => pr.id === projectId);
       if (!proj) {
         toast("Invalid project ID. Reload the project and try again.");
         return;
@@ -11355,9 +11356,8 @@ Chief Executive Officer | HynaStudio`;
       const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
       const drafts = window._hynaModuleCreatorDraft || (window._hynaModuleCreatorDraft = {});
       const draft = drafts[projectId] || (drafts[projectId] = {});
-      const summary = ((titleInput && titleInput.value ? titleInput.value : "") || draft.title || staged[0]?.file?.name || "").trim();
-
-      if (!summary) {
+      const title = ((titleInput && titleInput.value) || draft.title || (staged[0] && staged[0].file && staged[0].file.name) || "").trim();
+      if (!title) {
         toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
@@ -11372,23 +11372,22 @@ Chief Executive Officer | HynaStudio`;
         toast("Selected assignee could not be matched to an employee record. Refresh the project member list.");
         return;
       }
-      const getNextModuleId = () => {
+      const nextModuleId = () => {
         const key = proj.key || "PROJ";
-        const allWithKey = (db.projects || []).flatMap(project => project.tasks || []);
-        const maxNum = allWithKey.reduce((max, t) => {
-          const tid = String(t.id || "");
-          if (!tid.startsWith(key + "-")) return max;
-          const match = tid.match(/\d+/);
-          return match ? Math.max(max, parseInt(match[0], 10)) : max;
+        const ids = (db.projects || []).flatMap(project => project.tasks || []).map(task => String(task.id || ""));
+        const max = ids.reduce((value, id) => {
+          if (!id.startsWith(key + "-")) return value;
+          const match = id.match(/\d+/);
+          return match ? Math.max(value, Number(match[0])) : value;
         }, 100);
-        return key + "-" + (maxNum + 1);
+        return key + "-" + (max + 1);
       };
+      const moduleId = draft.moduleId || nextModuleId();
+      draft.moduleId = moduleId;
       try {
-        const moduleId = draft.moduleId || getNextModuleId();
-        draft.moduleId = moduleId;
         const result = await HynaSupabase.createModuleWithAttachments(projectId, {
           id: moduleId,
-          title: summary,
+          title,
           description: draft.description || "",
           type,
           priority,
@@ -11406,15 +11405,18 @@ Chief Executive Officer | HynaStudio`;
             }
           }
           toast(result.error || "Module could not be saved");
-          renderProjectDetail(projectId);
+          if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
+          else if (typeof renderProjectDetail === "function") renderProjectDetail(projectId);
           return;
         }
         window._hynaStagedModuleFiles[projectId] = [];
         delete window._hynaModuleCreatorDraft[projectId];
         if (titleInput) titleInput.value = "";
-        toast(`Created module ${result.moduleId}` +
-          (result.linkedCount ? ` with ${result.linkedCount} attached file${result.linkedCount === 1 ? "" : "s"}` : ""));
-        renderProjectDetail(projectId);
+        toast("Created module " + result.moduleId + (result.linkedCount
+          ? " with " + result.linkedCount + " attached file" + (result.linkedCount === 1 ? "" : "s")
+          : ""));
+        if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
+        else if (typeof renderProjectDetail === "function") renderProjectDetail(projectId);
       } catch (err) {
         toast("Module creation failed: " + (err && err.message ? err.message : String(err)));
       }
