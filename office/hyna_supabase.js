@@ -1554,7 +1554,7 @@
               status: t.status || "To Do",
               created_by: t.created_by || "",
               created_at: t.created_at || null,
-              updated_at: t.updated_at || null
+              updated_at: t.updated_at || null,
               reviewer: (roleMeta && roleMeta.reviewer) || "",
               tester: (roleMeta && roleMeta.tester) || ""
             };
