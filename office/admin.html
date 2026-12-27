@@ -16190,15 +16190,18 @@ Enterprise Administration Team`;
     function saveModuleCreatorDraft(projectId) {
       if (!projectId) return;
       const titleEl = document.getElementById("ws-new-task-title");
+      const descriptionEl = document.getElementById("ws-new-task-description");
       const typeEl = document.getElementById("ws-new-task-type");
       const prioEl = document.getElementById("ws-new-task-priority");
       const assignEl = document.getElementById("ws-new-task-assignee");
       const prev = window._hynaModuleCreatorDraft[projectId] || {};
       window._hynaModuleCreatorDraft[projectId] = {
         title: titleEl ? titleEl.value : (prev.title || ""),
+        description: descriptionEl ? descriptionEl.value : (prev.description || ""),
         type: typeEl ? typeEl.value : (prev.type || "Task"),
         priority: prioEl ? prioEl.value : (prev.priority || "Medium"),
-        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned")
+        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned"),
+        moduleId: prev.moduleId || ""
       };
     }
 
@@ -16206,10 +16209,12 @@ Enterprise Administration Team`;
       const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || null;
       if (!draft) return;
       const titleEl = document.getElementById("ws-new-task-title");
+      const descriptionEl = document.getElementById("ws-new-task-description");
       const typeEl = document.getElementById("ws-new-task-type");
       const prioEl = document.getElementById("ws-new-task-priority");
       const assignEl = document.getElementById("ws-new-task-assignee");
       if (titleEl && draft.title !== undefined) titleEl.value = draft.title;
+      if (descriptionEl && draft.description !== undefined) descriptionEl.value = draft.description;
       if (typeEl && draft.type) typeEl.value = draft.type;
       if (prioEl && draft.priority) prioEl.value = draft.priority;
       if (assignEl && draft.assignee) {
@@ -16229,6 +16234,7 @@ Enterprise Administration Team`;
       }
       const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
       const titleVal = (document.getElementById("ws-new-task-title")?.value ?? draft.title ?? "").trim();
+      const descriptionVal = (document.getElementById("ws-new-task-description")?.value ?? draft.description ?? "").trim();
       const typeVal = document.getElementById("ws-new-task-type")?.value || draft.type || "Task";
       const prioVal = document.getElementById("ws-new-task-priority")?.value || draft.priority || "Medium";
       const assignVal = document.getElementById("ws-new-task-assignee")?.value || draft.assignee || "Unassigned";
@@ -16249,6 +16255,7 @@ Enterprise Administration Team`;
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding-top:8px;border-top:1px solid #ede9fe;font-size:12px">
             <div><span style="color:#64748b;font-weight:600">Title:</span> <b style="color:#0f1230">${esc(titleVal || staged[0].file.name)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Description:</span> <b style="color:#0f1230">${esc(descriptionVal || "—")}</b></div>
             <div><span style="color:#64748b;font-weight:600">Type:</span> <b style="color:#0f1230">${esc(typeVal)}</b></div>
             <div><span style="color:#64748b;font-weight:600">Priority:</span> <b style="color:#0f1230">${esc(prioVal)}</b></div>
             <div><span style="color:#64748b;font-weight:600">Assign:</span> <b style="color:#0f1230">${esc(assignVal)}</b></div>
@@ -16290,6 +16297,7 @@ Enterprise Administration Team`;
         return;
       }
       const titleInput = document.getElementById("ws-new-task-title");
+      const descriptionInput = document.getElementById("ws-new-task-description");
       const typeInput = document.getElementById("ws-new-task-type");
       const priorityInput = document.getElementById("ws-new-task-priority");
       const assigneeInput = document.getElementById("ws-new-task-assignee");
@@ -16328,7 +16336,7 @@ Enterprise Administration Team`;
         const result = await HynaSupabase.createModuleWithAttachments(projectId, {
           id: moduleId,
           title,
-          description: draft.description || "",
+          description: ((descriptionInput && descriptionInput.value) || draft.description || "").trim(),
           type,
           priority,
           status: "To Do",
@@ -17525,6 +17533,7 @@ Enterprise Administration Team`;
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
                 <input id="ws-new-task-title" oninput="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+                <textarea id="ws-new-task-description" oninput="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" placeholder="Optional module description" rows="2" style="width:100%;margin-top:7px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;resize:vertical"></textarea>
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">TYPE</label>
