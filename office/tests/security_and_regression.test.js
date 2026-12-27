@@ -415,8 +415,14 @@ describe("Module persistence integration tests (mocked Supabase)", () => {
         }
         return response(200, { ok: true, attachment: row });
       }
-      if (path.includes("/rest/v1/project_tasks?")) return response(200, modules);
-      if (path.includes("/rest/v1/project_doc_files?")) return response(200, attachments);
+      if (path.includes("/rest/v1/project_tasks?")) {
+        const idFilter = parsedUrl.searchParams.get("id");
+        return response(200, idFilter ? modules.filter(item => item.id === idFilter.replace(/^eq\./, "")) : modules);
+      }
+      if (path.includes("/rest/v1/project_doc_files?")) {
+        const idFilter = parsedUrl.searchParams.get("id");
+        return response(200, idFilter ? attachments.filter(item => item.id === idFilter.replace(/^eq\./, "")) : attachments);
+      }
       if (path.includes("/rest/v1/projects?")) {
         return response(200, [{
           id: "project_1", key: "TEST", name: "Test Project", lead_id: "emp_1",
