@@ -147,7 +147,7 @@ BEGIN
       COALESCE(NULLIF(p_project ->> 'progress', '')::INTEGER, 0),
       COALESCE(NULLIF(p_project ->> 'total_modules', '')::INTEGER, 0),
       COALESCE(NULLIF(p_project ->> 'completed_modules', '')::INTEGER, 0),
-      COALESCE(p_project -> 'docs', '""'::JSONB),
+      COALESCE(p_project ->> 'docs', ''),
       NULLIF(p_project ->> 'completed_at', '')::TIMESTAMPTZ,
       COALESCE(NULLIF(p_project ->> 'created_by', ''), v_email), NOW(), NOW(), 1
     );
@@ -224,7 +224,7 @@ BEGIN
         progress = COALESCE(NULLIF(p_project ->> 'progress', '')::INTEGER, progress),
         total_modules = COALESCE(NULLIF(p_project ->> 'total_modules', '')::INTEGER, total_modules),
         completed_modules = COALESCE(NULLIF(p_project ->> 'completed_modules', '')::INTEGER, completed_modules),
-        docs = COALESCE(p_project -> 'docs', docs),
+        docs = COALESCE(p_project ->> 'docs', docs),
         completed_at = CASE WHEN p_project ? 'completed_at' THEN NULLIF(p_project ->> 'completed_at', '')::TIMESTAMPTZ ELSE completed_at END,
         updated_at = NOW(),
         version = version + 1

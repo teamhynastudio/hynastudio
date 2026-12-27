@@ -926,11 +926,34 @@
       row.id === String(taskId).replace(projectId + "__", ""));
     if (!task) return { ok: false, error: "Project task was not found in the current snapshot" };
     Object.assign(task, fields);
+    let quotaFallback = false;
     try {
       global.localStorage.setItem(DB_KEY, JSON.stringify(db));
     } catch (err) {
-      notifyError("Project file metadata could not be saved locally", { projectId, taskId, exception: err });
-      return { ok: false, error: "Project file metadata could not be saved locally" };
+      quotaFallback = true;
+      try {
+        const lightDb = JSON.parse(JSON.stringify(db));
+        const lightProj = lightDb && (lightDb.projects || []).find(row => row.id === projectId);
+        const lightTask = lightProj && (lightProj.tasks || []).find(row => row.id === taskId ||
+          row.id === String(taskId).replace(projectId + "__", ""));
+        if (lightTask) {
+          if (fields.fileUrl) lightTask.fileUrl = "";
+          if (fields.completionFileUrl) lightTask.completionFileUrl = "";
+        }
+        global.localStorage.setItem(DB_KEY, JSON.stringify(lightDb));
+      } catch (innerErr) {
+        notifyError("Project file metadata could not be cached locally; syncing directly to Supabase", { projectId, taskId, exception: innerErr });
+      }
+    }
+    if (quotaFallback) {
+      if (pushTimer) {
+        clearTimeout(pushTimer);
+        pushTimer = null;
+      }
+      if (isInitializing && initPromise) await initPromise;
+      const directTask = pushQueue.then(() => syncProjectSnapshot(db, buildPayloadsFromDB(db), projectId));
+      pushQueue = directTask.then(() => undefined, () => undefined);
+      return await directTask;
     }
     return await pushFullDBImmediate(db);
   }
