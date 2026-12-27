@@ -1,3 +1,5 @@
+-- Apply after 07_full_admin_employee_schema_and_rls.sql and 08_project_data_integrity.sql.
+-- Safe to run repeatedly; module rows reuse project_tasks and project_doc_files.
 BEGIN;
 
 ALTER TABLE public.project_tasks
@@ -285,6 +287,7 @@ CREATE POLICY "hyna_attachments_auth_write" ON storage.objects
       )
     )
   );
+DROP POLICY IF EXISTS "hyna_attachments_auth_update" ON storage.objects;
 CREATE POLICY "hyna_attachments_auth_update" ON storage.objects
   FOR UPDATE TO authenticated
   USING (
@@ -292,6 +295,7 @@ CREATE POLICY "hyna_attachments_auth_update" ON storage.objects
     AND (public.hyna_is_admin() OR owner_id = auth.uid()::TEXT)
   )
   WITH CHECK (bucket_id = 'hyna-attachments');
+DROP POLICY IF EXISTS "hyna_attachments_auth_delete" ON storage.objects;
 CREATE POLICY "hyna_attachments_auth_delete" ON storage.objects
   FOR DELETE TO authenticated
   USING (
