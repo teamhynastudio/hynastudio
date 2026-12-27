@@ -11539,6 +11539,42 @@ Chief Executive Officer | HynaStudio`;
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    async function downloadProjectModuleAttachment(projectId, taskId, attachmentId) {
+      const project = HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), projectId);
+      const task = project && (project.tasks || []).find(item => item.id === taskId);
+      const attachment = task && (task.attachments || []).find(item => item.id === attachmentId);
+      if (!attachment) {
+        toast("Module attachment metadata was not found");
+        return;
+      }
+      const fileUrl = await HynaSupabase.resolveStorageUrl(attachment.url || "");
+      if (!fileUrl) {
+        toast("Could not retrieve the module attachment from Supabase Storage");
+        return;
+      }
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(fileUrl)) {
+        toast("Blocked unsafe module attachment URL", "er");
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = fileUrl;
+      link.download = attachment.original_name || attachment.name || "module-attachment";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function renderModuleAttachmentLinks(projectId, task) {
+      const attachments = Array.isArray(task.attachments) ? task.attachments : [];
+      if (!attachments.length) {
+        return task.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${projectId}', '${task.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer" title="Download PDF">${esc(task.fileName)}${task.fileSize ? ` · ${esc(task.fileSize)}` : ''}</button></div>` : "";
+      }
+      return `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${attachments.map(attachment =>
+        `<button type="button" onclick="event.stopPropagation(); downloadProjectModuleAttachment('${projectId}', '${task.id}', '${attachment.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer" title="Download ${esc(attachment.original_name || attachment.name)}">${esc(attachment.original_name || attachment.name)}${attachment.size_label ? ` · ${esc(attachment.size_label)}` : ""}</button>`
+      ).join("")}</div>`;
+    }
+
     function toggleSelectModuleRow(projectId, taskId, checked) {
       if (checked) selectedModuleIds.add(taskId);
       else selectedModuleIds.delete(taskId);
@@ -12149,7 +12185,7 @@ Chief Executive Officer | HynaStudio`;
                       <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
                       <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
                         <div>${esc(t.summary)}</div>
-                        ${t.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer" title="Download PDF"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button></div>` : ''}
+                        ${renderModuleAttachmentLinks(p.id, t)}
                         ${(t.status === "Completed" && t.completionFileName) ? `<div style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span><button type="button" onclick="event.stopPropagation(); downloadKanbanCompletionFile('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:10.5px;font-weight:700;cursor:pointer" title="Download completed submission"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${esc(t.completionFileName)}${t.completionFileSize ? ` · ${esc(t.completionFileSize)}` : ''}</button></div>` : ''}
                       </td>
                       <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
