@@ -1377,18 +1377,18 @@
               out.fileSize = modFile.size_label || "";
               out.fileUrl = modFile.url || "";
               out.uploadedModule = true;
-              if (typeof window !== "undefined") {
+              if (typeof window !== "undefined" && modFile.url && !/^storage:\/\//i.test(modFile.url)) {
                 window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-                if (modFile.url) window._hynaModuleFileUrls[p.id + "__" + cleanTid] = modFile.url;
+                window._hynaModuleFileUrls[p.id + "__" + cleanTid] = modFile.url;
               }
             }
             if (compFile) {
               out.completionFileName = compFile.name || "";
               out.completionFileSize = compFile.size_label || "";
               out.completionFileUrl = compFile.url || "";
-              if (typeof window !== "undefined") {
+              if (typeof window !== "undefined" && compFile.url && !/^storage:\/\//i.test(compFile.url)) {
                 window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
-                if (compFile.url) window._hynaCompletionFileUrls[p.id + "__" + cleanTid] = compFile.url;
+                window._hynaCompletionFileUrls[p.id + "__" + cleanTid] = compFile.url;
               }
             }
             return out;
@@ -1778,6 +1778,7 @@
 
     sanitizeDto,
     ALLOWLIST_DTOS,
+    resolveStorageUrl,
 
     async uploadAttachmentToStorage(bucket, objectPath, file) {
       if (!file || typeof fetch !== "function") return { ok: false, error: "Storage upload unavailable" };

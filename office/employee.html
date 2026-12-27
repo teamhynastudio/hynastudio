@@ -4987,7 +4987,7 @@
         return { project, task };
       },
 
-      createProjectTask(projectId, taskInput, actor) {
+      createProjectTask(projectId, taskInput, actor, opts) {
         const db = this.load();
         const project = db.projects.find(p => p.id === projectId);
         if (!project) throw new Error("Project not found");
@@ -5014,6 +5014,7 @@
           newTask.fileName = taskInput.fileName;
           newTask.fileSize = taskInput.fileSize || "";
           newTask.fileUrl = taskInput.fileUrl || "";
+          newTask.fileAddedBy = (actor && actor.name) || "Lead";
           newTask.uploadedModule = true;
         }
         project.tasks.push(newTask);
@@ -5030,7 +5031,7 @@
         project.completed_tasks = completedCount;
         project.total_tasks = project.tasks.length;
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
-        this.save(db, { immediate: true });
+        this.save(db, { immediate: true, skipCloud: Boolean(opts && opts.skipCloud) });
         return newTask;
       },
 
@@ -10485,10 +10486,11 @@ Chief Executive Officer | HynaStudio`;
       const proj = (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!task || !task.completionFileName) { toast("Completion file not found"); return; }
-      let fileUrl = task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
-      if (!fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+      let fileUrl = (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || task.completionFileUrl || "";
+      if ((!fileUrl || /^storage:\/\//i.test(fileUrl)) && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
         try { fileUrl = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
       }
+      if (/^storage:\/\//i.test(fileUrl)) fileUrl = "";
       if (!fileUrl) {
         toast(`File "${task.completionFileName}" metadata saved (no inline payload)`);
         return;
@@ -11358,42 +11360,86 @@ Chief Executive Officer | HynaStudio`;
       const assigneeName = (assigneeInput && assigneeInput.value) || draft.assignee || "Unassigned";
       const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
 
+      const rollbackLocalTask = (taskId) => {
+        try {
+          const freshDb = HynaDB.load();
+          const freshProj = (freshDb.projects || []).find(pr => pr.id === projectId);
+          if (!freshProj || !Array.isArray(freshProj.tasks)) return;
+          freshProj.tasks = freshProj.tasks.filter(t => t.id !== taskId);
+          const done = freshProj.tasks.filter(t => t.status === "Completed").length;
+          freshProj.completed_tasks = done;
+          freshProj.total_tasks = freshProj.tasks.length;
+          freshProj.progress = freshProj.tasks.length > 0 ? Math.round((done / freshProj.tasks.length) * 100) : 0;
+          HynaDB.save(freshDb, { skipCloud: true });
+        } catch (rbErr) { /* ignore rollback error */ }
+      };
+
+      const canUseSupabase = typeof HynaSupabase !== "undefined" && typeof HynaSupabase.syncProject === "function";
+      const computeNextTaskId = () => {
+        const curDb = HynaDB.load();
+        const curProj = (curDb.projects || []).find(pr => pr.id === projectId);
+        const key = (curProj && curProj.key) || "PROJ";
+        const allWithKey = (curDb.projects || []).flatMap(pr => pr.tasks || []).concat((curProj && curProj.tasks) || []);
+        const maxNum = allWithKey.reduce((max, t) => {
+          const tid = String(t.id || "");
+          if (!tid.startsWith(key + "-")) return max;
+          const match = tid.match(/\d+/);
+          return match ? Math.max(max, parseInt(match[0], 10)) : max;
+        }, 100);
+        return key + "-" + (maxNum + 1);
+      };
+
       try {
         if (staged.length) {
           const created = [];
-          staged.forEach(item => {
+          for (const item of staged) {
             const taskSummary = (staged.length === 1 && summary) ? summary : (summary ? `${summary} — ${item.file.name}` : item.file.name);
-            let newTask;
-            try {
-              newTask = HynaDB.createProjectTask(projectId, {
-                summary: taskSummary,
-                type,
-                priority,
-                assignee: assigneeName,
-                assigneeRole,
-                fileName: item.file.name,
-                fileSize: item.sizeLabel,
-                fileUrl: item.fileUrl,
-                uploadedModule: true
-              }, actor);
-            } catch (quotaErr) {
-              newTask = HynaDB.createProjectTask(projectId, {
-                summary: taskSummary,
-                type,
-                priority,
-                assignee: assigneeName,
-                assigneeRole,
-                fileName: item.file.name,
-                fileSize: item.sizeLabel,
-                fileUrl: "",
-                uploadedModule: true
-              }, actor);
+            let storedUrl = item.fileUrl || "";
+            let signedPreview = item.fileUrl || "";
+
+            // Step 1: Upload PDF to Supabase Storage FIRST before creating the DB record
+            if (canUseSupabase && typeof HynaSupabase.uploadAttachmentToStorage === "function" && item.file) {
+              const nextTid = computeNextTaskId();
+              const safeName = String(item.file.name).replace(/[^a-zA-Z0-9._-]/g, "_");
+              const objPath = `projects/${projectId}/modules/${nextTid}/${safeName}`;
+              const up = await HynaSupabase.uploadAttachmentToStorage("hyna-attachments", objPath, item.file);
+              if (!up || !up.ok || !up.path) {
+                toast("PDF upload failed: " + ((up && up.error) || "Storage error"));
+                return;
+              }
+              storedUrl = "storage://hyna-attachments/" + up.path;
+              signedPreview = up.signedUrl || signedPreview;
             }
-            if (item.fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertModuleFile === "function") {
-              HynaSupabase.upsertModuleFile(projectId, newTask.id, item.file.name, item.sizeLabel, item.fileUrl, actor.name || "Lead").catch(() => { });
+
+            // Step 2: Write module record locally without raw base64, then commit atomically to Supabase
+            const newTask = HynaDB.createProjectTask(projectId, {
+              summary: taskSummary,
+              type,
+              priority,
+              assignee: assigneeName,
+              assigneeRole,
+              fileName: item.file.name,
+              fileSize: item.sizeLabel,
+              fileUrl: storedUrl,
+              uploadedModule: true
+            }, actor, { skipCloud: true });
+
+            if (canUseSupabase) {
+              const synced = await HynaSupabase.syncProject(projectId);
+              if (!synced || !synced.ok) {
+                rollbackLocalTask(newTask.id);
+                toast("Module failed to save to Supabase: " + ((synced && synced.error) || "Database error"));
+                renderProjectDetail(projectId);
+                return;
+              }
+            }
+
+            if (signedPreview && typeof window !== "undefined") {
+              window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
+              window._hynaModuleFileUrls[projectId + "__" + newTask.id] = signedPreview;
             }
             created.push(newTask);
-          });
+          }
           window._hynaStagedModuleFiles[projectId] = [];
           delete window._hynaModuleCreatorDraft[projectId];
           if (titleInput) titleInput.value = "";
@@ -11408,7 +11454,18 @@ Chief Executive Officer | HynaStudio`;
           priority,
           assignee: assigneeName,
           assigneeRole
-        }, actor);
+        }, actor, { skipCloud: true });
+
+        if (canUseSupabase) {
+          const synced = await HynaSupabase.syncProject(projectId);
+          if (!synced || !synced.ok) {
+            rollbackLocalTask(newTask.id);
+            toast("Module failed to save to Supabase: " + ((synced && synced.error) || "Database error"));
+            renderProjectDetail(projectId);
+            return;
+          }
+        }
+
         delete window._hynaModuleCreatorDraft[projectId];
         toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
@@ -11507,12 +11564,13 @@ Chief Executive Officer | HynaStudio`;
       const project = (db.projects || []).find(proj => proj.id === projectId) || null;
       const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
       if (!task) { toast("Module not found"); return; }
-      let fileUrl = task.fileUrl || (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || "";
-      if (!fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
+      let fileUrl = (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || task.fileUrl || "";
+      if ((!fileUrl || /^storage:\/\//i.test(fileUrl)) && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
         try {
           fileUrl = await HynaSupabase.fetchModuleFileUrl(projectId, taskId);
         } catch (e) { }
       }
+      if (/^storage:\/\//i.test(fileUrl)) fileUrl = "";
       const a = document.createElement("a");
       if (fileUrl) {
         a.href = fileUrl;
