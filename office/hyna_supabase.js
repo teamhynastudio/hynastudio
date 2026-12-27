@@ -51,11 +51,11 @@
     project_members: new Set(["id", "project_id", "employee_id", "role", "weekly_capacity", "assigned_by", "assigned_at"]),
     project_modules: new Set(["id", "project_id", "title", "description", "xp_reward", "deadline", "sort_order"]),
     module_assignments: new Set(["id", "project_id", "module_id", "employee_id", "is_completed", "completed_at", "completed_by", "assigned_at"]),
-    project_tasks: new Set(["id", "project_id", "summary", "type", "priority", "assignee", "status"]),
+    project_tasks: new Set(["id", "project_id", "summary", "description", "type", "priority", "assignee", "assignee_id", "status", "created_by", "created_at", "updated_at"]),
     project_milestones: new Set(["id", "project_id", "title", "due_date", "status", "created_by"]),
     project_risks: new Set(["id", "project_id", "title", "impact", "likelihood", "status", "created_by"]),
     project_audit_trail: new Set(["id", "project_id", "actor_name", "action", "logged_at"]),
-    project_doc_files: new Set(["id", "project_id", "name", "kind", "url", "added_by", "size_label"]),
+    project_doc_files: new Set(["id", "project_id", "name", "kind", "url", "added_by", "size_label", "module_id", "bucket_name", "storage_path", "original_name", "file_type", "file_size", "uploaded_at"]),
     attendance: new Set(["id", "employee_id", "employee_name", "employee_email", "att_date", "check_in_time", "status", "is_late", "shift_expected", "recorded_at"]),
     leave_requests: new Set(["id", "employee_id", "employee_name", "employee_email", "leave_type", "start_date", "end_date", "days", "reason", "status", "submitted_at", "decided_at", "decided_by"]),
     xp_transactions: new Set(["id", "employee_id", "project_id", "module_id", "amount", "reason"]),
@@ -319,23 +319,43 @@
           id: fullTid,
           project_id: p.id,
           summary: t.summary || t.title || "Task",
+          description: t.description || "",
           type: t.type || "Task",
           priority: t.priority || "Medium",
           assignee: t.assignee || "Unassigned",
+          assignee_id: t.assignee_id || null,
+          created_by: t.created_by || "",
+          created_at: t.created_at || null,
+          updated_at: t.updated_at || null,
           status: t.status || "To Do"
         });
-        if (t.fileName) {
-          const cleanModUrl = t.fileUrl && t.fileUrl.length <= 8000000 ? t.fileUrl : "";
+        const moduleAttachments = Array.isArray(t.attachments) ? t.attachments : (t.fileName ? [{
+          id: "",
+          name: t.fileName,
+          size_label: t.fileSize || "",
+          url: t.fileUrl || "",
+          added_by: t.fileAddedBy || t.assignee || "Lead"
+        }] : []);
+        moduleAttachments.forEach((attachment, attachmentIndex) => {
+          const attachmentUrl = attachment.url || t.fileUrl || "";
+          const cleanModUrl = attachmentUrl.length <= 8000000 ? attachmentUrl : "";
           docFileRows.push({
-            id: "modfile__" + fullTid,
+            id: attachment.id || ("modfile__" + fullTid + (attachmentIndex ? "__" + attachmentIndex : "")),
             project_id: p.id,
-            name: t.fileName,
+            name: attachment.original_name || attachment.name || "Module attachment",
             kind: "module_pdf",
-            url: cleanModUrl,
-            added_by: t.fileAddedBy || t.assignee || "Lead",
-            size_label: t.fileSize || ""
+            url: attachment.url || cleanModUrl,
+            added_by: attachment.uploaded_by || attachment.added_by || t.fileAddedBy || t.assignee || "Lead",
+            size_label: attachment.size_label || t.fileSize || "",
+            module_id: fullTid,
+            bucket_name: attachment.bucket_name || null,
+            storage_path: attachment.storage_path || null,
+            original_name: attachment.original_name || attachment.name || "Module attachment",
+            file_type: attachment.file_type || "",
+            file_size: Number(attachment.file_size) || 0,
+            uploaded_at: attachment.uploaded_at || null
           });
-        }
+        });
         if (t.completionFileName) {
           const cleanCompUrl = t.completionFileUrl && t.completionFileUrl.length <= 8000000 ? t.completionFileUrl : "";
           docFileRows.push({
@@ -1023,6 +1043,180 @@
       return syncProjectImmediate(projectId);
     },
 
+    async waitForInitialization() {
+      if (initPromise) {
+        const result = await initPromise;
+        if (!result || !result.ok) {
+          return { ok: false, error: (result && result.error) || "Supabase initialization failed" };
+        }
+      }
+      return { ok: true };
+    },
+
+    async loadProjectModules(projectId) {
+      const refreshed = await this.pullFromCloud();
+      if (!refreshed || !refreshed.ok) return refreshed || { ok: false, error: "Module refresh failed" };
+      const db = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null) || {};
+      const projects = Array.isArray(db.projects) ? db.projects : [];
+      const modules = projects
+        .filter(project => !projectId || project.id === projectId)
+        .flatMap(project => (Array.isArray(project.tasks) ? project.tasks : []).map(task =>
+          Object.assign({ project_id: project.id }, task)
+        ));
+      return { ok: true, modules, db };
+    },
+
+    async createProjectModule(projectId, module) {
+      const ready = await this.waitForInitialization();
+      if (!ready.ok) return ready;
+      if (!isValidProjectId(projectId) || !module || !isValidProjectId(module.id)) {
+        return { ok: false, error: "Invalid project or module ID" };
+      }
+      const dbId = projectId + "__" + module.id;
+      const result = await supaReq("rpc/hyna_create_project_module", {
+        method: "POST",
+        body: JSON.stringify({
+          p_module: {
+            id: dbId,
+            project_id: projectId,
+            title: module.title,
+            description: module.description || "",
+            type: module.type || "Task",
+            priority: module.priority || "Medium",
+            status: module.status || "To Do",
+            assignee: module.assignee || "Unassigned",
+            assignee_id: module.assignee_id || null
+          }
+        })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        return { ok: false, error: (result.data && result.data.error) || "Module insertion was rejected" };
+      }
+      const verified = await supaReq("project_tasks?id=eq." + encodeURIComponent(dbId) +
+        "&project_id=eq." + encodeURIComponent(projectId) +
+        "&select=id,project_id,summary,description,type,priority,assignee,assignee_id,status,created_by,created_at,updated_at&limit=1");
+      if (!verified.ok) return verified;
+      const row = Array.isArray(verified.data) ? verified.data[0] : null;
+      if (!row || row.id !== dbId) {
+        return { ok: false, error: "Supabase did not return the newly created module for verification" };
+      }
+      return { ok: true, module: row, dbId, idempotent: Boolean(result.data.idempotent) };
+    },
+
+    async linkProjectModuleAttachment(attachment) {
+      if (!attachment || !isValidProjectId(attachment.project_id) ||
+          !isValidProjectId(attachment.module_id) || !isValidProjectId(attachment.id)) {
+        return { ok: false, error: "Invalid project attachment identifiers" };
+      }
+      const result = await supaReq("rpc/hyna_link_project_module_attachment", {
+        method: "POST",
+        body: JSON.stringify({ p_attachment: attachment })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        return { ok: false, error: (result.data && result.data.error) || "Attachment metadata linking was rejected" };
+      }
+      const verified = await supaReq("project_doc_files?id=eq." + encodeURIComponent(attachment.id) +
+        "&project_id=eq." + encodeURIComponent(attachment.project_id) +
+        "&select=id,module_id,bucket_name,storage_path,original_name,file_type,file_size,uploaded_at&limit=1");
+      if (!verified.ok) return verified;
+      const row = Array.isArray(verified.data) ? verified.data[0] : null;
+      if (!row || row.module_id !== attachment.module_id ||
+          row.bucket_name !== attachment.bucket_name || row.storage_path !== attachment.storage_path) {
+        return { ok: false, error: "Supabase did not return the linked attachment for verification" };
+      }
+      return { ok: true, attachment: row };
+    },
+
+    async createModuleWithAttachments(projectId, module, files) {
+      const created = await this.createProjectModule(projectId, module);
+      if (!created.ok) return created;
+      const list = Array.isArray(files) ? files : [];
+      let linkedCount = 0;
+      for (const item of list) {
+        if (!item || !item.file || !item.attachmentId) {
+          return {
+            ok: false,
+            moduleCreated: true,
+            moduleId: module.id,
+            linkedCount,
+            error: "A staged module attachment is missing its file or unique attachment ID"
+          };
+        }
+        const safeName = String(item.file.name || "attachment").replace(/[^a-zA-Z0-9._-]/g, "_");
+        const bucket = "hyna-attachments";
+        const storagePath = `projects/${projectId}/modules/${created.dbId}/${item.attachmentId}-${safeName}`;
+        const upload = await this.uploadAttachmentToStorage(bucket, storagePath, item.file);
+        if (!upload.ok || !upload.path) {
+          return {
+            ok: false,
+            moduleCreated: true,
+            moduleId: module.id,
+            linkedCount,
+            error: "Storage upload failed for " + String(item.file.name || "attachment") + ": " +
+              (upload.error || "unknown storage error")
+          };
+        }
+        const attachment = {
+          id: item.attachmentId,
+          project_id: projectId,
+          module_id: created.dbId,
+          bucket_name: bucket,
+          storage_path: upload.path,
+          original_name: String(item.file.name || "attachment"),
+          file_type: String(item.file.type || "application/octet-stream"),
+          file_size: Number(item.file.size) || 0,
+          size_label: item.sizeLabel || "",
+          url: "storage://" + bucket + "/" + upload.path
+        };
+        const linked = await this.linkProjectModuleAttachment(attachment);
+        if (!linked.ok) {
+          const cleanup = await this.removeAttachmentFromStorage(bucket, upload.path);
+          const cleanupMessage = cleanup.ok ? "" : " Storage cleanup also failed: " + (cleanup.error || "unknown error");
+          return {
+            ok: false,
+            moduleCreated: true,
+            moduleId: module.id,
+            linkedCount,
+            error: "Attachment metadata could not be linked for " + attachment.original_name +
+              ": " + (linked.error || "database error") + cleanupMessage
+          };
+        }
+        linkedCount += 1;
+      }
+      const refreshed = await this.loadProjectModules(projectId);
+      if (!refreshed.ok) {
+        return {
+          ok: false,
+          moduleCreated: true,
+          moduleId: module.id,
+          linkedCount,
+          error: "Module was saved, but the dashboard could not reload it: " + (refreshed.error || "database error")
+        };
+      }
+      const savedModule = refreshed.modules.find(row => row.id === module.id);
+      if (!savedModule) {
+        return {
+          ok: false,
+          moduleCreated: true,
+          moduleId: module.id,
+          linkedCount,
+          error: "Module was saved, but Supabase did not return it after reloading"
+        };
+      }
+      if ((savedModule.attachments || []).length < list.length) {
+        return {
+          ok: false,
+          moduleCreated: true,
+          moduleId: module.id,
+          linkedCount,
+          error: "The module reloaded, but not all linked attachments were returned"
+        };
+      }
+      return { ok: true, module: savedModule, moduleId: module.id, linkedCount, dbId: created.dbId };
+    },
+
     async verifyProject(projectId) {
       if (!isValidProjectId(projectId)) return { ok: false, error: "Invalid project ID" };
       const result = await supaReq("projects?id=eq." + encodeURIComponent(projectId) +
@@ -1174,11 +1368,11 @@
         "project_members?select=id,project_id,employee_id,role,weekly_capacity,assigned_by,assigned_at",
         "project_modules?select=id,project_id,title,description,xp_reward,deadline,sort_order&order=sort_order.asc",
         "module_assignments?select=id,project_id,module_id,employee_id,is_completed,completed_at,completed_by,assigned_at",
-        "project_tasks?select=id,project_id,summary,type,priority,assignee,status&deleted_at=is.null",
+        "project_tasks?select=id,project_id,summary,description,type,priority,assignee,assignee_id,status,created_by,created_at,updated_at&deleted_at=is.null",
         "project_milestones?select=id,project_id,title,due_date,status,created_by",
         "project_risks?select=id,project_id,title,impact,likelihood,status",
         "project_audit_trail?select=id,project_id,actor_name,action,logged_at&order=logged_at.desc",
-        "project_doc_files?select=id,project_id,name,kind,url,added_by,size_label,created_at&order=created_at.desc",
+        "project_doc_files?select=id,project_id,name,kind,url,added_by,size_label,module_id,bucket_name,storage_path,original_name,file_type,file_size,uploaded_at,created_at&order=created_at.desc",
         "workspace_files?select=id,name,folder,project_name,url,size_label,uploaded_by,created_at&order=created_at.desc",
         "meetings?select=id,title,mode,meeting_date,category,start_time,end_time,when_label,participant_ids,participants_count,host,status,created_at&order=created_at.desc",
         "messages?select=id,channel,sender_name,body,attachment_name,created_at&order=created_at.asc",
@@ -1211,6 +1405,13 @@
       }
       if (!results[0].ok && !results[1].ok && failed.length === tables.length) {
         return { ok: false, error: failed[0].error };
+      }
+      if (!results[5].ok) {
+        return {
+          ok: false,
+          error: "Module/task records could not be loaded from Supabase: " + (results[5].error || "database query failed"),
+          status: results[5].status
+        };
       }
 
       const [
@@ -1343,10 +1544,15 @@
             const out = {
               id: cleanTid,
               summary: t.summary,
+              description: t.description || "",
               type: t.type || "Task",
               priority: t.priority || "Medium",
               assignee: t.assignee || "Unassigned",
+              assignee_id: t.assignee_id || null,
               status: t.status || "To Do",
+              created_by: t.created_by || "",
+              created_at: t.created_at || null,
+              updated_at: t.updated_at || null
               reviewer: (roleMeta && roleMeta.reviewer) || "",
               tester: (roleMeta && roleMeta.tester) || ""
             };
@@ -1372,7 +1578,33 @@
               if (Array.isArray(wfMeta.testingHistory)) out.testingHistory = wfMeta.testingHistory;
               if (Array.isArray(wfMeta.activityHistory)) out.activityHistory = wfMeta.activityHistory;
             }
-            if (modFile) {
+            const taskAttachments = pdocR
+              .filter(df => df.project_id === p.id && df.kind === "module_pdf" &&
+                ((df.module_id && df.module_id === t.id) ||
+                  df.id === "modfile__" + fullTid ||
+                  String(df.id || "").startsWith("modfile__" + fullTid + "__")))
+              .map(df => ({
+                id: df.id,
+                module_id: df.module_id || t.id,
+                bucket_name: df.bucket_name || "",
+                storage_path: df.storage_path || "",
+                original_name: df.original_name || df.name || "",
+                name: df.name || df.original_name || "",
+                file_type: df.file_type || "",
+                file_size: Number(df.file_size) || 0,
+                size_label: df.size_label || "",
+                uploaded_by: df.added_by || "",
+                uploaded_at: df.uploaded_at || df.created_at || null,
+                url: df.url || ""
+              }));
+            if (taskAttachments.length) {
+              out.attachments = taskAttachments;
+              out.fileName = taskAttachments[0].original_name;
+              out.fileSize = taskAttachments[0].size_label;
+              out.fileUrl = taskAttachments[0].url;
+              out.fileAddedBy = taskAttachments[0].uploaded_by;
+              out.uploadedModule = true;
+            } else if (modFile) {
               out.fileName = modFile.name || "";
               out.fileSize = modFile.size_label || "";
               out.fileUrl = modFile.url || "";
@@ -1806,12 +2038,34 @@
       }
     },
 
+    async removeAttachmentFromStorage(bucket, objectPath) {
+      const cleanBucket = String(bucket || "").replace(/[^a-z0-9_-]/gi, "");
+      const cleanPath = String(objectPath || "").replace(/[^a-zA-Z0-9._/-]/g, "_");
+      if (!cleanBucket || !cleanPath || typeof fetch !== "function") {
+        return { ok: false, error: "Invalid storage cleanup request" };
+      }
+      try {
+        const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${cleanBucket}`, {
+          method: "DELETE",
+          headers: headers(),
+          body: JSON.stringify({ prefixes: [cleanPath] })
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          return { ok: false, status: response.status, error: (body && body.message) || "Storage cleanup HTTP " + response.status };
+        }
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : "Storage cleanup failed" };
+      }
+    },
+
     init(opts) {
       opts = opts || {};
       hydrateHandler = opts.onHydrated || null;
       errorHandler = opts.onError || null;
       isInitializing = true;
-      initPromise = this.pullFromCloud().finally(() => {
+      initPromise = this.loadProjectModules().finally(() => {
         isInitializing = false;
       });
       return initPromise;
