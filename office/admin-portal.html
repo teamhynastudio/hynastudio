@@ -16353,20 +16353,22 @@ Enterprise Administration Team`;
       }
 
       const readPromise = Promise.all(files.map(file => new Promise(resolve => {
+        const attachmentId = uid("att");
         const sizeLabel = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
         if (file.size <= 5242880 && typeof FileReader !== "undefined") {
           const reader = new FileReader();
           reader.onload = () => resolve({
+            attachmentId,
             file,
             sizeLabel,
             fileUrl: typeof reader.result === "string" ? reader.result : ""
           });
-          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.onerror = () => resolve({ attachmentId, file, sizeLabel, fileUrl: "" });
           reader.readAsDataURL(file);
         } else {
-          resolve({ file, sizeLabel, fileUrl: "" });
+          resolve({ attachmentId, file, sizeLabel, fileUrl: "" });
         }
       }))).then(items => {
         window._hynaStagedModuleFiles[projectId] = items;
