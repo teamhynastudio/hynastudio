@@ -16311,19 +16311,27 @@ Enterprise Administration Team`;
         }, 100);
         return key + "-" + (max + 1);
       };
-      const moduleId = draft.moduleId || nextModuleId();
+      let moduleId = draft.moduleId || nextModuleId();
       draft.moduleId = moduleId;
       try {
-        const result = await HynaSupabase.createModuleWithAttachments(projectId, {
-          id: moduleId,
-          title,
-          description: ((descriptionInput && descriptionInput.value) || draft.description || "").trim(),
-          type,
-          priority,
-          status: "To Do",
-          assignee: assigneeName,
-          assignee_id: assignee ? assignee.id : null
-        }, staged);
+        let result = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          result = await HynaSupabase.createModuleWithAttachments(projectId, {
+            id: moduleId,
+            title,
+            description: ((descriptionInput && descriptionInput.value) || draft.description || "").trim(),
+            type,
+            priority,
+            status: "To Do",
+            assignee: assigneeName,
+            assignee_id: assignee ? assignee.id : null
+          }, staged);
+          if (result.ok || result.error !== "module_id_conflict") break;
+          delete draft.moduleId;
+          const baseId = nextModuleId();
+          moduleId = baseId + "-" + Math.floor(Date.now() % 100000).toString(36) + (attempt > 0 ? attempt : "");
+          draft.moduleId = moduleId;
+        }
         if (!result.ok) {
           if (result.moduleCreated) {
             draft.moduleId = result.moduleId || moduleId;
@@ -16332,6 +16340,8 @@ Enterprise Administration Team`;
               toast((result.error || "Module operation failed") + " Dashboard refresh also failed: " + (refreshed.error || "unknown error"));
               return;
             }
+          } else {
+            delete draft.moduleId;
           }
           toast(result.error || "Module could not be saved");
           if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
