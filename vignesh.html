@@ -53,183 +53,149 @@
 <link rel="icon" type="image/png" sizes="192x192" href="android-chrome-192x192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  :root{
-    --bg:#07090d;
-    --panel:#0d1117;
-    --line:#1c2531;
-    --blue:#2fb6ff;
-    --text:#e8edf3;
-    --muted:#8493a6;
-    --chip:#1a2230;
-  }
   *{box-sizing:border-box;}
-  body{
-    margin:0;
-    min-height:100vh;
-    background:
-      radial-gradient(circle at 30% 0%, rgba(47,182,255,0.12), transparent 55%),
-      radial-gradient(circle at 80% 80%, rgba(120,40,160,0.12), transparent 55%),
-      #04050a;
-    color:var(--text);
-    font-family:'Segoe UI', Roboto, Arial, sans-serif;
-    display:flex;
-    justify-content:center;
-    align-items:flex-start;
-    padding:50px 18px;
+  body{margin:0;min-height:100vh;padding:40px 14px;background:#17181a;color:#161616;font-family:Inter,'Segoe UI',Arial,sans-serif;}
+  a{color:inherit;}
+  .sheet{width:100%;max-width:860px;margin:0 auto;padding:34px;background:#e9e8e3 radial-gradient(#c6c4bd 1px,transparent 1.3px) 0 0/11px 11px;box-shadow:0 20px 60px #0009;}
+  .top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:26px;align-items:start;}
+  .card{position:relative;display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;min-width:0;background:#dcd9d1;padding:20px;margin:-58px 0 0 -18px;transform:rotate(-2.2deg);box-shadow:3px 6px 16px #0004;}
+  .clip{position:absolute;left:30px;top:-30px;width:28px;height:92px;border:4px solid #8d9196;border-radius:16px;}
+  .clip:after{content:"";position:absolute;inset:12px 4px 4px;border:3px solid #a9adb2;border-radius:10px;}
+  .photo{width:100%;align-self:start;background:#f2cb1d;padding:16px 10px;}
+  .photo img{display:block;width:100%;aspect-ratio:1;border-radius:50%;border:5px solid #fff;object-fit:cover;}
+  h1{font:600 46px/1 "Patrick Hand","Segoe Print",cursive;margin:0;}
+  .card p{font-size:13px;color:#555;line-height:1.5;margin:8px 0 12px;}
+  .info{border:1.5px solid #222;font-size:12px;overflow-wrap:anywhere;}
+  .info div{padding:5px 8px;border-bottom:1px solid #222;}
+  .info div:last-child{border:0;}
+  .info a{text-decoration:none;}
+  .note{font:600 24px/1.35 Caveat,"Segoe Print",cursive;color:#c92a1d;transform:rotate(-3deg);padding-top:2px;}
+  .note em{font-style:normal;border:2px solid #222;border-radius:50%;padding:0 10px;display:inline-block;}
+  .note a{display:block;margin-top:10px;overflow-wrap:anywhere;}
+  .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;margin-top:40px;}
+  section{min-width:0;margin-bottom:32px;}
+  h2{display:inline-block;max-width:100%;font:600 34px/1.15 "Patrick Hand","Segoe Print",cursive;background:#ffee2e;padding:0 10px;margin:0 0 18px -6px;transform:rotate(-1deg);clip-path:polygon(2% 12%,100% 0,97% 90%,0 100%);}
+  .line{border-left:2px dashed #999;padding-left:20px;margin-left:6px;}
+  .item{position:relative;margin-bottom:22px;}
+  .item:before{content:"";position:absolute;left:-28px;top:3px;width:14px;height:14px;border:2px solid #222;border-radius:50%;background:#e9e8e3;}
+  .item.now:before{background:#ffee2e;}
+  h3{font-size:19px;font-weight:800;margin:4px 0;}
+  .item p{font-size:14px;color:#444;line-height:1.55;margin:0;}
+  mark{background:#8cf27a;padding:0 4px;}
+  .stickers{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-start;padding:8px 6px 12px;}
+  .stickers span{font:26px/1.05 "Gochi Hand","Segoe Print",cursive;text-align:center;text-transform:uppercase;padding:18px 22px;box-shadow:2px 4px 8px #0003;}
+  .s1{background:#e8b677;transform:rotate(-7deg);}
+  .s2{background:#9fe3a6;transform:rotate(5deg);}
+  .s3{background:#97dbe5;border-radius:50%;padding:34px 20px!important;transform:rotate(-4deg);}
+  .s4{background:#ef6a6a;clip-path:polygon(50% 0,100% 100%,0 100%);padding:58px 36px 14px!important;}
+  .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+  .links a{display:flex;min-width:0;min-height:48px;align-items:center;justify-content:center;overflow-wrap:anywhere;background:#222;color:#fff;border-radius:4px 14px 4px 4px;padding:12px 8px;text-align:center;text-decoration:none;font-weight:600;font-size:13px;transition:transform .15s ease;}
+  .links a:hover,.qrb:hover{transform:translateY(-3px);}
+  .qrb{width:100%;margin-top:16px;padding:13px;background:#ffee2e;border:2px solid #222;font:600 22px "Patrick Hand","Segoe Print",cursive;cursor:pointer;transition:transform .15s ease;}
+  dialog{width:max-content;max-width:calc(100vw - 32px);margin:auto;border:0;padding:20px 20px 16px;text-align:center;transform:rotate(-2deg);font:600 24px Caveat,"Segoe Print",cursive;}
+  dialog::backdrop{background:#000b;}
+  dialog img{display:block;width:240px;max-width:70vw;height:auto;margin:0 auto;}
+  dialog button{font:600 13px Inter,"Segoe UI",sans-serif;padding:8px 18px;margin-top:8px;cursor:pointer;}
+  @media(max-width:720px){
+    body{padding:28px 12px 20px;}
+    .sheet{padding:24px 20px;}
+    .top,.cols{grid-template-columns:minmax(0,1fr);}
+    .top{gap:26px;}
+    .card{grid-template-columns:minmax(0,1fr);gap:14px;margin:-36px 0 0;padding:18px;transform:rotate(-.8deg);}
+    .clip{left:calc(50% - 14px);top:-26px;}
+    .photo{width:min(180px,100%);margin:0 auto;}
+    .card h1,.card>div:last-child>p{text-align:center;}
+    .card h1{font-size:clamp(36px,11vw,46px);}
+    .note{max-width:440px;margin:0 auto;text-align:center;transform:none;}
+    .cols{gap:0;margin-top:30px;}
+    .stickers{justify-content:center;gap:10px;}
+    .stickers span{font-size:23px;padding:15px 18px;}
+    .s3{padding:30px 16px!important;}
+    .s4{padding:52px 30px 12px!important;}
   }
-  .profile{
-    width:100%;
-    max-width:380px;
-    background:var(--bg);
-    border:1px solid var(--line);
-    border-radius:18px;
-    padding:32px 26px;
-    box-shadow:0 20px 50px rgba(0,0,0,0.5);
-  }
-  .avatar{
-    width:90px;height:90px;
-    border-radius:50%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border:2px solid var(--blue);
-    margin:0 auto 18px;
-    background:linear-gradient(135deg, var(--blue), #6a3df0);
-    font-size:30px;
-    font-weight:800;
-    color:#04050a;
-    overflow:hidden;
-  }
-  h1{
-    text-align:center;
-    font-size:22px;
-    margin:0 0 4px;
-  }
-  .role{
-    text-align:center;
-    font-size:12px;
-    color:var(--blue);
-    letter-spacing:1px;
-    font-weight:700;
-    margin-bottom:26px;
-  }
-  .section{margin-bottom:22px;}
-  .section h3{
-    font-size:11px;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-    color:var(--muted);
-    margin:0 0 10px;
-    border-bottom:1px solid var(--line);
-    padding-bottom:8px;
-  }
-  .edu-item .deg{font-weight:700;font-size:13px;}
-  .edu-item .meta{color:var(--muted);font-size:12px;margin-top:2px;}
-  .link-btn{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    border-radius:10px;
-    padding:12px 14px;
-    margin-bottom:10px;
-    text-decoration:none;
-    color:var(--text);
-    font-size:13px;
-    font-weight:600;
-    transition:border-color .15s;
-  }
-  .link-btn:hover{border-color:var(--blue);}
-  .link-btn .dot{
-    width:8px;height:8px;border-radius:50%;
-    background:var(--blue);
-    flex-shrink:0;
-  }
-  .bio-text{
-    font-size:13px;
-    color:var(--muted);
-    line-height:1.7;
+  @media(max-width:380px){
+    body{padding:22px 8px 16px;}
+    .sheet{padding:20px 15px;}
+    .card{padding:15px;}
+    .links{gap:10px;}
+    .links a{font-size:12px;padding:10px 6px;}
+    .stickers span{font-size:21px;}
   }
 </style>
 </head>
 <body>
-  <div class="profile">
-    <div class="avatar">
-      <img src="https://i.postimg.cc/C18jC401/IMG-33081.jpg" alt="Vignesh V L" style="width:100%; height:100%; object-fit:cover; display:block;">
-    </div>
-    <h1>Vignesh V. L.</h1>
-    <div class="role">FOUNDER, HYNA STUDIO | CREATOR OF HYNABIZ</div>
-
-    <div class="section">
-      <h3>About</h3>
-      <div class="bio-text">
-        Vignesh V. L. is the Founder of Hyna Studio and the Creator of <strong>HynaBiz</strong> — a unified business infrastructure platform built to transform how modern businesses connect, operate, trade, and grow into one connected ecosystem.
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>Created Platform</h3>
-      <a class="link-btn" href="./hynabiz" style="border-color: rgba(47,182,255,0.4); background: rgba(47,182,255,0.08);">
-        <span class="dot"></span> <strong>HynaBiz</strong> — Unified Business Infrastructure
-      </a>
-    </div>
-
-    <div class="section">
-      <h3>Education</h3>
-      <div class="edu-item">
-        <div class="deg">B.E. — Computer Science &amp; Engineering</div>
-        <div class="meta">Stella mary's college of engineering — Batch of 2025</div>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>Connect</h3>
-      <a class="link-btn" href="https://www.linkedin.com/in/vigneshvl-dev/" target="_blank">
-        <span class="dot"></span> LinkedIn — vigneshvl-dev
-      </a>
-      <a class="link-btn" href="#" target="_blank">
-        <span class="dot"></span> Instagram — vigneshvl_dev
-      </a>
-      <a class="link-btn" href="mailto:vigneshvelappan73051@gmail.com">
-        <span class="dot"></span> Email — vigneshvelappan73051@gmail.com
-      </a>
-      <a class="link-btn" href="tel:+917305104191">
-        <span class="dot"></span> Phone — +91 7305104191
-      </a>
-    </div>
-
-    <!-- QR Code Section -->
-    <div class="section" style="margin-top: 26px; text-align: center;">
-      <button class="link-btn" id="qrToggle" style="width: 100%; justify-content: center; cursor: pointer; background: var(--chip); border-color: rgba(47,182,255,0.25);">
-        <span class="dot" style="background: var(--blue);"></span> Share Profile (QR Code)
-      </button>
-      <div id="qrContainer" style="max-height: 0; overflow: hidden; transition: max-height 0.4s ease, padding 0.4s ease; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-        <div style="background: #ffffff; padding: 12px; border-radius: 12px; margin-top: 15px; display: inline-block; box-shadow: 0 8px 24px rgba(0,0,0,0.15);">
-          <img src="./vignesh-qr.png" alt="Vignesh Profile QR Code" style="width: 160px; height: 160px; display: block;" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=07090d&data='+encodeURIComponent(window.location.href)">
+  <main class="sheet">
+    <div class="top">
+      <header class="card">
+        <i class="clip" aria-hidden="true"></i>
+        <div class="photo">
+          <img src="https://i.postimg.cc/C18jC401/IMG-33081.jpg" alt="Vignesh V. L.">
         </div>
-        <p style="font-size: 11px; color: var(--muted); margin-top: 8px;">Scan to open this digital card</p>
+        <div>
+          <h1>Vignesh V. L.</h1>
+          <p>Founder of Hyna Studio and creator of HynaBiz, a unified business infrastructure platform.</p>
+          <div class="info">
+            <div><b>LOC</b> Kanniyakumari</div>
+            <div><b>Call</b> <a href="tel:+917305104191">+91 7305104191</a></div>
+            <div><b>Mail</b> <a href="mailto:vigneshvelappan73051@gmail.com">vigneshvelappan73051@gmail.com</a></div>
+          </div>
+        </div>
+      </header>
+      <aside class="note">Got an idea you want built? Don’t hesitate to <em>reach me</em> ↴
+        <a href="tel:+917305104191">+91 7305104191</a>
+        <a href="https://www.linkedin.com/in/vigneshvl-dev/" target="_blank" rel="noopener noreferrer">in/vigneshvl-dev</a>
+      </aside>
+    </div>
+
+    <div class="cols">
+      <div>
+        <section>
+          <h2>What I’m building</h2>
+          <div class="line">
+            <div class="item now"><h3>Founder</h3><p><mark>Hyna Studio</mark><br>Digital design and development agency</p></div>
+            <div class="item"><h3>Creator</h3><p><mark>HynaBiz</mark><br>Built to transform how modern businesses connect, operate, trade and grow into one connected ecosystem.</p></div>
+            <div class="item"><h3>Creator</h3><p><mark>Hekxa</mark><br>A platform for connecting workers.</p></div>
+          </div>
+        </section>
+        <section>
+          <h2>Education</h2>
+          <div class="line">
+            <div class="item"><h3>Stella Mary’s College of Engineering</h3><p>B.E. Computer Science &amp; Engineering · <mark>Batch of 2025</mark></p></div>
+          </div>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h2>Area of expertise</h2>
+          <div class="stickers">
+            <span class="s1">SaaS<br>solutions</span>
+            <span class="s2">AI / LLM<br>products</span>
+            <span class="s3">Web<br>dev</span>
+            <span class="s4">Digital<br>design</span>
+          </div>
+        </section>
+        <section>
+          <h2>Connect</h2>
+          <div class="links">
+            <a href="https://www.linkedin.com/in/vigneshvl-dev/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://www.instagram.com/vigneshvl_dev" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a href="mailto:vigneshvelappan73051@gmail.com">Email</a>
+            <a href="tel:+917305104191">Phone</a>
+          </div>
+          <button class="qrb" id="qrToggle" type="button">Share profile (QR code)</button>
+        </section>
       </div>
     </div>
-  </div>
-
+  </main>
+  <dialog id="qrDialog" aria-label="Profile QR code">
+    <img src="./vignesh-qr.png" alt="QR code for Vignesh’s profile">
+    Scan to open my profile
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const qrToggle = document.getElementById('qrToggle');
-      const qrContainer = document.getElementById('qrContainer');
-      if (qrToggle && qrContainer) {
-        qrToggle.addEventListener('click', () => {
-          const isOpen = qrContainer.style.maxHeight && qrContainer.style.maxHeight !== '0px';
-          if (isOpen) {
-            qrContainer.style.maxHeight = '0px';
-            qrContainer.style.padding = '0';
-          } else {
-            qrContainer.style.maxHeight = '230px';
-            qrContainer.style.padding = '10px 0';
-          }
-        });
-      }
-    });
+    const qrToggle = document.getElementById('qrToggle');
+    const qrDialog = document.getElementById('qrDialog');
+    qrToggle.addEventListener('click', () => qrDialog.showModal());
   </script>
 </body>
 </html>
