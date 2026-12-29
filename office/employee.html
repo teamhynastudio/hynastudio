@@ -11523,11 +11523,20 @@ Chief Executive Officer | HynaStudio`;
         toast("Blocked unsafe module download URL", "er");
         return;
       }
-      let downloadUrl = "";
+      let downloadUrl = fileUrl;
       try {
-        const response = await fetch(fileUrl);
-        if (!response.ok) throw new Error(`Download request failed (${response.status})`);
-        downloadUrl = URL.createObjectURL(await response.blob());
+        if (/^data:/i.test(fileUrl)) {
+          const response = await fetch(fileUrl);
+          if (!response.ok) throw new Error(`File read failed (${response.status})`);
+          downloadUrl = URL.createObjectURL(await response.blob());
+        } else {
+          const parsedUrl = new URL(fileUrl, window.location.href);
+          if (parsedUrl.hostname.endsWith(".supabase.co") &&
+              /^\/storage\/v1\/object\/(?:sign|public)\//.test(parsedUrl.pathname)) {
+            parsedUrl.searchParams.set("download", fileName);
+            downloadUrl = parsedUrl.href;
+          }
+        }
         const link = document.createElement("a");
         link.href = downloadUrl;
         link.download = fileName;
@@ -11535,9 +11544,11 @@ Chief Executive Officer | HynaStudio`;
         document.body.appendChild(link);
         link.click();
         link.remove();
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        if (/^blob:/i.test(downloadUrl)) {
+          setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        }
       } catch (error) {
-        if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+        if (/^blob:/i.test(downloadUrl)) URL.revokeObjectURL(downloadUrl);
         console.error("Module download failed", error);
         toast(`Could not download "${fileName}". Please try again.`, "er");
       }
