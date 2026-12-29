@@ -62,9 +62,7 @@
     (function () {
       try {
         var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-        var rl = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
-        var uid = sessionStorage.getItem('hyna_user_id') || '';
-        if (rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com') {
+        if (em === 'team.hynasudio@gmail.com') {
           window.location.replace(HYNA_BASE + 'admin.html');
           return;
         }
@@ -4621,11 +4619,11 @@
     // Role-based access (Employee Workspace page)
     const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
     const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'employee').trim().toLowerCase();
-    const isCeoUser = storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
+    const isCeoUser = storedUserEmail === 'team.hynasudio@gmail.com';
     if (isCeoUser) {
       window.location.replace(HYNA_BASE + 'admin.html');
     }
-    const userRole = isCeoUser ? 'ceo' : (storedRoleRaw || 'employee');
+    const userRole = isCeoUser ? 'admin' : (storedRoleRaw || 'employee');
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
 
     // Employee Left Sidebar Structure (clean text-only)
@@ -5117,19 +5115,14 @@
         const storedId = sessionStorage.getItem("hyna_user_id") || "";
         const storedName = sessionStorage.getItem("hyna_user_name") || "";
 
-        const isCeo = storedRole === "ceo" ||
-          storedRole === "admin" ||
-          email === "vigneshvelappan73051@gmail.com" ||
-          email === "ceo@hynastudio.com" ||
-          email === "admin@hynastudio.com" ||
-          storedId === "ceo";
+        const isCeo = email === "team.hynasudio@gmail.com";
 
         if (isCeo) {
           return {
-            id: "ceo",
-            role: "ceo",
-            email: email || "vigneshvelappan73051@gmail.com",
-            name: (email === "vigneshvelappan73051@gmail.com" ? "Vignesh (CEO)" : (storedName || "CEO / Admin"))
+            id: "admin",
+            role: "admin",
+            email: "team.hynasudio@gmail.com",
+            name: storedName || "Admin"
           };
         }
 
@@ -5166,7 +5159,7 @@
       isAdmin(actor) {
         if (!actor) return false;
         const em = (actor.email || "").trim().toLowerCase();
-        return actor.role === "ceo" || actor.role === "admin" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || em === "admin@hynastudio.com" || actor.id === "ceo";
+        return em === "team.hynasudio@gmail.com";
       },
 
       assertAdmin(actor) {

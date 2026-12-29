@@ -31,9 +31,7 @@ AS $$
       AND (
         LOWER(COALESCE(e.role, '')) IN ('ceo', 'admin', 'manager')
         OR LOWER(COALESCE(e.email, '')) IN (
-          'ceo@hynastudio.com',
-          'admin@hynastudio.com',
-          'vigneshvelappan73051@gmail.com'
+          'team.hynasudio@gmail.com'
         )
       )
   );

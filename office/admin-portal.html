@@ -63,11 +63,9 @@
     (function () {
       try {
         var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-        var rl = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
-        var uid = sessionStorage.getItem('hyna_user_id') || '';
-        var isAdm = rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com';
-        if (!isAdm && (em || rl)) {
-          window.location.replace(HYNA_BASE + 'employee.html');
+        var isAdm = em === 'team.hynasudio@gmail.com';
+        if (!isAdm) {
+          window.location.replace(HYNA_BASE + (em ? 'employee.html' : 'index.html'));
           return;
         }
         if (sessionStorage.getItem('hyna_transition_in') === '1') {
@@ -6514,14 +6512,14 @@
     const $ = s => document.querySelector(s);
     const $$ = s => document.querySelectorAll(s);
 
-    // Role-based access (Admin Console page)
+    // Role-based access (Admin Console page — restricted strictly to team.hynasudio@gmail.com)
     const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
-    const isCeoUser = !storedUserEmail || storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
+    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
+    const isCeoUser = storedUserEmail === 'team.hynasudio@gmail.com';
     if (!isCeoUser) {
-      window.location.replace(HYNA_BASE + 'employee.html');
+      window.location.replace(HYNA_BASE + (storedUserEmail ? 'employee.html' : 'index.html'));
     }
-    const userRole = (storedRoleRaw === 'admin' || storedUserEmail === 'admin@hynastudio.com' || !storedUserEmail) ? 'admin' : 'ceo';
+    const userRole = 'admin';
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
     const switchCeoBtn = document.getElementById('switch-ceo-dashboard-btn');
     if (switchCeoBtn) switchCeoBtn.style.display = (userRole === 'ceo') ? '' : 'none';
@@ -7171,19 +7169,14 @@
         const storedId = sessionStorage.getItem("hyna_user_id") || "";
         const storedName = sessionStorage.getItem("hyna_user_name") || "";
 
-        const isCeo = storedRole === "ceo" ||
-          storedRole === "admin" ||
-          email === "vigneshvelappan73051@gmail.com" ||
-          email === "ceo@hynastudio.com" ||
-          email === "admin@hynastudio.com" ||
-          storedId === "ceo";
+        const isCeo = email === "team.hynasudio@gmail.com";
 
         if (isCeo) {
           return {
-            id: "ceo",
-            role: "ceo",
-            email: email || "vigneshvelappan73051@gmail.com",
-            name: (email === "vigneshvelappan73051@gmail.com" ? "Vignesh (CEO)" : (storedName || "CEO / Admin"))
+            id: "admin",
+            role: "admin",
+            email: "team.hynasudio@gmail.com",
+            name: storedName || "Admin"
           };
         }
 
@@ -7215,7 +7208,7 @@
       isAdmin(actor) {
         if (!actor) return false;
         const em = (actor.email || "").trim().toLowerCase();
-        return actor.role === "ceo" || actor.role === "admin" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || em === "admin@hynastudio.com" || actor.id === "ceo";
+        return em === "team.hynasudio@gmail.com";
       },
 
       assertAdmin(actor) {

@@ -361,8 +361,7 @@
     const appRole = user.app_metadata && user.app_metadata.role ? String(user.app_metadata.role).trim().toLowerCase() : "";
     if (appRole === "ceo" || appRole === "admin" || appRole === "employee") return appRole;
     const em = String(user.email || "").trim().toLowerCase();
-    if (em === "ceo@hynastudio.com" || em === "vigneshvelappan73051@gmail.com") return "ceo";
-    if (em === "admin@hynastudio.com") return "admin";
+    if (em === "team.hynasudio@gmail.com") return "admin";
     return "employee";
   }
 
