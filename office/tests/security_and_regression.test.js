@@ -139,6 +139,41 @@ describe("Phase 2 — Critical Security Tests", () => {
     const badMagic = await HynaSecurity.verifyFileMagicBytes(fakePdf);
     assert.equal(badMagic.ok, false, "Mismatched PDF magic bytes must be rejected");
   });
+
+  it("employee module PDF downloads do not depend on cross-origin fetch", async () => {
+    const employeeHtml = fs.readFileSync(path.join(OFFICE_DIR, "employee.html"), "utf8");
+    const helperMatch = employeeHtml.match(/async function downloadModuleFile\(fileUrl, fileName\) \{[\s\S]*?\n    \}/);
+    assert.ok(helperMatch, "Employee portal must define its module download helper");
+
+    const links = [];
+    let fetchCalled = false;
+    const context = {
+      HynaSecurity,
+      URL,
+      window: { location: { href: "https://www.hynastudio.com/office/employee.html" } },
+      fetch: async () => { fetchCalled = true; throw new Error("Unexpected remote fetch"); },
+      document: {
+        body: { appendChild: link => links.push(link) },
+        createElement: () => ({ click() { this.clicked = true; }, remove() {} })
+      },
+      toast: message => { throw new Error(message); },
+      console: { error() {} },
+      setTimeout() {}
+    };
+    const fileUrl = "https://project.supabase.co/storage/v1/object/sign/hyna-attachments/path/file.pdf?token=test";
+    await vm.runInNewContext(
+      `(async () => { ${helperMatch[0]}; await downloadModuleFile(${JSON.stringify(fileUrl)}, "module.pdf"); })()`,
+      context
+    );
+
+    assert.equal(fetchCalled, false, "Supabase downloads must not depend on cross-origin fetch/CORS");
+    assert.equal(links.length, 1);
+    assert.equal(links[0].clicked, true);
+    assert.equal(links[0].download, "module.pdf");
+    const downloadUrl = new URL(links[0].href);
+    assert.equal(downloadUrl.searchParams.get("token"), "test");
+    assert.equal(downloadUrl.searchParams.get("download"), "module.pdf");
+  });
 });
 
 describe("Phase 3 & 4 — Sync, DTOs, IDE Extension, Headers & Regression", () => {
