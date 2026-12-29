@@ -8311,14 +8311,17 @@
             const f = photoInp.files && photoInp.files[0];
             photoInp.value = "";
             if (!f) return;
-            if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 2 * 1024 * 1024) {
-              toast("Please pick a PNG, JPEG, or WebP image under 2MB", "er");
+            const okMime = ["image/jpeg", "image/png", "image/webp"].includes(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name || "");
+            if (!okMime || f.size > 5 * 1024 * 1024) {
+              toast("Please pick a PNG, JPEG, or WebP image under 5MB", "er");
               return;
             }
             const rd = new FileReader();
+            rd.onerror = () => toast("Could not read the selected image", "er");
             rd.onload = () => {
               const img = new Image();
-              img.onload = () => {
+              img.onerror = () => toast("Could not decode the selected image", "er");
+              img.onload = async () => {
                 const canvas = document.createElement("canvas");
                 const side = Math.min(img.width, img.height);
                 const sx = Math.round((img.width - side) / 2);
@@ -8333,7 +8336,17 @@
                 cur.photoDataUrl = dataUrl;
                 cur.updatedAt = new Date().toISOString();
                 dbNow.employee_profiles[myEmpId] = cur;
-                HynaDB.save(dbNow);
+                if (cur.email) dbNow.employee_profiles[String(cur.email).toLowerCase()] = cur;
+                HynaDB.save(dbNow, { skipCloud: true });
+                if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.saveMyProfile === "function") {
+                  const res = await HynaSupabase.saveMyProfile(cur);
+                  if (!res || !res.ok) {
+                    toast("Photo saved locally, Supabase sync failed: " + ((res && res.error) || "error"), "er");
+                    if (typeof syncEmployeeShellIdentity === "function") syncEmployeeShellIdentity();
+                    renderEmployeeModule("settings", "Setting");
+                    return;
+                  }
+                }
                 if (typeof syncEmployeeShellIdentity === "function") syncEmployeeShellIdentity();
                 renderEmployeeModule("settings", "Setting");
                 toast("Profile photo saved", "ok");
@@ -8345,14 +8358,21 @@
         }
         const photoRem = document.getElementById("emp-prof-photo-rem");
         if (photoRem) {
-          photoRem.onclick = () => {
+          photoRem.onclick = async () => {
             const dbNow = HynaDB.load();
             dbNow.employee_profiles = dbNow.employee_profiles || {};
             const cur = HynaDB.getEmployeeProfile(dbNow, empRec || actor);
             cur.photoDataUrl = "";
             cur.updatedAt = new Date().toISOString();
             dbNow.employee_profiles[myEmpId] = cur;
-            HynaDB.save(dbNow);
+            if (cur.email) dbNow.employee_profiles[String(cur.email).toLowerCase()] = cur;
+            HynaDB.save(dbNow, { skipCloud: true });
+            if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.saveMyProfile === "function") {
+              const res = await HynaSupabase.saveMyProfile(cur);
+              if (!res || !res.ok) {
+                toast("Could not remove photo in Supabase: " + ((res && res.error) || "error"), "er");
+              }
+            }
             if (typeof syncEmployeeShellIdentity === "function") syncEmployeeShellIdentity();
             renderEmployeeModule("settings", "Setting");
             toast("Profile photo removed");
@@ -8360,7 +8380,7 @@
         }
         const saveProfBtn = document.getElementById("emp-prof-save-btn");
         if (saveProfBtn) {
-          saveProfBtn.onclick = () => {
+          saveProfBtn.onclick = async () => {
             const fullName = ($("#ep-fullName").value || "").trim();
             if (!fullName) { toast("Full Name is required", "er"); return; }
             const dbNow = HynaDB.load();
@@ -8396,7 +8416,17 @@
               rec.department = nextProf.department;
               rec.initials = nextProf.fullName.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2) || rec.initials;
             }
-            HynaDB.save(dbNow);
+            HynaDB.save(dbNow, { skipCloud: true });
+            if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.saveMyProfile === "function") {
+              const res = await HynaSupabase.saveMyProfile(nextProf);
+              if (!res || !res.ok) {
+                toast("Profile saved locally, Supabase sync failed: " + ((res && res.error) || "error"), "er");
+                try { sessionStorage.setItem("hyna_user_name", nextProf.fullName); } catch (e) { }
+                if (typeof syncEmployeeShellIdentity === "function") syncEmployeeShellIdentity();
+                renderEmployeeModule("settings", "Setting");
+                return;
+              }
+            }
             try { sessionStorage.setItem("hyna_user_name", nextProf.fullName); } catch (e) { }
             if (typeof syncEmployeeShellIdentity === "function") syncEmployeeShellIdentity();
             renderEmployeeModule("settings", "Setting");

@@ -1903,6 +1903,23 @@
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
     },
 
+    async saveMyProfile(profileObj) {
+      if (!profileObj || typeof profileObj !== "object") {
+        return { ok: false, error: "Invalid profile payload" };
+      }
+      const res = await supaReq("rpc/hyna_update_my_employee_profile", {
+        method: "POST",
+        body: JSON.stringify({ p_profile: profileObj })
+      });
+      if (!res.ok) return res;
+      if (!res.data || res.data.ok !== true) {
+        const err = (res.data && res.data.error) || "Profile update was rejected by Supabase";
+        notifyError(err, { stage: "saveMyProfile" });
+        return { ok: false, error: err };
+      }
+      return { ok: true, profile: res.data.profile || profileObj };
+    },
+
     async saveEmployeePassword(email) {
       const em = String(email || "").trim().toLowerCase();
       if (!em) return { ok: false };
