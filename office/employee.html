@@ -218,55 +218,18 @@
       border-radius: 32px;
       border: 1px solid #e3e9f2;
       box-shadow: 0 16px 40px rgba(27, 43, 74, 0.10);
-      background: linear-gradient(180deg, #ffffff 70%, #eaf3fb 100%);
+      background: #ffffff;
       display: flex;
       flex-direction: column;
       padding: 20px 14px 16px;
       overflow: hidden;
     }
 
-    .side::before {
-      content: "";
-      position: absolute;
-      z-index: 4;
-      top: 0;
-      left: 18px;
-      right: 18px;
-      height: 34px;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 8px 15px, #22a36a 0 4px, transparent 5px),
-        radial-gradient(circle at 40px 20px, #e8404c 0 5px, transparent 6px),
-        radial-gradient(circle at 72px 23px, #ffcf53 0 4px, transparent 5px),
-        radial-gradient(circle at 104px 19px, #2e83cc 0 5px, transparent 6px),
-        radial-gradient(circle at 136px 21px, #22a36a 0 4px, transparent 5px),
-        radial-gradient(circle at 168px 16px, #e8404c 0 5px, transparent 6px),
-        radial-gradient(circle at 200px 21px, #ffcf53 0 4px, transparent 5px),
-        radial-gradient(circle at 232px 23px, #2e83cc 0 5px, transparent 6px);
-      border-top: 2px solid rgba(31, 95, 61, 0.42);
-      border-radius: 32px 32px 0 0;
-    }
-
-    .side::after {
-      content: "";
-      position: absolute;
-      z-index: 2;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.48;
-      background-image:
-        radial-gradient(circle at 12% 18%, #a9cbe8 0 3px, transparent 4px),
-        radial-gradient(circle at 78% 34%, #c6dbef 0 2px, transparent 3px),
-        radial-gradient(circle at 32% 58%, #b9d3e9 0 2.5px, transparent 3.5px),
-        radial-gradient(circle at 88% 70%, #a9cbe8 0 3px, transparent 4px),
-        radial-gradient(circle at 58% 82%, #c6dbef 0 2px, transparent 3px);
-    }
-
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 38px 10px 14px;
+      padding: 10px 10px 14px;
       border-bottom: none;
       flex-shrink: 0;
       position: relative;
@@ -362,13 +325,9 @@
       position: relative;
       z-index: 5;
       color: #ffffff;
-      background: repeating-linear-gradient(135deg, #c62335 0 18px, #d93a4a 18px 36px);
-      border: 1.5px solid #c62335;
-      box-shadow:
-        0 8px 16px rgba(155, 16, 32, 0.28),
-        inset 0 -6px 10px rgba(0, 0, 0, 0.18),
-        inset 0 3px 5px rgba(255, 255, 255, 0.32);
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.50);
+      background: linear-gradient(135deg, #2f5bff 0%, #254de0 100%);
+      border: 1.5px solid #2f5bff;
+      box-shadow: 0 8px 16px rgba(47, 91, 255, 0.24);
       font-weight: 700;
     }
 
@@ -11555,6 +11514,35 @@ Chief Executive Officer | HynaStudio`;
       return new Blob([pdf], { type: "application/pdf" });
     }
 
+    async function downloadModuleFile(fileUrl, fileName) {
+      if (!fileUrl) {
+        toast(`Could not retrieve "${fileName}" for download`, "er");
+        return;
+      }
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(fileUrl)) {
+        toast("Blocked unsafe module download URL", "er");
+        return;
+      }
+      let downloadUrl = "";
+      try {
+        const response = await fetch(fileUrl);
+        if (!response.ok) throw new Error(`Download request failed (${response.status})`);
+        downloadUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = fileName;
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      } catch (error) {
+        if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+        console.error("Module download failed", error);
+        toast(`Could not download "${fileName}". Please try again.`, "er");
+      }
+    }
+
     async function downloadUploadedModule(projectId, taskId) {
       const db = HynaDB.load();
       const project = (db.projects || []).find(proj => proj.id === projectId) || null;
@@ -11571,17 +11559,13 @@ Chief Executive Officer | HynaStudio`;
         } catch (e) { }
       }
       if (/^storage:\/\//i.test(fileUrl)) fileUrl = "";
-      const a = document.createElement("a");
       if (fileUrl) {
-        a.href = fileUrl;
-        a.download = task.fileName || (task.id + ".pdf");
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        await downloadModuleFile(fileUrl, task.fileName || (task.id + ".pdf"));
         return;
       }
       const blob = buildModulePdfBlob(project, task);
       const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
       a.href = url;
       a.download = (task.fileName && /\.pdf$/i.test(task.fileName)) ? task.fileName : (task.id + "-module.pdf");
       document.body.appendChild(a);
@@ -11603,17 +11587,7 @@ Chief Executive Officer | HynaStudio`;
         toast("Could not retrieve the module attachment from Supabase Storage");
         return;
       }
-      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(fileUrl)) {
-        toast("Blocked unsafe module attachment URL", "er");
-        return;
-      }
-      const link = document.createElement("a");
-      link.href = fileUrl;
-      link.download = attachment.original_name || attachment.name || "module-attachment";
-      link.rel = "noopener noreferrer";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await downloadModuleFile(fileUrl, attachment.original_name || attachment.name || "module-attachment");
     }
 
     function renderModuleAttachmentLinks(projectId, task) {
