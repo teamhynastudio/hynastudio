@@ -11586,14 +11586,20 @@ Chief Executive Officer | HynaStudio`;
     }
 
     async function downloadProjectModuleAttachment(projectId, taskId, attachmentId) {
-      const project = HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), projectId);
+      const db = HynaDB.load();
+      const project = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
+        ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
+        : (db.projects || []).find(item => item.id === projectId) || null;
       const task = project && (project.tasks || []).find(item => item.id === taskId);
       const attachment = task && (task.attachments || []).find(item => item.id === attachmentId);
       if (!attachment) {
         toast("Module attachment metadata was not found");
         return;
       }
-      const fileUrl = await HynaSupabase.resolveStorageUrl(attachment.url || "");
+      const rawUrl = attachment.url || (attachment.bucket_name && attachment.storage_path
+        ? `storage://${attachment.bucket_name}/${attachment.storage_path}`
+        : "");
+      const fileUrl = await HynaSupabase.resolveStorageUrl(rawUrl);
       if (!fileUrl) {
         toast("Could not retrieve the module attachment from Supabase Storage");
         return;
