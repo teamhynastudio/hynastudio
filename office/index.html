@@ -1733,9 +1733,9 @@
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       }
 
-      // Authorized executive email map (Admin portal restricted to team.hynasudio@gmail.com)
+      // Authorized executive email map (Admin portal restricted to team.hynastudio@gmail.com)
       var emailRoleMap = {
-        'team.hynasudio@gmail.com': 'admin'
+        'team.hynastudio@gmail.com': 'admin'
       };
 
       function getDirectoryDb() {
@@ -1796,9 +1796,7 @@
               localStorage.setItem('hyna_user_email', String(res.user.email).toLowerCase());
             }
           } catch (e) { /* ignore */ }
-          var dest = res.role === 'admin'
-            ? (HYNA_BASE + 'admin-portal.html')
-            : (res.role === 'ceo' ? (HYNA_BASE + 'admin.html') : (HYNA_BASE + 'employee.html'));
+          var dest = HynaSecurity.getPortalForVerifiedSession(res.user);
           window.location.replace(dest);
         }
         // If refresh/verify was rejected, verifyServerSession() already cleared auth keys and we stay on login form.
@@ -1893,9 +1891,7 @@
           return;
         }
 
-        var destPath = verifiedRole === 'admin'
-          ? (HYNA_BASE + 'admin-portal.html')
-          : (verifiedRole === 'ceo' ? (HYNA_BASE + 'admin.html') : (HYNA_BASE + 'employee.html'));
+        var destPath = HynaSecurity.getPortalForVerifiedSession(authRes.user);
         navigateWithSplash(cta, destPath);
       });
 

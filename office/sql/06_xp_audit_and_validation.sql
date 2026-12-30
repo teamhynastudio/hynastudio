@@ -29,10 +29,8 @@ AS $$
     FROM public.employees e
     WHERE e.id = p_id
       AND (
-        LOWER(COALESCE(e.role, '')) IN ('ceo', 'admin', 'manager')
-        OR LOWER(COALESCE(e.email, '')) IN (
-          'team.hynasudio@gmail.com'
-        )
+        LOWER(TRIM(COALESCE(e.email, ''))) = 'team.hynastudio@gmail.com'
+        OR LOWER(TRIM(COALESCE(e.role, ''))) = 'manager'
       )
   );
 $$;

@@ -30,11 +30,7 @@ BEGIN
       SECURITY DEFINER
       SET search_path = public, pg_temp
       AS $body$
-        SELECT COALESCE(
-          (auth.jwt() -> 'app_metadata' ->> 'role') IN ('ceo', 'admin')
-          OR LOWER(COALESCE(auth.jwt() ->> 'email', '')) IN ('ceo@hynastudio.com', 'admin@hynastudio.com', 'vigneshvelappan73051@gmail.com'),
-          FALSE
-        );
+        SELECT LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', ''))) = 'team.hynastudio@gmail.com';
       $body$;
     $fn$;
     GRANT EXECUTE ON FUNCTION public.hyna_is_admin() TO authenticated;

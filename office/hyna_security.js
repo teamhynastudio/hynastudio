@@ -2,6 +2,7 @@
   "use strict";
 
   const AUTH_STORAGE_KEY = "hyna_auth_session";
+  const ADMIN_EMAIL = "team.hynastudio@gmail.com";
   const REFRESH_LOCK_KEY = "hyna_refresh_lock_v1";
   const REFRESH_TIMEOUT_MS = 15000;
   const RATE_LIMIT_KEY = "hyna_login_rl_v1";
@@ -272,13 +273,14 @@
       if (!sess) {
         st.removeItem(AUTH_STORAGE_KEY);
       } else {
+        const em = sess.user && sess.user.email ? sess.user.email : (sess.email || "");
         st.setItem(AUTH_STORAGE_KEY, JSON.stringify({
           access_token: sess.access_token || "",
           refresh_token: sess.refresh_token || "",
           expires_at: Number(sess.expires_at) || 0,
           user_id: sess.user && sess.user.id ? sess.user.id : (sess.user_id || ""),
-          email: sess.user && sess.user.email ? sess.user.email : (sess.email || ""),
-          role: (sess.user && sess.user.app_metadata && sess.user.app_metadata.role) || sess.role || ""
+          email: em,
+          role: isAdminEmail(em) ? "admin" : "employee"
         }));
       }
     } catch (e) { /* ignore */ }
@@ -499,13 +501,25 @@
     }
   }
 
+  function isAdminEmail(email) {
+    return String(email || "").trim().toLowerCase() === ADMIN_EMAIL;
+  }
+
   function deriveRoleFromVerifiedUser(user) {
     if (!user) return "";
-    const appRole = user.app_metadata && user.app_metadata.role ? String(user.app_metadata.role).trim().toLowerCase() : "";
-    if (appRole === "ceo" || appRole === "admin" || appRole === "employee") return appRole;
-    const em = String(user.email || "").trim().toLowerCase();
-    if (em === "team.hynasudio@gmail.com") return "admin";
-    return "employee";
+    return isAdminEmail(user.email) ? "admin" : "employee";
+  }
+
+  function isAdminSession(sessOrUser) {
+    const src = sessOrUser || getStoredAuthSession();
+    if (!src) return false;
+    const em = (src.user && src.user.email) || src.email || "";
+    return isAdminEmail(em);
+  }
+
+  function getPortalForVerifiedSession(sessOrUser) {
+    const base = global.HYNA_BASE || "/office/";
+    return base + (isAdminSession(sessOrUser) ? "admin-portal.html" : "employee.html");
   }
 
   async function verifyServerSession(allowedRoles) {
@@ -774,7 +788,11 @@
 
   const api = {
     AUTH_STORAGE_KEY,
+    ADMIN_EMAIL,
     REFRESH_LOCK_KEY,
+    isAdminEmail,
+    isAdminSession,
+    getPortalForVerifiedSession,
     initCrossTabAuthSync,
     scheduleTokenRefresh,
     escapeHtml,

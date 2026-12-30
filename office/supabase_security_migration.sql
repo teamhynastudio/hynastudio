@@ -16,11 +16,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE(
-    (auth.jwt() -> 'app_metadata' ->> 'role') IN ('ceo', 'admin')
-    OR LOWER(COALESCE(auth.jwt() ->> 'email', '')) IN ('team.hynasudio@gmail.com'),
-    FALSE
-  );
+  SELECT LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', ''))) = 'team.hynastudio@gmail.com';
 $$;
 
 CREATE OR REPLACE FUNCTION public.hyna_current_employee_id()
