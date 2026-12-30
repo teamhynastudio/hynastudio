@@ -18,7 +18,7 @@ SET search_path = public
 AS $$
   SELECT COALESCE(
     (auth.jwt() -> 'app_metadata' ->> 'role') IN ('ceo', 'admin')
-    OR LOWER(COALESCE(auth.jwt() ->> 'email', '')) IN ('ceo@hynastudio.com', 'admin@hynastudio.com', 'vigneshvelappan73051@gmail.com'),
+    OR LOWER(COALESCE(auth.jwt() ->> 'email', '')) IN ('team.hynasudio@gmail.com'),
     FALSE
   );
 $$;

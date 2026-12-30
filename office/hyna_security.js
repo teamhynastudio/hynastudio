@@ -361,8 +361,7 @@
     const appRole = user.app_metadata && user.app_metadata.role ? String(user.app_metadata.role).trim().toLowerCase() : "";
     if (appRole === "ceo" || appRole === "admin" || appRole === "employee") return appRole;
     const em = String(user.email || "").trim().toLowerCase();
-    if (em === "ceo@hynastudio.com" || em === "vigneshvelappan73051@gmail.com") return "ceo";
-    if (em === "admin@hynastudio.com") return "admin";
+    if (em === "team.hynasudio@gmail.com") return "admin";
     return "employee";
   }
 
@@ -414,6 +413,40 @@
       return { ok: true, user, role: verifiedRole };
     } catch (e) {
       return { ok: false, reason: "network_error" };
+    }
+  }
+
+  async function provisionEmployeeAuth(email, password, name) {
+    const cleanEmail = sanitizeText(email, 160).toLowerCase();
+    const cleanPass = String(password || "").trim();
+    if (!cleanEmail || !cleanPass) {
+      return { ok: false, error: "Email and temporary password are required." };
+    }
+    const cfg = getSupabaseConfig();
+    if (typeof global.fetch !== "function") {
+      return { ok: false, error: "Network client unavailable." };
+    }
+    try {
+      const res = await global.fetch(cfg.url + "/auth/v1/signup", {
+        method: "POST",
+        headers: buildAuthHeaders(),
+        body: JSON.stringify({
+          email: cleanEmail,
+          password: cleanPass,
+          data: { name: sanitizeText(name || "", 120), role: "employee" }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (data && (data.msg || data.error_description || data.message)) || ("HTTP " + res.status);
+        if (/already registered|already exists/i.test(msg)) {
+          return { ok: true, alreadyExists: true };
+        }
+        return { ok: false, error: msg };
+      }
+      return { ok: true, user: data.user || null };
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || "Failed to provision auth user" };
     }
   }
 
@@ -527,6 +560,7 @@
     verifyServerSession,
     deriveRoleFromVerifiedUser,
     sendPasswordReset,
+    provisionEmployeeAuth,
     updateAuthenticatedPassword,
     performLogout,
     initIdleMonitor,

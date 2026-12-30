@@ -1733,11 +1733,9 @@
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       }
 
-      // Authorized executive email map
+      // Authorized executive email map (Admin portal restricted to team.hynasudio@gmail.com)
       var emailRoleMap = {
-        'vigneshvelappan73051@gmail.com': 'ceo',
-        'ceo@hynastudio.com': 'ceo',
-        'admin@hynastudio.com': 'admin'
+        'team.hynasudio@gmail.com': 'admin'
       };
 
       function getDirectoryDb() {
