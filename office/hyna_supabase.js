@@ -56,14 +56,16 @@
     employees: new Set(["id", "initials", "name", "email", "designation", "department", "role", "role_badge", "capacity", "availability", "joined", "badge", "avatar_bg", "avatar_color"]),
     employee_compensation: new Set(["employee_id", "ctc", "monthly_salary", "is_paid"]),
     projects: new Set(["id", "key", "name", "description", "icon", "start_date", "deadline", "amount", "status", "project_type", "assignment_type", "client_name", "health", "priority", "lead_id", "lead_name", "allocated_count", "progress", "total_modules", "completed_modules", "docs", "completed_at", "created_by", "created_at"]),
+    employees: new Set(["id", "initials", "name", "email", "designation", "department", "role", "role_badge", "capacity", "availability", "joined", "badge", "ctc", "monthly_salary", "is_paid", "avatar_bg", "avatar_color"]),
+    projects: new Set(["id", "key", "name", "description", "icon", "start_date", "deadline", "amount", "status", "project_type", "assignment_type", "client_name", "health", "priority", "lead_id", "lead_name", "allocated_count", "progress", "total_modules", "completed_modules", "docs", "completed_at", "created_by", "created_at", "updated_at", "version", "deleted_at", "deleted_by"]),
     project_members: new Set(["id", "project_id", "employee_id", "role", "weekly_capacity", "assigned_by", "assigned_at"]),
     project_modules: new Set(["id", "project_id", "title", "description", "xp_reward", "deadline", "sort_order"]),
     module_assignments: new Set(["id", "project_id", "module_id", "employee_id", "is_completed", "completed_at", "completed_by", "assigned_at"]),
-    project_tasks: new Set(["id", "project_id", "summary", "type", "priority", "assignee", "status"]),
+    project_tasks: new Set(["id", "project_id", "summary", "description", "type", "priority", "assignee", "assignee_id", "status", "created_by", "created_at", "updated_at"]),
     project_milestones: new Set(["id", "project_id", "title", "due_date", "status", "created_by"]),
     project_risks: new Set(["id", "project_id", "title", "impact", "likelihood", "status", "created_by"]),
     project_audit_trail: new Set(["id", "project_id", "actor_name", "action", "logged_at"]),
-    project_doc_files: new Set(["id", "project_id", "name", "kind", "url", "added_by", "size_label"]),
+    project_doc_files: new Set(["id", "project_id", "name", "kind", "url", "added_by", "size_label", "module_id", "bucket_name", "storage_path", "original_name", "file_type", "file_size", "uploaded_at"]),
     attendance: new Set(["id", "employee_id", "employee_name", "employee_email", "att_date", "check_in_time", "status", "is_late", "shift_expected", "recorded_at"]),
     leave_requests: new Set(["id", "employee_id", "employee_name", "employee_email", "leave_type", "start_date", "end_date", "days", "reason", "status", "submitted_at", "decided_at", "decided_by"]),
     xp_transactions: new Set(["id", "employee_id", "project_id", "module_id", "amount", "reason"]),
@@ -243,10 +245,9 @@
   async function syncTable(table, rows) {
     const cleanRows = (rows || []).filter(r => r && r.id);
     if (cleanRows.length) {
-      const res = await upsertRows(table, cleanRows);
-      if (!res.ok) return res;
+      return await upsertRows(table, cleanRows);
     }
-    return await deleteRemovedRows(table, cleanRows);
+    return { ok: true, skipped: true };
   }
 
   function toIsoDate(val) {
@@ -310,7 +311,9 @@
       completed_modules: Number(p.completed_modules) || 0,
       docs: typeof p.docs === "string" ? p.docs : "",
       completed_at: p.completed_at || null,
-      created_by: p.created_by || "ceo@hynastudio.com"
+      created_by: p.created_by || "ceo@hynastudio.com",
+      created_at: p.created_at || null,
+      updated_at: p.updated_at || null
     }));
 
     const memberRows = (Array.isArray(db.project_members) ? db.project_members : [])
@@ -365,23 +368,43 @@
           id: fullTid,
           project_id: p.id,
           summary: t.summary || t.title || "Task",
+          description: t.description || "",
           type: t.type || "Task",
           priority: t.priority || "Medium",
           assignee: t.assignee || "Unassigned",
+          assignee_id: t.assignee_id || null,
+          created_by: t.created_by || "",
+          created_at: t.created_at || null,
+          updated_at: t.updated_at || null,
           status: t.status || "To Do"
         });
-        if (t.fileName) {
-          const cleanModUrl = t.fileUrl && t.fileUrl.length <= 8000000 ? t.fileUrl : "";
+        const moduleAttachments = Array.isArray(t.attachments) ? t.attachments : (t.fileName ? [{
+          id: "",
+          name: t.fileName,
+          size_label: t.fileSize || "",
+          url: t.fileUrl || "",
+          added_by: t.fileAddedBy || t.assignee || "Lead"
+        }] : []);
+        moduleAttachments.forEach((attachment, attachmentIndex) => {
+          const attachmentUrl = attachment.url || t.fileUrl || "";
+          const cleanModUrl = attachmentUrl.length <= 8000000 ? attachmentUrl : "";
           docFileRows.push({
-            id: "modfile__" + fullTid,
+            id: attachment.id || ("modfile__" + fullTid + (attachmentIndex ? "__" + attachmentIndex : "")),
             project_id: p.id,
-            name: t.fileName,
+            name: attachment.original_name || attachment.name || "Module attachment",
             kind: "module_pdf",
-            url: cleanModUrl,
-            added_by: t.assignee || "Lead",
-            size_label: t.fileSize || ""
+            url: attachment.url || cleanModUrl,
+            added_by: attachment.uploaded_by || attachment.added_by || t.fileAddedBy || t.assignee || "Lead",
+            size_label: attachment.size_label || t.fileSize || "",
+            module_id: fullTid,
+            bucket_name: attachment.bucket_name || null,
+            storage_path: attachment.storage_path || null,
+            original_name: attachment.original_name || attachment.name || "Module attachment",
+            file_type: attachment.file_type || "",
+            file_size: Number(attachment.file_size) || 0,
+            uploaded_at: attachment.uploaded_at || null
           });
-        }
+        });
         if (t.completionFileName) {
           const cleanCompUrl = t.completionFileUrl && t.completionFileUrl.length <= 8000000 ? t.completionFileUrl : "";
           docFileRows.push({
@@ -390,7 +413,7 @@
             name: t.completionFileName,
             kind: "completion_pdf",
             url: cleanCompUrl,
-            added_by: t.assignee || "Employee",
+            added_by: t.completionFileAddedBy || t.assignee || "Employee",
             size_label: t.completionFileSize || ""
           });
         }
@@ -1315,6 +1338,69 @@
       showTaskConflictModal(conflictsOut);
     }
     return { ok: !anyPushFailed, conflicts: conflictsOut };
+  function isValidProjectId(projectId) {
+    return typeof projectId === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(projectId);
+  }
+
+  async function syncProjectSnapshot(db, payloads, projectId) {
+    if (!isValidProjectId(projectId)) {
+      return { ok: false, error: "Invalid project ID" };
+    }
+    const project = payloads.projects.find(row => row.id === projectId);
+    if (!project) return { ok: false, error: "Project snapshot is missing its project row" };
+    const localProject = (db.projects || []).find(row => row.id === projectId);
+    if (!localProject) return { ok: false, error: "Project is missing from local state" };
+
+    const arraysForProject = (rows) => rows.filter(row => row.project_id === projectId);
+    const isAdmin = isPrivilegedSession();
+    const actorId = global.sessionStorage ? global.sessionStorage.getItem("hyna_user_id") || "" : "";
+    const request = await supaReq("rpc/hyna_sync_project_snapshot", {
+      method: "POST",
+      body: JSON.stringify({
+        p_project: project,
+        p_expected_version: Number(localProject._sync_version) || 0,
+        p_members: isAdmin ? arraysForProject(payloads.project_members) : [],
+        p_modules: arraysForProject(payloads.project_modules),
+        p_assignments: isAdmin
+          ? arraysForProject(payloads.module_assignments)
+          : arraysForProject(payloads.module_assignments).filter(row => row.employee_id === actorId),
+        p_tasks: arraysForProject(payloads.project_tasks),
+        p_milestones: isAdmin ? arraysForProject(payloads.project_milestones) : [],
+        p_risks: isAdmin ? arraysForProject(payloads.project_risks) : [],
+        p_audit: arraysForProject(payloads.project_audit_trail),
+        p_documents: arraysForProject(payloads.project_doc_files),
+        p_xp_transactions: isAdmin ? payloads.xp_transactions.filter(row => row.project_id === projectId) : []
+      })
+    });
+    if (!request.ok) return request;
+    if (!request.data || request.data.ok !== true || !Number.isInteger(Number(request.data.version))) {
+      const error = (request.data && request.data.error) || "Project sync was rejected by the database";
+      notifyError(error, { stage: "syncProjectSnapshot", projectId });
+      return { ok: false, error, conflict: Boolean(request.data && request.data.conflict) };
+    }
+
+    const newVersion = Number(request.data.version);
+    localProject._sync_version = newVersion;
+    try {
+      const latestRaw = global.localStorage && global.localStorage.getItem(DB_KEY);
+      const latestDb = safeParse(latestRaw, null) || db;
+      const latestProj = latestDb && Array.isArray(latestDb.projects)
+        ? latestDb.projects.find(row => row.id === projectId)
+        : null;
+      if (latestProj) {
+        latestProj._sync_version = newVersion;
+        global.localStorage.setItem(DB_KEY, JSON.stringify(latestDb));
+      } else {
+        global.localStorage.setItem(DB_KEY, JSON.stringify(db));
+      }
+    } catch (err) {
+      notifyError("Project saved remotely, but its revision could not be cached locally", {
+        stage: "syncProjectSnapshot",
+        projectId,
+        exception: err
+      });
+    }
+    return { ok: true, version: newVersion };
   }
 
   async function pushSingleSnapshot(db) {
@@ -1360,6 +1446,23 @@
       ["broadcasts", p.broadcasts],
       ["company_settings", p.company_settings],
       ["ceo_profile", p.ceo_profile]
+    const actorId = global.sessionStorage ? global.sessionStorage.getItem("hyna_user_id") || "" : "";
+    const actorEmail = global.sessionStorage ? (global.sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase() : "";
+    const isAdmin = isPrivilegedSession();
+    const upsertOrder = [
+      ["employees", isAdmin ? p.employees : []],
+      ["xp_transactions", isAdmin ? p.xp_transactions.filter(row => !row.project_id) : []],
+      ["attendance", isAdmin ? p.attendance : p.attendance.filter(row =>
+        (actorId && row.employee_id === actorId) ||
+        (actorEmail && String(row.employee_email || "").toLowerCase() === actorEmail)
+      )],
+      ["leave_requests", isAdmin ? p.leave_requests : p.leave_requests.filter(row =>
+        (actorId && row.employee_id === actorId) ||
+        (actorEmail && String(row.employee_email || "").toLowerCase() === actorEmail)
+      )],
+      ["broadcasts", isAdmin ? p.broadcasts : []],
+      ["company_settings", isAdmin ? p.company_settings : []],
+      ["ceo_profile", isAdmin ? p.ceo_profile : []]
     ];
     const ideUpsertOrder = [
       ["ide_settings", p.ide_settings],
@@ -1374,6 +1477,7 @@
       ["ide_audit_logs", p.ide_audit_logs]
     ];
     const upsertOk = {};
+    let firstTableErr = null;
     for (const [table, rows] of upsertOrder) {
       const cleanRows = (rows || []).filter(r => r && r.id);
       if (!cleanRows.length) {
@@ -1382,6 +1486,7 @@
       }
       const res = await upsertRows(table, cleanRows, false);
       upsertOk[table] = res.ok;
+      if (!res.ok && !firstTableErr) firstTableErr = res;
     }
     // Only admins with a successful compensation pull may push pay rows
     // (a failed pay load must never overwrite real values with blanks).
@@ -1404,6 +1509,7 @@
           break;
         }
         upsertOk[table] = res.ok;
+        if (!res.ok) return res;
       }
     }
 
@@ -1455,6 +1561,13 @@
       conflicts: (taskSyncRes && taskSyncRes.conflicts) || [],
       syncVersion: wholePushOk ? nextSyncVersion : db._sync_version
     };
+    let firstProjectErr = null;
+    for (const project of p.projects) {
+      const synced = await syncProjectSnapshot(db, p, project.id);
+      if (!synced.ok && !firstProjectErr) firstProjectErr = synced;
+    }
+    if (firstProjectErr) return firstProjectErr;
+
     const pushedVer = (Array.isArray(p.company_settings) && p.company_settings[0] && p.company_settings[0].extra && Number(p.company_settings[0].extra._sync_version)) || 0;
     if (pushedVer > 0 && upsertOk.company_settings) {
       db._sync_version = pushedVer;
@@ -1469,17 +1582,17 @@
         }
       } catch (e) { /* ignore storage sync update */ }
     }
+    if (firstTableErr) return firstTableErr;
+    return { ok: true };
   }
 
+  let pushQueue = Promise.resolve();
+
   async function pushFullDBImmediate(db) {
-    if (!db) return;
-    if (isInitializing && initPromise) {
-      queuedFullDb = db;
-      try { await initPromise; } catch (e) { }
-    }
-    if (syncingNow) {
-      queuedFullDb = db;
-      return;
+    if (!db) return { ok: false, error: "No local database snapshot provided" };
+    if (pushTimer) {
+      clearTimeout(pushTimer);
+      pushTimer = null;
     }
     syncingNow = true;
     let lastRes = { ok: true };
@@ -1493,6 +1606,103 @@
       return lastRes;
     } finally {
       syncingNow = false;
+    if (isInitializing && initPromise) await initPromise;
+    const currentTask = pushQueue.then(() => {
+      const latest = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null);
+      return pushSingleSnapshot(latest || db);
+    });
+    pushQueue = currentTask.then(() => undefined, () => undefined);
+    return await currentTask;
+  }
+
+  async function syncProjectImmediate(projectId) {
+    if (!isValidProjectId(projectId)) return { ok: false, error: "Invalid project ID" };
+    if (isInitializing && initPromise) await initPromise;
+    const currentTask = pushQueue.then(() => {
+      const db = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null);
+      if (!db) return { ok: false, error: "Project state is unavailable in local storage" };
+      return syncProjectSnapshot(db, buildPayloadsFromDB(db), projectId);
+    });
+    pushQueue = currentTask.then(() => undefined, () => undefined);
+    return await currentTask;
+  }
+
+  async function persistProjectTaskFile(projectId, taskId, fields) {
+    if (!isValidProjectId(projectId) || !taskId) return { ok: false, error: "Invalid project or task ID" };
+    const db = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null);
+    const project = db && (db.projects || []).find(row => row.id === projectId);
+    const task = project && (project.tasks || []).find(row => row.id === taskId ||
+      row.id === String(taskId).replace(projectId + "__", ""));
+    if (!task) return { ok: false, error: "Project task was not found in the current snapshot" };
+    Object.assign(task, fields);
+    let quotaFallback = false;
+    try {
+      global.localStorage.setItem(DB_KEY, JSON.stringify(db));
+    } catch (err) {
+      quotaFallback = true;
+      try {
+        const lightDb = JSON.parse(JSON.stringify(db));
+        const lightProj = lightDb && (lightDb.projects || []).find(row => row.id === projectId);
+        const lightTask = lightProj && (lightProj.tasks || []).find(row => row.id === taskId ||
+          row.id === String(taskId).replace(projectId + "__", ""));
+        if (lightTask) {
+          if (fields.fileUrl) lightTask.fileUrl = "";
+          if (fields.completionFileUrl) lightTask.completionFileUrl = "";
+        }
+        global.localStorage.setItem(DB_KEY, JSON.stringify(lightDb));
+      } catch (innerErr) {
+        notifyError("Project file metadata could not be cached locally; syncing directly to Supabase", { projectId, taskId, exception: innerErr });
+      }
+    }
+    if (quotaFallback) {
+      if (pushTimer) {
+        clearTimeout(pushTimer);
+        pushTimer = null;
+      }
+      if (isInitializing && initPromise) await initPromise;
+      const directTask = pushQueue.then(() => syncProjectSnapshot(db, buildPayloadsFromDB(db), projectId));
+      pushQueue = directTask.then(() => undefined, () => undefined);
+      return await directTask;
+    }
+    return await pushFullDBImmediate(db);
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    if (typeof dataUrl !== "string" || !/^data:/i.test(dataUrl)) return null;
+    if (typeof atob !== "function" || typeof Blob !== "function") return null;
+    try {
+      const comma = dataUrl.indexOf(",");
+      if (comma < 0) return null;
+      const meta = dataUrl.slice(5, comma);
+      const b64 = dataUrl.slice(comma + 1);
+      const mime = (meta.split(";")[0] || "application/octet-stream").trim();
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function resolveStorageUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const m = rawUrl.match(/^storage:\/\/([a-z0-9_-]+)\/(.+)$/i);
+    if (!m) return rawUrl;
+    if (typeof fetch !== "function") return "";
+    try {
+      const bucket = m[1];
+      const objectPath = m[2];
+      const signRes = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${objectPath}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ expiresIn: 3600 })
+      });
+      if (!signRes.ok) return "";
+      const signData = await signRes.json().catch(() => null);
+      return signData && signData.signedURL ? (SUPABASE_URL + "/storage/v1" + signData.signedURL) : "";
+    } catch (e) {
+      return "";
     }
   }
 
@@ -1505,7 +1715,293 @@
     pushFullDB(db, immediate) {
       if (pushTimer) clearTimeout(pushTimer);
       if (immediate) return pushFullDBImmediate(db);
-      pushTimer = setTimeout(() => { pushFullDBImmediate(db); }, 220);
+      pushTimer = setTimeout(() => {
+        pushTimer = null;
+        pushFullDBImmediate(db).then(result => {
+          if (!result.ok) notifyError(result.error || "Background sync failed", { stage: "pushFullDB" });
+        });
+      }, 220);
+      return { ok: true, queued: true };
+    },
+
+    syncProject(projectId) {
+      if (pushTimer) {
+        clearTimeout(pushTimer);
+        pushTimer = null;
+      }
+      return syncProjectImmediate(projectId);
+    },
+
+    async waitForInitialization() {
+      if (initPromise) {
+        const result = await initPromise;
+        if (!result || !result.ok) {
+          return { ok: false, error: (result && result.error) || "Supabase initialization failed" };
+        }
+      }
+      return { ok: true };
+    },
+
+    async loadProjectModules(projectId) {
+      const ready = await this.waitForInitialization();
+      if (!ready.ok) return ready;
+      const refreshed = await this.pullFromCloud();
+      if (!refreshed || !refreshed.ok) return refreshed || { ok: false, error: "Module refresh failed" };
+      const db = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null) || {};
+      const projects = Array.isArray(db.projects) ? db.projects : [];
+      const modules = projects
+        .filter(project => !projectId || project.id === projectId)
+        .flatMap(project => (Array.isArray(project.tasks) ? project.tasks : []).map(task =>
+          Object.assign({ project_id: project.id }, task)
+        ));
+      return { ok: true, modules, db };
+    },
+
+    async createProjectModule(projectId, module) {
+      const ready = await this.waitForInitialization();
+      if (!ready.ok) return ready;
+      if (!isValidProjectId(projectId) || !module || !isValidProjectId(module.id)) {
+        return { ok: false, error: "Invalid project or module ID" };
+      }
+      const dbId = projectId + "__" + module.id;
+      const result = await supaReq("rpc/hyna_create_project_module", {
+        method: "POST",
+        body: JSON.stringify({
+          p_module: {
+            id: dbId,
+            project_id: projectId,
+            title: module.title,
+            description: module.description || "",
+            type: module.type || "Task",
+            priority: module.priority || "Medium",
+            status: module.status || "To Do",
+            assignee: module.assignee || "Unassigned",
+            assignee_id: module.assignee_id || null
+          }
+        })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        return { ok: false, error: (result.data && result.data.error) || "Module insertion was rejected" };
+      }
+      const verified = await supaReq("project_tasks?id=eq." + encodeURIComponent(dbId) +
+        "&project_id=eq." + encodeURIComponent(projectId) +
+        "&select=id,project_id,summary,description,type,priority,assignee,assignee_id,status,created_by,created_at,updated_at&limit=1");
+      if (!verified.ok) return verified;
+      const row = Array.isArray(verified.data) ? verified.data[0] : null;
+      if (!row || row.id !== dbId) {
+        return { ok: false, error: "Supabase did not return the newly created module for verification" };
+      }
+      return { ok: true, module: row, dbId, idempotent: Boolean(result.data.idempotent) };
+    },
+
+    async linkProjectModuleAttachment(attachment) {
+      if (!attachment || !isValidProjectId(attachment.project_id) ||
+          !isValidProjectId(attachment.module_id) || !isValidProjectId(attachment.id)) {
+        return { ok: false, error: "Invalid project attachment identifiers" };
+      }
+      const result = await supaReq("rpc/hyna_link_project_module_attachment", {
+        method: "POST",
+        body: JSON.stringify({ p_attachment: attachment })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        return { ok: false, error: (result.data && result.data.error) || "Attachment metadata linking was rejected" };
+      }
+      const verified = await supaReq("project_doc_files?id=eq." + encodeURIComponent(attachment.id) +
+        "&project_id=eq." + encodeURIComponent(attachment.project_id) +
+        "&select=id,module_id,bucket_name,storage_path,original_name,file_type,file_size,uploaded_at&limit=1");
+      if (!verified.ok) return verified;
+      const row = Array.isArray(verified.data) ? verified.data[0] : null;
+      if (!row || row.module_id !== attachment.module_id ||
+          row.bucket_name !== attachment.bucket_name || row.storage_path !== attachment.storage_path) {
+        return { ok: false, error: "Supabase did not return the linked attachment for verification" };
+      }
+      return { ok: true, attachment: row };
+    },
+
+    async createModuleWithAttachments(projectId, module, files) {
+      const created = await this.createProjectModule(projectId, module);
+      if (!created.ok) return created;
+      const list = Array.isArray(files) ? files : [];
+      let linkedCount = 0;
+      for (const item of list) {
+        if (!item || !item.file || !item.attachmentId) {
+          return {
+            ok: false,
+            moduleCreated: true,
+            moduleId: module.id,
+            linkedCount,
+            error: "A staged module attachment is missing its file or unique attachment ID"
+          };
+        }
+        const safeName = String(item.file.name || "attachment").replace(/[^a-zA-Z0-9._-]/g, "_");
+        const bucket = "hyna-attachments";
+        const storagePath = `projects/${projectId}/modules/${created.dbId}/${item.attachmentId}-${safeName}`;
+        const upload = await this.uploadAttachmentToStorage(bucket, storagePath, item.file);
+        if (!upload.ok || !upload.path) {
+          return {
+            ok: false,
+            moduleCreated: true,
+            moduleId: module.id,
+            linkedCount,
+            error: "Storage upload failed for " + String(item.file.name || "attachment") + ": " +
+              (upload.error || "unknown storage error")
+          };
+        }
+        const attachment = {
+          id: item.attachmentId,
+          project_id: projectId,
+          module_id: created.dbId,
+          bucket_name: bucket,
+          storage_path: upload.path,
+          original_name: String(item.file.name || "attachment"),
+          file_type: String(item.file.type || "application/octet-stream"),
+          file_size: Number(item.file.size) || 0,
+          size_label: item.sizeLabel || "",
+          url: "storage://" + bucket + "/" + upload.path
+        };
+        const linked = await this.linkProjectModuleAttachment(attachment);
+        if (!linked.ok) {
+          const cleanup = await this.removeAttachmentFromStorage(bucket, upload.path);
+          const cleanupMessage = cleanup.ok ? "" : " Storage cleanup also failed: " + (cleanup.error || "unknown error");
+          return {
+            ok: false,
+            moduleCreated: true,
+            moduleId: module.id,
+            linkedCount,
+            error: "Attachment metadata could not be linked for " + attachment.original_name +
+              ": " + (linked.error || "database error") + cleanupMessage
+          };
+        }
+        linkedCount += 1;
+      }
+      const refreshed = await this.loadProjectModules(projectId);
+      if (!refreshed.ok) {
+        return {
+          ok: false,
+          moduleCreated: true,
+          moduleId: module.id,
+          linkedCount,
+          error: "Module was saved, but the dashboard could not reload it: " + (refreshed.error || "database error")
+        };
+      }
+      const savedModule = refreshed.modules.find(row => row.id === module.id);
+      if (!savedModule) {
+        return {
+          ok: false,
+          moduleCreated: true,
+          moduleId: module.id,
+          linkedCount,
+          error: "Module was saved, but Supabase did not return it after reloading"
+        };
+      }
+      if ((savedModule.attachments || []).length < list.length) {
+        return {
+          ok: false,
+          moduleCreated: true,
+          moduleId: module.id,
+          linkedCount,
+          error: "The module reloaded, but not all linked attachments were returned"
+        };
+      }
+      return { ok: true, module: savedModule, moduleId: module.id, linkedCount, dbId: created.dbId };
+    },
+
+    async verifyProject(projectId) {
+      if (!isValidProjectId(projectId)) return { ok: false, error: "Invalid project ID" };
+      const result = await supaReq("projects?id=eq." + encodeURIComponent(projectId) +
+        "&deleted_at=is.null&select=id,version&limit=1");
+      if (!result.ok) return result;
+      const row = Array.isArray(result.data) ? result.data[0] : null;
+      if (!row) return { ok: false, error: "Database did not return the newly saved project" };
+      return { ok: true, project: row };
+    },
+
+    async softDeleteProject(projectId) {
+      if (!isValidProjectId(projectId)) return { ok: false, error: "Invalid project ID" };
+      const result = await supaReq("rpc/hyna_soft_delete_project", {
+        method: "POST",
+        body: JSON.stringify({ p_project_id: projectId })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        const error = (result.data && result.data.error) || "Project archive was rejected by the database";
+        notifyError(error, { stage: "softDeleteProject", projectId });
+        return { ok: false, error };
+      }
+      return { ok: true };
+    },
+
+    async restoreProject(projectId) {
+      if (!isValidProjectId(projectId)) return { ok: false, error: "Invalid project ID" };
+      const result = await supaReq("rpc/hyna_restore_project", {
+        method: "POST",
+        body: JSON.stringify({ p_project_id: projectId })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        const error = (result.data && result.data.error) || "Project restore was rejected by the database";
+        notifyError(error, { stage: "restoreProject", projectId });
+        return { ok: false, error };
+      }
+      return { ok: true };
+    },
+
+    async softDeleteProjectTasks(projectId, taskIds) {
+      if (!isValidProjectId(projectId) || !Array.isArray(taskIds) || taskIds.length === 0 ||
+          taskIds.some(id => !isValidProjectId(id))) {
+        return { ok: false, error: "Invalid project or task IDs" };
+      }
+      const taskPrefix = projectId + "__";
+      const fullTaskIds = Array.from(new Set(taskIds.map(id =>
+        id.startsWith(taskPrefix) ? id : taskPrefix + id
+      )));
+      if (fullTaskIds.some(id => !isValidProjectId(id))) {
+        return { ok: false, error: "Invalid project task ID" };
+      }
+      const result = await supaReq("rpc/hyna_soft_delete_project_tasks", {
+        method: "POST",
+        body: JSON.stringify({ p_project_id: projectId, p_task_ids: fullTaskIds })
+      });
+      if (!result.ok) return result;
+      if (!result.data || result.data.ok !== true) {
+        const error = (result.data && result.data.error) || "Project tasks could not be archived";
+        notifyError(error, { stage: "softDeleteProjectTasks", projectId, taskIds });
+        return { ok: false, error };
+      }
+      const db = safeParse(global.localStorage && global.localStorage.getItem(DB_KEY), null);
+      const project = db && (db.projects || []).find(row => row.id === projectId);
+      if (project) {
+        const deletedIds = new Set(fullTaskIds);
+        project.tasks = (project.tasks || []).filter(task => {
+          const taskId = String(task.id || "");
+          return !deletedIds.has(taskId.startsWith(taskPrefix) ? taskId : taskPrefix + taskId);
+        });
+        const completedCount = project.tasks.filter(task => task.status === "Completed").length;
+        project.completed_tasks = completedCount;
+        project.total_tasks = project.tasks.length;
+        project.progress = project.tasks.length
+          ? Math.round((completedCount / project.tasks.length) * 100)
+          : 0;
+        if (Number.isInteger(Number(result.data.version))) {
+          project._sync_version = Number(result.data.version);
+        }
+        try {
+          global.localStorage.setItem(DB_KEY, JSON.stringify(db));
+        } catch (err) {
+          notifyError("Project tasks were archived remotely, but the local view could not be updated", {
+            stage: "softDeleteProjectTasks",
+            projectId,
+            exception: err
+          });
+        }
+      }
+      return {
+        ok: true,
+        deleted_count: Number(result.data.deleted_count) || 0,
+        version: Number(result.data.version) || 0
+      };
     },
 
     async syncFiles(filesArray) {
@@ -1558,15 +2054,16 @@
       const isAdminSession = isPrivilegedSession();
       const tables = [
         "employees?select=" + empCols,
-        "projects?select=id,key,name,description,icon,start_date,deadline,amount,status,project_type,assignment_type,client_name,health,priority,lead_id,lead_name,allocated_count,progress,total_modules,completed_modules,docs,completed_at,created_by,created_at&order=created_at.desc",
+        "projects?select=id,key,name,description,icon,start_date,deadline,amount,status,project_type,assignment_type,client_name,health,priority,lead_id,lead_name,allocated_count,progress,total_modules,completed_modules,docs,completed_at,created_by,created_at,updated_at,version,deleted_at,deleted_by&deleted_at=is.null&order=created_at.desc",
         "project_members?select=id,project_id,employee_id,role,weekly_capacity,assigned_by,assigned_at",
         "project_modules?select=id,project_id,title,description,xp_reward,deadline,sort_order&order=sort_order.asc",
         "module_assignments?select=id,project_id,module_id,employee_id,is_completed,completed_at,completed_by,assigned_at",
         "project_tasks?select=id,project_id,summary,type,priority,assignee,status,version,updated_at",
+        "project_tasks?select=id,project_id,summary,description,type,priority,assignee,assignee_id,status,created_by,created_at,updated_at&deleted_at=is.null",
         "project_milestones?select=id,project_id,title,due_date,status,created_by",
         "project_risks?select=id,project_id,title,impact,likelihood,status",
         "project_audit_trail?select=id,project_id,actor_name,action,logged_at&order=logged_at.desc",
-        "project_doc_files?select=id,project_id,name,kind,url,added_by,size_label,created_at&order=created_at.desc",
+        "project_doc_files?select=id,project_id,name,kind,url,added_by,size_label,module_id,bucket_name,storage_path,original_name,file_type,file_size,uploaded_at,created_at&order=created_at.desc",
         "workspace_files?select=id,name,folder,project_name,url,size_label,uploaded_by,created_at&order=created_at.desc",
         "meetings?select=id,title,mode,meeting_date,category,start_time,end_time,when_label,participant_ids,participants_count,host,status,created_at&order=created_at.desc",
         "messages?select=id,channel,sender_name,body,attachment_name,created_at&order=created_at.asc",
@@ -1620,6 +2117,13 @@
       if (!results[0].ok && !results[1].ok && failed.length === tables.length) {
         return { ok: false, error: failed[0].error };
       }
+      if (!results[5].ok) {
+        return {
+          ok: false,
+          error: "Module/task records could not be loaded from Supabase: " + (results[5].error || "database query failed"),
+          status: results[5].status
+        };
+      }
 
       const [
         empR, projR, memR, modR, maR, taskR, msR, rkR, atR, pdocR,
@@ -1672,23 +2176,18 @@
       if (!cloudHasAny && typeof console !== "undefined" && console.error) {
         console.error("[HynaSupabase pullFromCloud] Supabase pull returned an empty result (0 rows across all tables). Verify database records or RLS SELECT policies for this session.");
       }
-      const localHasCore = Boolean(localDb && (
-        (localDb.employees && localDb.employees.length) ||
-        (localDb.projects && localDb.projects.length) ||
-        (localDb.attendance && localDb.attendance.length) ||
-        (localDb.leave_requests && localDb.leave_requests.length) ||
-        (localDb.broadcasts && localDb.broadcasts.length)
-      ));
-
-      if (!cloudHasAny && localHasCore) {
-        await pushSingleSnapshot(localDb);
-        const f = safeParse(localStorage.getItem(FILES_KEY), []);
-        const m = safeParse(localStorage.getItem(MEETINGS_KEY), []);
-        const msg = safeParse(localStorage.getItem(MESSAGES_KEY), []);
-        if (f.length) await this.syncFiles(f);
-        if (m.length) await this.syncMeetings(m);
-        if (msg.length) await this.syncMessages(msg);
-        return { ok: true, direction: "pushed_initial_local" };
+      if (!cloudHasAny) {
+        if (failed.length) return { ok: false, error: "Cloud data could not be verified; local data was not pushed" };
+        const emptyCloudDb = Object.assign({}, localDb || {}, {
+          projects: [],
+          project_members: [],
+          project_modules: [],
+          module_assignments: [],
+          xp_transactions: []
+        });
+        localStorage.setItem(DB_KEY, JSON.stringify(emptyCloudDb));
+        if (typeof hydrateHandler === "function") hydrateHandler();
+        return { ok: true, direction: "cloud_authoritative_empty", db: emptyCloudDb };
       }
 
       if (cloudHasAny) {
@@ -1779,6 +2278,8 @@
           completed_at: p.completed_at || null,
           created_by: p.created_by || "",
           created_at: p.created_at || "",
+          updated_at: p.updated_at || null,
+          _sync_version: Number(p.version) || 0,
           tasks: taskR.filter(t => t.project_id === p.id).map(t => {
             const cleanTid = String(t.id).startsWith(p.id + "__") ? String(t.id).slice(p.id.length + 2) : t.id;
             const fullTid = String(t.id).startsWith(p.id + "__") ? String(t.id) : (p.id + "__" + t.id);
@@ -1789,11 +2290,16 @@
             const out = {
               id: cleanTid,
               summary: t.summary,
+              description: t.description || "",
               type: t.type || "Task",
               priority: t.priority || "Medium",
               assignee: t.assignee || "Unassigned",
+              assignee_id: t.assignee_id || null,
               status: t.status || "To Do",
               _version: Number(t.version) || 1,
+              created_by: t.created_by || "",
+              created_at: t.created_at || null,
+              updated_at: t.updated_at || null,
               reviewer: (roleMeta && roleMeta.reviewer) || "",
               tester: (roleMeta && roleMeta.tester) || ""
             };
@@ -1819,23 +2325,49 @@
               if (Array.isArray(wfMeta.testingHistory)) out.testingHistory = wfMeta.testingHistory;
               if (Array.isArray(wfMeta.activityHistory)) out.activityHistory = wfMeta.activityHistory;
             }
-            if (modFile) {
+            const taskAttachments = pdocR
+              .filter(df => df.project_id === p.id && df.kind === "module_pdf" &&
+                ((df.module_id && df.module_id === t.id) ||
+                  df.id === "modfile__" + fullTid ||
+                  String(df.id || "").startsWith("modfile__" + fullTid + "__")))
+              .map(df => ({
+                id: df.id,
+                module_id: df.module_id || t.id,
+                bucket_name: df.bucket_name || "",
+                storage_path: df.storage_path || "",
+                original_name: df.original_name || df.name || "",
+                name: df.name || df.original_name || "",
+                file_type: df.file_type || "",
+                file_size: Number(df.file_size) || 0,
+                size_label: df.size_label || "",
+                uploaded_by: df.added_by || "",
+                uploaded_at: df.uploaded_at || df.created_at || null,
+                url: df.url || ""
+              }));
+            if (taskAttachments.length) {
+              out.attachments = taskAttachments;
+              out.fileName = taskAttachments[0].original_name;
+              out.fileSize = taskAttachments[0].size_label;
+              out.fileUrl = taskAttachments[0].url;
+              out.fileAddedBy = taskAttachments[0].uploaded_by;
+              out.uploadedModule = true;
+            } else if (modFile) {
               out.fileName = modFile.name || "";
               out.fileSize = modFile.size_label || "";
               out.fileUrl = modFile.url || "";
               out.uploadedModule = true;
-              if (typeof window !== "undefined") {
+              if (typeof window !== "undefined" && modFile.url && !/^storage:\/\//i.test(modFile.url)) {
                 window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-                if (modFile.url) window._hynaModuleFileUrls[p.id + "__" + cleanTid] = modFile.url;
+                window._hynaModuleFileUrls[p.id + "__" + cleanTid] = modFile.url;
               }
             }
             if (compFile) {
               out.completionFileName = compFile.name || "";
               out.completionFileSize = compFile.size_label || "";
               out.completionFileUrl = compFile.url || "";
-              if (typeof window !== "undefined") {
+              if (typeof window !== "undefined" && compFile.url && !/^storage:\/\//i.test(compFile.url)) {
                 window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
-                if (compFile.url) window._hynaCompletionFileUrls[p.id + "__" + cleanTid] = compFile.url;
+                window._hynaCompletionFileUrls[p.id + "__" + cleanTid] = compFile.url;
               }
             }
             return out;
@@ -1999,22 +2531,31 @@
 
     async upsertModuleFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
       if (!projectId || !taskId || !fileName) return { ok: false };
-      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
-      if (typeof window !== "undefined" && fileUrl) {
-        window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-        window._hynaModuleFileUrls[projectId + "__" + cleanTid] = fileUrl;
+      let storedUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      let signedPreview = fileUrl || "";
+      if (fileUrl && /^data:/i.test(fileUrl)) {
+        const blob = dataUrlToBlob(fileUrl);
+        if (blob) {
+          const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "_");
+          const objPath = `projects/${projectId}/modules/${cleanTid}/${safeName}`;
+          const up = await HynaSupabase.uploadAttachmentToStorage("hyna-attachments", objPath, blob);
+          if (up && up.ok && up.path) {
+            storedUrl = "storage://hyna-attachments/" + up.path;
+            signedPreview = up.signedUrl || signedPreview;
+          }
+        }
       }
-      const cleanUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
-      return await upsertRows("project_doc_files", [{
-        id: "modfile__" + fullTid,
-        project_id: projectId,
-        name: fileName,
-        kind: "module_pdf",
-        url: cleanUrl,
-        added_by: addedBy || "Lead",
-        size_label: fileSize || ""
-      }], false);
+      if (typeof window !== "undefined" && signedPreview) {
+        window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
+        window._hynaModuleFileUrls[projectId + "__" + cleanTid] = signedPreview;
+      }
+      return await persistProjectTaskFile(projectId, cleanTid, {
+        fileName,
+        fileSize: fileSize || "",
+        fileUrl: storedUrl,
+        fileAddedBy: addedBy || "Lead"
+      });
     },
 
     async fetchModuleFileUrl(projectId, taskId) {
@@ -2023,38 +2564,49 @@
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
       const cacheKey = projectId + "__" + cleanTid;
       if (typeof window !== "undefined" && window._hynaModuleFileUrls && window._hynaModuleFileUrls[cacheKey]) {
-        return window._hynaModuleFileUrls[cacheKey];
+        const cached = window._hynaModuleFileUrls[cacheKey];
+        if (!/^storage:\/\//i.test(cached)) return cached;
       }
       const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("modfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
       const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
       if (row && row.url) {
-        if (typeof window !== "undefined") {
+        const resolved = await resolveStorageUrl(row.url);
+        if (resolved && typeof window !== "undefined") {
           window._hynaModuleFileUrls = window._hynaModuleFileUrls || {};
-          window._hynaModuleFileUrls[cacheKey] = row.url;
+          window._hynaModuleFileUrls[cacheKey] = resolved;
         }
-        return row.url;
+        return resolved;
       }
       return "";
     },
 
     async upsertCompletionFile(projectId, taskId, fileName, fileSize, fileUrl, addedBy) {
       if (!projectId || !taskId || !fileName) return { ok: false };
-      const fullTid = String(taskId).startsWith(projectId + "__") ? String(taskId) : (projectId + "__" + taskId);
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
-      if (typeof window !== "undefined" && fileUrl) {
-        window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
-        window._hynaCompletionFileUrls[projectId + "__" + cleanTid] = fileUrl;
+      let storedUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
+      let signedPreview = fileUrl || "";
+      if (fileUrl && /^data:/i.test(fileUrl)) {
+        const blob = dataUrlToBlob(fileUrl);
+        if (blob) {
+          const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "_");
+          const objPath = `projects/${projectId}/completions/${cleanTid}/${safeName}`;
+          const up = await HynaSupabase.uploadAttachmentToStorage("hyna-attachments", objPath, blob);
+          if (up && up.ok && up.path) {
+            storedUrl = "storage://hyna-attachments/" + up.path;
+            signedPreview = up.signedUrl || signedPreview;
+          }
+        }
       }
-      const cleanUrl = fileUrl && fileUrl.length <= 8000000 ? fileUrl : "";
-      return await upsertRows("project_doc_files", [{
-        id: "compfile__" + fullTid,
-        project_id: projectId,
-        name: fileName,
-        kind: "completion_pdf",
-        url: cleanUrl,
-        added_by: addedBy || "Employee",
-        size_label: fileSize || ""
-      }], false);
+      if (typeof window !== "undefined" && signedPreview) {
+        window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
+        window._hynaCompletionFileUrls[projectId + "__" + cleanTid] = signedPreview;
+      }
+      return await persistProjectTaskFile(projectId, cleanTid, {
+        completionFileName: fileName,
+        completionFileSize: fileSize || "",
+        completionFileUrl: storedUrl,
+        completionFileAddedBy: addedBy || "Employee"
+      });
     },
 
     async fetchCompletionFileUrl(projectId, taskId) {
@@ -2063,16 +2615,18 @@
       const cleanTid = String(taskId).startsWith(projectId + "__") ? String(taskId).slice(projectId.length + 2) : String(taskId);
       const cacheKey = projectId + "__" + cleanTid;
       if (typeof window !== "undefined" && window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[cacheKey]) {
-        return window._hynaCompletionFileUrls[cacheKey];
+        const cached = window._hynaCompletionFileUrls[cacheKey];
+        if (!/^storage:\/\//i.test(cached)) return cached;
       }
       const res = await supaReq("project_doc_files?id=eq." + encodeURIComponent("compfile__" + fullTid) + "&select=url,name,size_label", { _quietMissing: true });
       const row = (res.ok && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
       if (row && row.url) {
-        if (typeof window !== "undefined") {
+        const resolved = await resolveStorageUrl(row.url);
+        if (resolved && typeof window !== "undefined") {
           window._hynaCompletionFileUrls = window._hynaCompletionFileUrls || {};
-          window._hynaCompletionFileUrls[cacheKey] = row.url;
+          window._hynaCompletionFileUrls[cacheKey] = resolved;
         }
-        return row.url;
+        return resolved;
       }
       return "";
     },
@@ -2122,6 +2676,23 @@
       }
       localDb.employees = Object.values(byEmail);
       localStorage.setItem(DB_KEY, JSON.stringify(localDb));
+    },
+
+    async saveMyProfile(profileObj) {
+      if (!profileObj || typeof profileObj !== "object") {
+        return { ok: false, error: "Invalid profile payload" };
+      }
+      const res = await supaReq("rpc/hyna_update_my_employee_profile", {
+        method: "POST",
+        body: JSON.stringify({ p_profile: profileObj })
+      });
+      if (!res.ok) return res;
+      if (!res.data || res.data.ok !== true) {
+        const err = (res.data && res.data.error) || "Profile update was rejected by Supabase";
+        notifyError(err, { stage: "saveMyProfile" });
+        return { ok: false, error: err };
+      }
+      return { ok: true, profile: res.data.profile || profileObj };
     },
 
     async saveEmployeePassword(email) {
@@ -2264,6 +2835,7 @@
 
     sanitizeDto,
     ALLOWLIST_DTOS,
+    resolveStorageUrl,
 
     async uploadAttachmentToStorage(bucket, objectPath, file) {
       if (!file || typeof fetch !== "function") return { ok: false, error: "Storage upload unavailable" };
@@ -2276,7 +2848,12 @@
           body: file
         });
         if (!upRes.ok) {
-          return { ok: false, status: upRes.status, error: "Storage upload HTTP " + upRes.status };
+          const body = await upRes.json().catch(() => null);
+          return {
+            ok: false,
+            status: upRes.status,
+            error: (body && (body.message || body.error)) || ("Storage upload HTTP " + upRes.status)
+          };
         }
         const signRes = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${cleanBucket}/${cleanPath}`, {
           method: "POST",
@@ -2377,13 +2954,35 @@
     _threeWayMergeTask: threeWayMergeTask,
     _reconcileAndSyncTasks: reconcileAndSyncTasks,
 
+    async removeAttachmentFromStorage(bucket, objectPath) {
+      const cleanBucket = String(bucket || "").replace(/[^a-z0-9_-]/gi, "");
+      const cleanPath = String(objectPath || "").replace(/[^a-zA-Z0-9._/-]/g, "_");
+      if (!cleanBucket || !cleanPath || typeof fetch !== "function") {
+        return { ok: false, error: "Invalid storage cleanup request" };
+      }
+      try {
+        const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${cleanBucket}`, {
+          method: "DELETE",
+          headers: headers(),
+          body: JSON.stringify({ prefixes: [cleanPath] })
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          return { ok: false, status: response.status, error: (body && body.message) || "Storage cleanup HTTP " + response.status };
+        }
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : "Storage cleanup failed" };
+      }
+    },
+
     init(opts) {
       opts = opts || {};
       hydrateHandler = opts.onHydrated || null;
       errorHandler = opts.onError || null;
       conflictHandler = opts.onConflict || null;
       isInitializing = true;
-      initPromise = this.pullFromCloud().finally(() => {
+      initPromise = this.loadProjectModules().finally(() => {
         isInitializing = false;
       });
       return initPromise;

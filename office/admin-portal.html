@@ -68,6 +68,10 @@
         var isAdm = rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com';
         if (!isAdm && (em || rl)) {
           window.location.replace(HYNA_BASE + 'employee.html');
+        var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
+        var isAdm = em === 'team.hynasudio@gmail.com';
+        if (!isAdm) {
+          window.location.replace(HYNA_BASE + (em ? 'employee.html' : 'index.html'));
           return;
         }
         if (sessionStorage.getItem('hyna_transition_in') === '1') {
@@ -168,7 +172,7 @@
   <script>if (typeof document.write === 'function') document.write('<link rel="preload" as="image" href="' + HYNA_BASE + 'assets/hyna_logo.jpg">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <style>
     :root {
@@ -219,13 +223,14 @@
 
     /* Sidebar: Perfectly fitted and scrollable */
     .side {
-      width: var(--side-w);
+      position: relative;
+      width: 280px;
       flex-shrink: 0;
       height: calc(100vh - 36px);
-      border-radius: 24px;
-      border: 1px solid var(--border);
-      box-shadow: var(--o);
-      background: var(--card-bg);
+      border-radius: 32px;
+      border: 1px solid #e3e9f2;
+      box-shadow: 0 16px 40px rgba(27, 43, 74, 0.10);
+      background: #ffffff;
       display: flex;
       flex-direction: column;
       padding: 20px 14px 16px;
@@ -236,9 +241,11 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 2px 6px 14px;
+      padding: 10px 10px 14px;
       border-bottom: none;
       flex-shrink: 0;
+      position: relative;
+      z-index: 5;
     }
 
     .brand-frame {
@@ -282,6 +289,8 @@
     }
 
     .nav-container {
+      position: relative;
+      z-index: 5;
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
@@ -325,9 +334,12 @@
     }
 
     .nav.on {
-      color: #2f5bff;
-      background: #eef2ff;
-      border-color: rgba(47, 91, 255, 0.22);
+      position: relative;
+      z-index: 5;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2f5bff 0%, #254de0 100%);
+      border-color: #2f5bff;
+      box-shadow: 0 8px 16px rgba(47, 91, 255, 0.24);
       font-weight: 700;
     }
 
@@ -363,6 +375,8 @@
     }
 
     .side-footer {
+      position: relative;
+      z-index: 5;
       flex-shrink: 0;
       padding-top: 12px;
       border-top: none;
@@ -4693,96 +4707,393 @@
       color: #6d28d9;
     }
 
-    /* Split Messages View (White Theme) */
+    /* Split Messages View (Exact Figtree Chat Design) */
     .adm-msg-shell {
-      background: #ffffff;
-      border: 1px solid #e6eaf4;
-      border-radius: 18px;
-      box-shadow: 0 4px 20px rgba(30, 40, 90, 0.05);
-      display: grid;
-      grid-template-columns: 245px minmax(0, 1fr);
+      font: 13px Figtree, sans-serif;
+      color: #1c1c1c;
+      background: #22241c;
+      border-radius: 14px;
+      padding: 4px;
+      display: flex;
       height: calc(100vh - 135px);
-      min-height: 520px;
+      min-height: 540px;
       overflow: hidden;
     }
 
-    @media (max-width: 820px) {
-      .adm-msg-shell {
-        grid-template-columns: 1fr;
-        height: auto;
-        min-height: 560px;
-      }
+    .adm-msg-shell button,
+    .adm-msg-shell input {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+    }
+
+    .adm-msg-shell button {
+      cursor: pointer;
+    }
+
+    .adm-msg-shell svg.ic {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
     }
 
     .adm-msg-side {
-      background: #fafbfe;
-      border-right: 1px solid #eaedf5;
-      padding: 16px 12px;
+      width: 310px;
+      flex: none;
+      background: #f0ede6;
+      border-radius: 12px;
+      padding: 24px 17px 0;
       display: flex;
       flex-direction: column;
-      overflow-y: auto;
     }
 
-    .adm-msg-chan {
-      width: 100%;
+    .adm-msg-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .adm-msg-row h1 {
+      font-size: 21px;
+      font-weight: 600;
+      margin: 0 auto 0 0;
+      color: #1c1c1c;
+    }
+
+    .adm-msg-box {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 9px 11px;
-      border: none;
-      background: transparent;
+      border: 1.5px solid #222;
       border-radius: 10px;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      color: #475569;
-      cursor: pointer;
+      padding: 0 10px;
+      height: 42px;
+    }
+
+    .adm-msg-box input {
+      flex: 1;
+      min-width: 0;
+      outline: 0;
+      background: transparent;
+    }
+
+    .adm-msg-search {
+      margin: 20px 0 18px;
+      background: #fff;
+      flex: none;
+    }
+
+    .adm-msg-box:focus-within {
+      box-shadow: 0 0 0 3px #f6ffb8;
+    }
+
+    .adm-msg-list {
+      overflow-y: auto;
+      flex: 1;
+      padding-bottom: 12px;
+    }
+
+    .adm-msg-c {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
       text-align: left;
-      margin-bottom: 4px;
-      transition: background 0.15s ease, color 0.15s ease;
+      height: 63px;
+      padding: 0 15px !important;
+      margin-bottom: 2px;
+      border: 1px solid #9aa092 !important;
+      border-radius: 6px !important;
+      background: transparent !important;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    .adm-msg-chan:hover {
-      background: #f1f5f9;
-      color: #0f1230;
+    .adm-msg-c:hover {
+      background: rgba(246, 255, 184, 0.45) !important;
     }
 
-    .adm-msg-chan.active {
-      background: #eef2ff;
-      color: #2f5bff;
+    .adm-msg-c.on {
+      background: #f6ffb8 !important;
+      border: 2px solid #111 !important;
+    }
+
+    .adm-msg-av {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 12px;
+      color: #1c1c1c;
+    }
+
+    .adm-msg-av svg {
+      width: 100%;
+      height: 100%;
+      stroke: none;
+      display: block;
+    }
+
+    .adm-msg-av.live::after {
+      content: "";
+      position: absolute;
+      right: 1px;
+      bottom: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2e9e55;
+      border: 1px solid #fff;
+    }
+
+    .adm-msg-c b,
+    .adm-msg-who b {
+      display: block;
+      font-weight: 600;
+      color: #1c1c1c;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .adm-msg-c small {
+      display: block;
+      color: #8b8b86;
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .adm-msg-c .u {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .adm-msg-c .u.unread small {
+      color: #1c1c1c;
+    }
+
+    .adm-msg-meta {
+      margin-left: auto;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 11px 0;
+      font-size: 9px;
+      color: #777;
+      flex: none;
+    }
+
+    .adm-msg-badge {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e05a3d;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-weight: 600;
     }
 
     .adm-msg-main {
+      flex: 1;
+      min-width: 0;
+      margin-left: 2px;
+      background: #fff;
+      border-radius: 12px;
       display: flex;
       flex-direction: column;
-      background: #ffffff;
-      min-width: 0;
+      padding: 0 28px;
       height: 100%;
+    }
+
+    .adm-msg-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 71px;
+      flex: none;
+      border-bottom: 1.5px solid #222;
+    }
+
+    .adm-msg-head .adm-msg-av {
+      width: 41px;
+      height: 41px;
+    }
+
+    .adm-msg-head b {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #1c1c1c;
+    }
+
+    .adm-msg-head small {
+      display: block;
+      color: #2e9e55;
+      font-size: 11px;
+    }
+
+    .adm-msg-head nav {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 24px;
     }
 
     .adm-msg-feed {
       flex: 1;
-      padding: 20px;
       overflow-y: auto;
+      padding: 18px 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .adm-msg-who {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      flex: none;
+    }
+
+    .adm-msg-who .adm-msg-av {
+      width: 28px;
+      height: 28px;
+    }
+
+    .adm-msg-who time,
+    .adm-msg-t {
+      font-size: 9.5px;
+      color: #777;
+    }
+
+    .adm-msg-b {
+      position: relative;
+      background: #f0ede6;
+      border-radius: 8px;
+      padding: 13px 16px;
+      margin: 0 0 15px 37px;
+      max-width: 80%;
+      overflow-wrap: anywhere;
+      flex: none;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      color: #1c1c1c;
+    }
+
+    .adm-msg-b.me {
+      align-self: flex-end;
+      margin: 4px 0 14px;
+    }
+
+    .adm-msg-t {
+      align-self: flex-end;
+      flex: none;
+    }
+
+    .adm-msg-del {
+      margin-left: 8px;
+      font-size: 11px !important;
+      color: #8b8b86 !important;
+      opacity: 0.55;
+      vertical-align: middle;
+    }
+
+    .adm-msg-del:hover {
+      opacity: 1;
+      color: #e05a3d !important;
     }
 
     .adm-msg-composer {
-      border-top: 1px solid #eaedf5;
-      padding: 12px 18px 14px;
-      background: #ffffff;
+      flex: none;
+      display: flex;
+      flex-direction: column;
     }
 
-    .adm-msg-inputbar {
+    .adm-msg-foot {
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: #f8faff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 8px 12px;
+      gap: 17px;
+      padding: 14px 0 18px;
+    }
+
+    .adm-msg-foot .adm-msg-box {
+      flex: 1;
+      min-width: 0;
+      height: 47px;
+      background: #f0ede6;
+      border-color: #777;
+      padding: 0 3px 0 17px;
+    }
+
+    .adm-msg-send {
+      width: 40px !important;
+      height: 40px !important;
+      border-radius: 7px !important;
+      background: #e05a3d !important;
+      color: #fff !important;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .adm-msg-plus {
+      width: 20px !important;
+      height: 20px !important;
+      border-radius: 50% !important;
+      background: #1d2b18 !important;
+      color: #fff !important;
+      font-size: 17px !important;
+      line-height: 18px !important;
+      flex: none;
+      display: grid;
+      place-items: center;
+    }
+
+    @media (max-width: 700px) {
+      .adm-msg-side {
+        width: 74px;
+        padding: 14px 8px 0;
+      }
+
+      .adm-msg-row,
+      .adm-msg-search,
+      .adm-msg-c .u,
+      .adm-msg-meta {
+        display: none;
+      }
+
+      .adm-msg-c {
+        justify-content: center;
+        padding: 0 !important;
+      }
+
+      .adm-msg-main {
+        padding: 0 12px;
+      }
+
+      .adm-msg-head nav {
+        gap: 12px;
+      }
+
+      .adm-msg-foot {
+        gap: 8px;
+      }
     }
 
     /* Employee Leave Monitoring & Sidebar Badge */
@@ -6170,10 +6481,14 @@
     const storedUserEmail = (localStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
     const storedRoleRaw = (localStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
     const isCeoUser = !storedUserEmail || storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
+    // Role-based access (Admin Console page — restricted strictly to team.hynasudio@gmail.com)
+    const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
+    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
+    const isCeoUser = storedUserEmail === 'team.hynasudio@gmail.com';
     if (!isCeoUser) {
-      window.location.replace(HYNA_BASE + 'employee.html');
+      window.location.replace(HYNA_BASE + (storedUserEmail ? 'employee.html' : 'index.html'));
     }
-    const userRole = (storedRoleRaw === 'admin' || storedUserEmail === 'admin@hynastudio.com' || !storedUserEmail) ? 'admin' : 'ceo';
+    const userRole = 'admin';
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
     const switchCeoBtn = document.getElementById('switch-ceo-dashboard-btn');
     if (switchCeoBtn) switchCeoBtn.style.display = (userRole === 'ceo') ? '' : 'none';
@@ -6410,26 +6725,8 @@
                 this.save(parsed);
               }
               if (!parsed.seed_purged_v6) {
-                const removedProjIds = new Set();
-                parsed.projects = (parsed.projects || []).filter(p => {
-                  const pName = (p.name || "").trim().toLowerCase();
-                  const pDesc = (p.description || "").trim().toLowerCase();
-                  const isSeedOrDemo = p.id === "proj_agenta" ||
-                    p.key === "AGENTA" ||
-                    pName === "agentic ai & automation" ||
-                    (pName === "login page" && pDesc === "opening page");
-                  if (isSeedOrDemo && p.id) removedProjIds.add(p.id);
-                  return !isSeedOrDemo;
-                });
-                if (removedProjIds.size) {
-                  parsed.project_members = (parsed.project_members || []).filter(pm => !removedProjIds.has(pm.project_id));
-                  parsed.project_modules = (parsed.project_modules || []).filter(m => !removedProjIds.has(m.project_id));
-                  parsed.module_assignments = (parsed.module_assignments || []).filter(ma => !removedProjIds.has(ma.project_id));
-                  parsed.xp_transactions = (parsed.xp_transactions || []).filter(t => !removedProjIds.has(t.project_id));
-                }
-                parsed.deleted_project_ids = Array.from(new Set([...(parsed.deleted_project_ids || []), "proj_agenta", ...removedProjIds]));
                 parsed.seed_purged_v6 = true;
-                this.save(parsed);
+                this.save(parsed, { skipCloud: true });
               }
               this.seedDefaultCompanyData(parsed);
               return parsed;
@@ -6645,7 +6942,7 @@
         return { project, task };
       },
 
-      createProjectTask(projectId, taskInput, actor) {
+      createProjectTask(projectId, taskInput, actor, opts) {
         const db = this.load();
         const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
@@ -6672,6 +6969,7 @@
           newTask.fileName = taskInput.fileName;
           newTask.fileSize = taskInput.fileSize || "";
           newTask.fileUrl = taskInput.fileUrl || "";
+          newTask.fileAddedBy = (actor && actor.name) || "Admin";
           newTask.uploadedModule = true;
         }
         project.tasks.push(newTask);
@@ -6688,34 +6986,16 @@
         project.completed_tasks = completedCount;
         project.total_tasks = project.tasks.length;
         project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
-        this.save(db, { immediate: true });
+        this.save(db, { immediate: true, skipCloud: Boolean(opts && opts.skipCloud) });
         return newTask;
       },
 
-      deleteProjectTasks(projectId, taskIds, actor) {
-        const db = this.load();
-        const project = this.getProjectOrTaskWorkspace(db, projectId);
-        if (!project) throw new Error("Project not found");
-        const idSet = new Set(Array.isArray(taskIds) ? taskIds : [taskIds]);
-        project.tasks = project.tasks || [];
-        const removed = project.tasks.filter(t => idSet.has(t.id));
-        if (!removed.length) return [];
-        project.tasks = project.tasks.filter(t => !idSet.has(t.id));
-        project.audit_trail = project.audit_trail || [];
-        project.audit_trail.unshift({
-          id: uid("at"),
-          user: (actor && actor.name) || "Lead",
-          action: removed.length === 1
-            ? "Deleted module (" + removed[0].id + "): " + removed[0].summary
-            : "Deleted " + removed.length + " modules: " + removed.map(t => t.id).join(", "),
-          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-        const completedCount = project.tasks.filter(t => t.status === "Completed").length;
-        project.completed_tasks = completedCount;
-        project.total_tasks = project.tasks.length;
-        project.progress = project.tasks.length > 0 ? Math.round((completedCount / project.tasks.length) * 100) : 0;
-        this.save(db);
-        return removed;
+      async deleteProjectTasks(projectId, taskIds) {
+        const ids = (Array.isArray(taskIds) ? taskIds : [taskIds]).filter(Boolean);
+        if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.softDeleteProjectTasks !== "function") {
+          throw new Error("Project task archive service is unavailable");
+        }
+        return await HynaSupabase.softDeleteProjectTasks(projectId, ids);
       },
 
       addProjectMilestone(projectId, milestoneInput, actor) {
@@ -6884,19 +7164,14 @@
         const storedId = localStorage.getItem("hyna_user_id") || "";
         const storedName = localStorage.getItem("hyna_user_name") || "";
 
-        const isCeo = storedRole === "ceo" ||
-          storedRole === "admin" ||
-          email === "vigneshvelappan73051@gmail.com" ||
-          email === "ceo@hynastudio.com" ||
-          email === "admin@hynastudio.com" ||
-          storedId === "ceo";
+        const isCeo = email === "team.hynasudio@gmail.com";
 
         if (isCeo) {
           return {
-            id: "ceo",
-            role: "ceo",
-            email: email || "vigneshvelappan73051@gmail.com",
-            name: (email === "vigneshvelappan73051@gmail.com" ? "Vignesh (CEO)" : (storedName || "CEO / Admin"))
+            id: "admin",
+            role: "admin",
+            email: "team.hynasudio@gmail.com",
+            name: storedName || "Admin"
           };
         }
 
@@ -6928,7 +7203,7 @@
       isAdmin(actor) {
         if (!actor) return false;
         const em = (actor.email || "").trim().toLowerCase();
-        return actor.role === "ceo" || actor.role === "admin" || em === "vigneshvelappan73051@gmail.com" || em === "ceo@hynastudio.com" || em === "admin@hynastudio.com" || actor.id === "ceo";
+        return em === "team.hynasudio@gmail.com";
       },
 
       assertAdmin(actor) {
@@ -7216,7 +7491,7 @@
         this.assertAdmin(actor);
         const db = this.load();
         const now = new Date().toISOString();
-        const projectId = uid("p");
+        const projectId = payload.id || uid("p");
         const priorityColor = payload.priority === "High" ? "#ef4444" : payload.priority === "Medium" ? "#f59e0b" : "#3b82f6";
 
         const uniqueMembers = Array.from(new Set(payload.memberIds && payload.memberIds.length ? payload.memberIds : (payload.leadId ? [payload.leadId] : [])));
@@ -7317,7 +7592,7 @@
         });
 
         this.recalculateProjectProgressInDB(db, projectId);
-        this.save(db);
+        this.save(db, { skipCloud: true });
         return project;
       },
 
@@ -7437,17 +7712,10 @@
 
       deleteProject(projectId, actor) {
         this.assertAdmin(actor);
-        const db = this.load();
-        db.deleted_project_ids = db.deleted_project_ids || [];
-        if (!db.deleted_project_ids.includes(projectId)) {
-          db.deleted_project_ids.push(projectId);
+        if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.softDeleteProject !== "function") {
+          throw new Error("Project archive service is unavailable");
         }
-        db.projects = db.projects.filter(p => p.id !== projectId);
-        db.project_members = db.project_members.filter(pm => pm.project_id !== projectId);
-        db.project_modules = db.project_modules.filter(m => m.project_id !== projectId);
-        db.module_assignments = db.module_assignments.filter(ma => ma.project_id !== projectId);
-        db.xp_transactions = db.xp_transactions.filter(t => t.project_id !== projectId);
-        this.save(db);
+        return HynaSupabase.softDeleteProject(projectId);
       },
 
       addModule(projectId, modInput, actor) {
@@ -11439,96 +11707,148 @@
         }
         const emps = db.employees || [];
         const activeChan = window._hynaActiveChatChannel || "globe";
+        const searchQ = (window._hynaChatSearchQuery || "").trim().toLowerCase();
+        const myName = (sessionStorage.getItem('hyna_user_name') || 'Admin').trim();
         const dmEmp = activeChan.startsWith("dm:") ? emps.find(e => e.id === activeChan.slice(3)) : null;
         const chanTitle = dmEmp ? dmEmp.name : "Globe Chat";
-        const chanSub = dmEmp ? (dmEmp.designation || dmEmp.email || "Direct workspace message") : "All workspace members";
+        const chanSub = dmEmp ? (dmEmp.designation || dmEmp.email || "Active") : "All workspace members";
 
-        const threadMsgs = msgs.filter(m => {
-          const ch = m.channel || "globe";
-          return ch === activeChan;
-        });
+        const threadMsgs = msgs.filter(m => (m.channel || "globe") === activeChan);
 
-        const globeSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
-        const clipSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
-        const smileSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`;
-        const sendSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+        const avPalette = [
+          ["#c9ecc9", "#2b201c", "#f1c3a0"],
+          ["#cfe6f7", "#9aa4ab", "#f3c9a8"],
+          ["#f8cccc", "#b23a2c", "#b97c5a"],
+          ["#dedede", "#77716b", "#e8b695"],
+          ["#f8d3dc", "#7a3e28", "#f1c3a0"],
+          ["#e2d4f7", "#3a2a25", "#f1c3a0"]
+        ];
+        const renderChatAvatar = (idx, isLive, isGlobe) => {
+          if (isGlobe) {
+            return `<span class="adm-msg-av${isLive ? ' live' : ''}" style="background:#f6ffb8;border:1px solid #222"><svg viewBox="0 0 36 36" style="width:20px;height:20px;fill:none;stroke:#1c1c1c;stroke-width:1.8"><circle cx="18" cy="18" r="11"/><line x1="7" y1="18" x2="29" y2="18"/><path d="M18 7a16 16 0 0 1 4.5 11A16 16 0 0 1 18 29a16 16 0 0 1-4.5-11A16 16 0 0 1 18 7z"/></svg></span>`;
+          }
+          const pal = avPalette[Math.abs(idx) % avPalette.length];
+          return `<span class="adm-msg-av${isLive ? ' live' : ''}" style="background:${pal[0]}"><svg viewBox="0 0 36 36"><circle cx="18" cy="17" r="11" fill="${pal[1]}"/><circle cx="18" cy="20" r="8.5" fill="${pal[2]}"/><path d="M9 17q2-11 9-10t9 10q-9-6-18 0" fill="${pal[1]}"/><path d="M15 19h.1M21 19h.1" style="stroke:#222;stroke-width:2"/><path d="M15 24q3 2 6 0" style="stroke:#7a3b30;stroke-width:1.2;fill:none"/></svg></span>`;
+        };
+
+        const contacts = [
+          {
+            key: "globe",
+            name: "Globe Chat",
+            sub: "All workspace members",
+            idx: -1,
+            isGlobe: true,
+            online: true
+          },
+          ...emps.map((e, idx) => ({
+            key: "dm:" + e.id,
+            name: e.name || "Team Member",
+            sub: e.designation || e.email || "Direct message",
+            idx,
+            isGlobe: false,
+            online: true
+          }))
+        ].filter(c => !searchQ || c.name.toLowerCase().includes(searchQ) || c.sub.toLowerCase().includes(searchQ));
+
+        const activeContactIdx = dmEmp ? emps.findIndex(e => e.id === dmEmp.id) : -1;
+
+        const clipSvg = `<svg class="ic" viewBox="0 0 24 24"><path d="m18 10-7 7a4 4 0 0 1-6-6l8-8a3 3 0 0 1 4 4l-8 8a1 1 0 0 1-2-2l7-7"/></svg>`;
 
         root.innerHTML = `
           <div class="adm-msg-shell">
             <aside class="adm-msg-side">
-              <div style="font-size:15.5px;font-weight:800;color:#0f1230;padding:4px 8px 14px">Messages</div>
-
-              <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#64748b;padding:4px 8px 6px">PUBLIC</div>
-              <button type="button" class="adm-msg-chan ${activeChan === 'globe' ? 'active' : ''}" data-chat-chan="globe">
-                ${globeSvg}
-                <span>Globe Chat</span>
-              </button>
-
-              <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#64748b;padding:14px 8px 6px">DIRECT MESSAGES</div>
-              ${emps.length ? emps.map(e => {
-          const key = "dm:" + e.id;
-          const init = (e.name || "U").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
-          return `
-                  <button type="button" class="adm-msg-chan ${activeChan === key ? 'active' : ''}" data-chat-chan="${esc(key)}">
-                    <span style="width:24px;height:24px;border-radius:50%;background:${e.avatarBg || '#eef2ff'};color:${e.avatarColor || '#2f5bff'};font-size:10px;font-weight:800;display:grid;place-items:center;flex-shrink:0">${esc(init)}</span>
-                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>
-                  </button>
-                `;
-        }).join("") : `<div class="sub" style="padding:4px 8px;font-size:11.5px">No team members yet</div>`}
+              <div class="adm-msg-row">
+                <h1>Chat</h1>
+                <button type="button" id="adm-msg-more-btn" aria-label="More"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11h.1M11 11h.1M18 11h.1" stroke-width="3"/></svg></button>
+                <button type="button" id="adm-msg-new-btn" aria-label="New chat"><svg class="ic" viewBox="0 0 24 24"><path d="M11 3H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M8 14l1-4 8-8 3 3-8 8z"/></svg></button>
+              </div>
+              <label class="adm-msg-box adm-msg-search">
+                <svg class="ic" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 4 4"/></svg>
+                <input id="adm-msg-q" placeholder="Search messages" value="${esc(window._hynaChatSearchQuery || '')}">
+              </label>
+              <div class="adm-msg-list" id="adm-msg-list">
+                ${contacts.map(c => {
+                  const chMsgs = msgs.filter(m => (m.channel || "globe") === c.key);
+                  const last = chMsgs.length ? chMsgs[chMsgs.length - 1] : null;
+                  const preview = last ? (last.text || (last.attachment ? "Attached " + last.attachment : c.sub)) : c.sub;
+                  const timeStr = last && last.at ? last.at : "";
+                  return `
+                    <button type="button" class="adm-msg-c ${activeChan === c.key ? 'on' : ''}" data-chat-chan="${esc(c.key)}">
+                      ${renderChatAvatar(c.idx, c.online, c.isGlobe)}
+                      <div class="u${chMsgs.length ? ' unread' : ''}">
+                        <b>${esc(c.name)}</b>
+                        <small>${esc(preview)}</small>
+                      </div>
+                      <span class="adm-msg-meta">
+                        ${chMsgs.length ? `<span class="adm-msg-badge">${chMsgs.length > 99 ? '99+' : chMsgs.length}</span>` : '<span></span>'}
+                        <span>${esc(timeStr)}</span>
+                      </span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
             </aside>
 
             <section class="adm-msg-main">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-bottom:1px solid #eaedf5;background:#ffffff">
-                <div style="display:flex;align-items:center;gap:10px">
-                  <div style="width:32px;height:32px;border-radius:10px;background:#eef2ff;color:#2f5bff;display:grid;place-items:center;flex-shrink:0">
-                    ${globeSvg}
-                  </div>
-                  <div>
-                    <div style="font-size:14.5px;font-weight:800;color:#0f1230">${esc(chanTitle)}</div>
-                    <div class="sub" style="font-size:11.5px">${esc(chanSub)}</div>
-                  </div>
+              <div class="adm-msg-head">
+                ${renderChatAvatar(activeContactIdx, false, !dmEmp)}
+                <div>
+                  <b>${esc(chanTitle)}</b>
+                  <small>Active · ${esc(chanSub)}</small>
                 </div>
-                ${threadMsgs.length ? `<button type="button" class="pill er" id="adm-msg-clear-btn" style="padding:5px 12px;font-size:11.5px;font-weight:700">Clear Chat</button>` : ''}
+                <nav>
+                  ${threadMsgs.length ? `<button type="button" class="pill er" id="adm-msg-clear-btn" style="padding:5px 12px;font-size:11.5px;font-weight:700">Clear Chat</button>` : ''}
+                  <button type="button" aria-label="Call" title="Audio call"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h3l2 5-2 1c1 3 2 4 5 5l1-2 5 2v3c0 1-1 2-2 2C9 19 3 13 3 5c0-1 1-2 2-2M13 3c3 0 6 3 6 6M13 6c2 0 3 1 3 3"/></svg></button>
+                  <button type="button" aria-label="Video call" title="Video call"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="11" rx="3"/><path d="m15 10 5-3v9l-5-3"/></svg></button>
+                  <button type="button" aria-label="Info" title="Channel info"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="9"/><path d="M11 10v5M11 7h.1"/></svg></button>
+                </nav>
               </div>
 
               <div class="adm-msg-feed" id="adm-msg-feed">
-                ${threadMsgs.length ? threadMsgs.map(m => `
-                  <div style="display:flex;align-items:flex-start;gap:10px;max-width:78%">
-                    <div style="width:30px;height:30px;border-radius:50%;background:#eef2ff;color:#2f5bff;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0">
-                      ${esc((m.sender || 'A')[0].toUpperCase())}
+                ${threadMsgs.length ? threadMsgs.map(m => {
+                  const senderName = String(m.sender || m.from || 'Admin').trim();
+                  const isMe = senderName.toLowerCase() === myName.toLowerCase() || senderName.toLowerCase() === 'admin';
+                  const empIdx = emps.findIndex(e => (e.name || '').toLowerCase() === senderName.toLowerCase());
+                  const delBtnHtml = `<button type="button" class="adm-msg-del" data-msg-del="${esc(m.id || '')}" title="Delete message">✕</button>`;
+                  const attachHtml = m.attachment ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;background:#fff;border:1px solid #d5d0c5;color:#1c1c1c;font-size:11.5px;font-weight:600">${clipSvg} ${esc(m.attachment)}</div>` : '';
+                  if (isMe) {
+                    return `
+                      <span class="adm-msg-t">${esc(m.at || '')}${delBtnHtml}</span>
+                      <div class="adm-msg-b me">${esc(m.text)}${attachHtml}</div>
+                    `;
+                  }
+                  return `
+                    <div class="adm-msg-who">
+                      ${renderChatAvatar(empIdx >= 0 ? empIdx : 0, false, false)}
+                      <b>${esc(senderName)}</b>
+                      <time>${esc(m.at || '')}</time>
+                      ${delBtnHtml}
                     </div>
-                    <div style="background:#f8faff;border:1px solid #e6eaf4;border-radius:14px;padding:10px 14px">
-                      <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
-                        <strong style="font-size:12.5px;color:#0f1230">${esc(m.sender || 'Admin')}</strong>
-                        <span class="sub" style="font-size:11px">${esc(m.at || '')}</span>
-                        <button type="button" data-msg-del="${esc(m.id || '')}" title="Delete message" style="margin-left:auto;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;line-height:1;padding:0 2px">✕</button>
-                      </div>
-                      <div style="font-size:13.5px;color:#1e293b;white-space:pre-wrap;line-height:1.45">${esc(m.text)}</div>
-                      ${m.attachment ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;background:#eef2ff;color:#2f5bff;font-size:11.5px;font-weight:700">${clipSvg} ${esc(m.attachment)}</div>` : ''}
-                    </div>
-                  </div>
-                `).join("") : `
-                  <div style="margin:auto;text-align:center;color:#64748b;font-size:13.5px;font-weight:500">
+                    <div class="adm-msg-b">${esc(m.text)}${attachHtml}</div>
+                  `;
+                }).join("") : `
+                  <div style="margin:auto;text-align:center;color:#8b8b86;font-size:13.5px;font-weight:500">
                     No messages yet. Say hello! 👋
                   </div>
                 `}
               </div>
 
               <div class="adm-msg-composer">
-                <div id="adm-msg-emoji-bar" style="display:none;gap:6px;margin-bottom:8px;flex-wrap:wrap">
-                  ${['👋', '👍', '🎉', '🚀', '✅', '💡'].map(em => `<button type="button" class="pill" data-msg-emoji="${em}" style="padding:4px 10px;font-size:14px">${em}</button>`).join("")}
+                <div id="adm-msg-emoji-bar" style="display:none;gap:6px;padding-top:6px;flex-wrap:wrap">
+                  ${['🙂', '👋', '👍', '🎉', '🚀', '✅', '💡'].map(em => `<button type="button" class="pill" data-msg-emoji="${em}" style="padding:4px 10px;font-size:14px;background:#f0ede6;border-radius:8px">${em}</button>`).join("")}
                 </div>
-                <div class="adm-msg-inputbar">
-                  <label for="adm-msg-file-inp" title="Attach file" style="color:#64748b;cursor:pointer;display:grid;place-items:center">${clipSvg}</label>
+                <footer class="adm-msg-foot">
+                  <button type="button" class="adm-msg-plus" id="adm-msg-plus-btn" aria-label="Add">+</button>
+                  <label for="adm-msg-file-inp" title="Attach file" style="color:#1c1c1c;cursor:pointer;display:grid;place-items:center">${clipSvg}</label>
                   <input id="adm-msg-file-inp" type="file" style="display:none">
-                  <textarea id="admin-msg-input" rows="1" placeholder="Message ${esc(chanTitle)}..." style="flex:1;border:none;outline:none;background:transparent;font:inherit;font-size:13.5px;color:#0f1230;resize:none;line-height:1.4;max-height:90px"></textarea>
-                  <button type="button" id="adm-msg-emoji-toggle" title="Insert emoji" style="background:none;border:none;color:#64748b;cursor:pointer;display:grid;place-items:center">${smileSvg}</button>
-                  <button type="button" id="admin-msg-send" title="Send message" style="background:#2f5bff;border:none;color:#ffffff;width:32px;height:32px;border-radius:9px;cursor:pointer;display:grid;place-items:center">${sendSvg}</button>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#64748b;padding:7px 2px 0">
-                  <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for newline</span>
-                  <span style="display:inline-flex;align-items:center;gap:5px;font-weight:600;color:#10b981"><span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>Live synchronized</span>
-                </div>
+                  <label for="adm-msg-img-inp" title="Attach image" style="color:#1c1c1c;cursor:pointer;display:grid;place-items:center"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="16" height="16" rx="4"/><circle cx="8" cy="8" r="1"/><path d="m4 17 6-5 3 3 3-2 3 3"/></svg></label>
+                  <input id="adm-msg-img-inp" type="file" accept="image/*" style="display:none">
+                  <form class="adm-msg-box" id="adm-msg-form">
+                    <input id="admin-msg-input" placeholder="Write your message..." autocomplete="off">
+                    <button type="button" aria-label="Emoji" id="adm-msg-emoji-toggle"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M8 13q3 3 6 0M8 9h.1M14 9h.1"/></svg></button>
+                    <button type="submit" class="adm-msg-send" id="admin-msg-send" aria-label="Send"><svg class="ic" viewBox="0 0 24 24"><path d="m3 10 16-7-6 16-3-6zM10 13l9-10"/></svg></button>
+                  </form>
+                </footer>
               </div>
             </section>
           </div>
@@ -11545,7 +11865,7 @@
             sender: localStorage.getItem('hyna_user_name') || 'Admin',
             text: text || `Attached ${pendingAttachment}`,
             attachment: pendingAttachment || "",
-            at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            at: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
           });
           localStorage.setItem('hyna_admin_messages', JSON.stringify(msgs));
           if (typeof HynaSupabase !== "undefined") HynaSupabase.syncMessages(msgs);
@@ -11561,23 +11881,39 @@
           };
         });
 
-        const sendBtn = document.getElementById('admin-msg-send');
-        const inp = document.getElementById('admin-msg-input');
-        if (sendBtn) sendBtn.onclick = sendCurrentMessage;
-        if (inp) inp.addEventListener('keydown', ev => {
-          if (ev.key === 'Enter' && !ev.shiftKey) {
-            ev.preventDefault();
-            sendCurrentMessage();
+        const searchInp = document.getElementById("adm-msg-q");
+        if (searchInp) searchInp.oninput = () => {
+          window._hynaChatSearchQuery = searchInp.value || "";
+          const pos = searchInp.selectionStart;
+          renderAdminModule('message', 'Message');
+          const nextSearch = document.getElementById("adm-msg-q");
+          if (nextSearch) {
+            nextSearch.focus();
+            if (typeof pos === "number") nextSearch.setSelectionRange(pos, pos);
           }
-        });
+        };
+
+        const newChatBtn = document.getElementById("adm-msg-new-btn");
+        if (newChatBtn) newChatBtn.onclick = () => {
+          const inpEl = document.getElementById("admin-msg-input");
+          if (inpEl) inpEl.focus();
+        };
+
+        const msgForm = document.getElementById("adm-msg-form");
+        const inp = document.getElementById('admin-msg-input');
+        if (msgForm) msgForm.onsubmit = ev => {
+          ev.preventDefault();
+          sendCurrentMessage();
+        };
 
         const emojiToggle = document.getElementById("adm-msg-emoji-toggle");
         const emojiBar = document.getElementById("adm-msg-emoji-bar");
-        if (emojiToggle && emojiBar) {
-          emojiToggle.onclick = () => {
-            emojiBar.style.display = emojiBar.style.display === "flex" ? "none" : "flex";
-          };
-        }
+        const plusBtn = document.getElementById("adm-msg-plus-btn");
+        const toggleEmojiBar = () => {
+          if (emojiBar) emojiBar.style.display = emojiBar.style.display === "flex" ? "none" : "flex";
+        };
+        if (emojiToggle) emojiToggle.onclick = toggleEmojiBar;
+        if (plusBtn) plusBtn.onclick = toggleEmojiBar;
         document.querySelectorAll("[data-msg-emoji]").forEach(eb => {
           eb.onclick = () => {
             if (inp) {
@@ -11589,6 +11925,14 @@
 
         const msgFileInp = document.getElementById("adm-msg-file-inp");
         if (msgFileInp) msgFileInp.onchange = ev => {
+          const f = ev.target.files && ev.target.files[0];
+          if (f) {
+            pendingAttachment = f.name;
+            sendCurrentMessage();
+          }
+        };
+        const msgImgInp = document.getElementById("adm-msg-img-inp");
+        if (msgImgInp) msgImgInp.onchange = ev => {
           const f = ev.target.files && ev.target.files[0];
           if (f) {
             pendingAttachment = f.name;
@@ -13726,6 +14070,11 @@
       if (el) el.classList.remove("hide");
       if (id === "dashboard") {
         initDashboardView();
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.loadProjectModules === "function") {
+          Promise.resolve().then(() => HynaSupabase.loadProjectModules()).then(result => {
+            if (!result.ok) toast("Could not refresh project modules: " + (result.error || "database error"), "er");
+          }).catch(err => toast("Could not refresh project modules: " + (err.message || String(err)), "er"));
+        }
       }
       if (id === "other") {
         if (k === "tasks") {
@@ -14758,6 +15107,13 @@ Enterprise Administration Team`;
         }
         if (typeof HynaDB === "undefined") return;
         const res = HynaDB.sendEmployeeInvitation(email);
+        if (res && res.email && res.tempPassword && typeof HynaSecurity !== "undefined" && typeof HynaSecurity.provisionEmployeeAuth === "function") {
+          HynaSecurity.provisionEmployeeAuth(res.email, res.tempPassword, res.name).then(authProvision => {
+            if (authProvision && !authProvision.ok && authProvision.error) {
+              toast("Auth account note: " + authProvision.error);
+            }
+          }).catch(() => { });
+        }
         renderEmployees();
 
         const { subject: emailSubject, body: emailBody, html: emailHtml } = buildInviteEmailContent(res);
@@ -15589,6 +15945,11 @@ Enterprise Administration Team`;
       activeProjectId = projectId;
       currentWorkspaceTab = "board";
       renderProjectsSection();
+      if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.loadProjectModules === "function") {
+        HynaSupabase.loadProjectModules(projectId).then(result => {
+          if (!result.ok) toast("Could not refresh project modules: " + (result.error || "database error"), "er");
+        }).catch(err => toast("Could not refresh project modules: " + (err.message || String(err)), "er"));
+      }
     }
 
     function closeProjectWorkspace() {
@@ -15608,37 +15969,40 @@ Enterprise Administration Team`;
         box.classList.remove("wide");
         box.innerHTML = `
           <div class="hd" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px">
-            <h2 style="color:var(--er);display:flex;align-items:center;gap:8px"><span>🗑</span> Delete Project</h2>
+            <h2 style="color:var(--er);display:flex;align-items:center;gap:8px"><span>🗑</span> Archive Project</h2>
             <button class="pill" onclick="closeModal()">✕</button>
           </div>
           <div style="margin-bottom:18px">
             <p style="font-size:14px;color:var(--tx);margin:0 0 10px 0">
-              Are you sure you want to permanently delete <b>"${esc(projectName)}"</b>?
+              Are you sure you want to archive <b>"${esc(projectName)}"</b>?
             </p>
             <p class="sub" style="font-size:12px;color:var(--mu);margin:0">
-              This will remove all associated module issues, kanban cards, milestone roadmap targets, and team allocations. This action cannot be undone.
+              The project will be hidden from active workspaces. Its records and files will be retained for administrator recovery.
             </p>
           </div>
           <div class="top" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px">
             <button class="pill" onclick="closeModal()">Cancel</button>
-            <button class="pill er" style="background:#dc2626;color:#ffffff;border:none;padding:8px 18px;font-weight:700" onclick="executeDeleteProject('${projectId}', '${esc(projectName)}')">Permanently Delete</button>
+            <button class="pill er" style="background:#dc2626;color:#ffffff;border:none;padding:8px 18px;font-weight:700" onclick="executeDeleteProject('${projectId}', '${esc(projectName)}')">Archive Project</button>
           </div>
         `;
         $("#modal-layer").classList.remove("hide");
       } else {
-        if (confirm("Are you sure you want to permanently delete project \"" + projectName + "\"?")) {
+        if (confirm("Are you sure you want to archive project \"" + projectName + "\"?")) {
           executeDeleteProject(projectId, projectName);
         }
       }
     }
 
-    function executeDeleteProject(projectId, projectName) {
+    async function executeDeleteProject(projectId, projectName) {
       const actor = HynaDB.resolveCurrentUser();
       try {
-        HynaDB.deleteProject(projectId, actor);
+        const archived = await HynaDB.deleteProject(projectId, actor);
+        if (!archived.ok) throw new Error(archived.error || "Project could not be archived");
+        const refreshed = await HynaSupabase.pullFromCloud();
+        if (!refreshed.ok) throw new Error(refreshed.error || "Project was archived but the view could not refresh");
         if (typeof closeModal === "function") closeModal();
         activeProjectId = null;
-        toast("Project \"" + projectName + "\" successfully deleted");
+        toast("Project \"" + projectName + "\" archived");
         renderProjectsSection();
       } catch (err) {
         toast("Error deleting project: " + err.message);
@@ -15776,10 +16140,11 @@ Enterprise Administration Team`;
         : (db.projects || []).find(pr => pr.id === projectId);
       const task = proj && Array.isArray(proj.tasks) ? proj.tasks.find(t => t.id === taskId) : null;
       if (!task || !task.completionFileName) { toast("Completion file not found"); return; }
-      let fileUrl = task.completionFileUrl || (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || "";
-      if (!fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
+      let fileUrl = (window._hynaCompletionFileUrls && window._hynaCompletionFileUrls[projectId + "__" + taskId]) || task.completionFileUrl || "";
+      if ((!fileUrl || /^storage:\/\//i.test(fileUrl)) && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchCompletionFileUrl === "function") {
         try { fileUrl = await HynaSupabase.fetchCompletionFileUrl(projectId, taskId); } catch (e) { }
       }
+      if (/^storage:\/\//i.test(fileUrl)) fileUrl = "";
       if (!fileUrl) {
         toast(`File "${task.completionFileName}" metadata saved (no inline payload)`);
         return;
@@ -15820,15 +16185,18 @@ Enterprise Administration Team`;
     function saveModuleCreatorDraft(projectId) {
       if (!projectId) return;
       const titleEl = document.getElementById("ws-new-task-title");
+      const descriptionEl = document.getElementById("ws-new-task-description");
       const typeEl = document.getElementById("ws-new-task-type");
       const prioEl = document.getElementById("ws-new-task-priority");
       const assignEl = document.getElementById("ws-new-task-assignee");
       const prev = window._hynaModuleCreatorDraft[projectId] || {};
       window._hynaModuleCreatorDraft[projectId] = {
         title: titleEl ? titleEl.value : (prev.title || ""),
+        description: descriptionEl ? descriptionEl.value : (prev.description || ""),
         type: typeEl ? typeEl.value : (prev.type || "Task"),
         priority: prioEl ? prioEl.value : (prev.priority || "Medium"),
-        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned")
+        assignee: assignEl ? assignEl.value : (prev.assignee || "Unassigned"),
+        moduleId: prev.moduleId || ""
       };
     }
 
@@ -15836,10 +16204,12 @@ Enterprise Administration Team`;
       const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || null;
       if (!draft) return;
       const titleEl = document.getElementById("ws-new-task-title");
+      const descriptionEl = document.getElementById("ws-new-task-description");
       const typeEl = document.getElementById("ws-new-task-type");
       const prioEl = document.getElementById("ws-new-task-priority");
       const assignEl = document.getElementById("ws-new-task-assignee");
       if (titleEl && draft.title !== undefined) titleEl.value = draft.title;
+      if (descriptionEl && draft.description !== undefined) descriptionEl.value = draft.description;
       if (typeEl && draft.type) typeEl.value = draft.type;
       if (prioEl && draft.priority) prioEl.value = draft.priority;
       if (assignEl && draft.assignee) {
@@ -15859,6 +16229,7 @@ Enterprise Administration Team`;
       }
       const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
       const titleVal = (document.getElementById("ws-new-task-title")?.value ?? draft.title ?? "").trim();
+      const descriptionVal = (document.getElementById("ws-new-task-description")?.value ?? draft.description ?? "").trim();
       const typeVal = document.getElementById("ws-new-task-type")?.value || draft.type || "Task";
       const prioVal = document.getElementById("ws-new-task-priority")?.value || draft.priority || "Medium";
       const assignVal = document.getElementById("ws-new-task-assignee")?.value || draft.assignee || "Unassigned";
@@ -15879,6 +16250,7 @@ Enterprise Administration Team`;
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding-top:8px;border-top:1px solid #ede9fe;font-size:12px">
             <div><span style="color:#64748b;font-weight:600">Title:</span> <b style="color:#0f1230">${esc(titleVal || staged[0].file.name)}</b></div>
+            <div><span style="color:#64748b;font-weight:600">Description:</span> <b style="color:#0f1230">${esc(descriptionVal || "—")}</b></div>
             <div><span style="color:#64748b;font-weight:600">Type:</span> <b style="color:#0f1230">${esc(typeVal)}</b></div>
             <div><span style="color:#64748b;font-weight:600">Priority:</span> <b style="color:#0f1230">${esc(prioVal)}</b></div>
             <div><span style="color:#64748b;font-weight:600">Assign:</span> <b style="color:#0f1230">${esc(assignVal)}</b></div>
@@ -15895,95 +16267,112 @@ Enterprise Administration Team`;
     }
 
     async function quickCreateModuleIssue(projectId) {
-      const actor = HynaDB.resolveCurrentUser();
+      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
+        await window._hynaStagedModulePromises[projectId];
+      }
+      if (typeof HynaSupabase === "undefined" || typeof HynaSupabase.createModuleWithAttachments !== "function") {
+        toast("Module persistence service is unavailable. Reload the page or contact an administrator.");
+        return;
+      }
+      const ready = await HynaSupabase.waitForInitialization();
+      if (!ready.ok) {
+        toast("Could not load project data from Supabase: " + (ready.error || "initialization failed"));
+        return;
+      }
       const db = HynaDB.load();
       const proj = (typeof HynaDB.getProjectOrTaskWorkspace === "function")
         ? HynaDB.getProjectOrTaskWorkspace(db, projectId)
         : (db.projects || []).find(pr => pr.id === projectId);
+      if (!proj) {
+        toast("Invalid project ID. Reload the project and try again.");
+        return;
+      }
       if (!canActorManageKanban(proj)) {
         toast("Only Team Lead or Admin can create modules");
         return;
       }
-      if (window._hynaStagedModulePromises && window._hynaStagedModulePromises[projectId]) {
-        try { await window._hynaStagedModulePromises[projectId]; } catch (e) { }
-      }
       const titleInput = document.getElementById("ws-new-task-title");
+      const descriptionInput = document.getElementById("ws-new-task-description");
       const typeInput = document.getElementById("ws-new-task-type");
       const priorityInput = document.getElementById("ws-new-task-priority");
       const assigneeInput = document.getElementById("ws-new-task-assignee");
-      const draft = (window._hynaModuleCreatorDraft && window._hynaModuleCreatorDraft[projectId]) || {};
-
-      const summary = ((titleInput && titleInput.value ? titleInput.value : "") || draft.title || "").trim();
       const staged = (window._hynaStagedModuleFiles && window._hynaStagedModuleFiles[projectId]) || [];
-
-      if (!summary && !staged.length) {
-        toast("Module title or uploaded file is required");
+      const drafts = window._hynaModuleCreatorDraft || (window._hynaModuleCreatorDraft = {});
+      const draft = drafts[projectId] || (drafts[projectId] = {});
+      const title = ((titleInput && titleInput.value) || draft.title || (staged[0] && staged[0].file && staged[0].file.name) || "").trim();
+      if (!title) {
+        toast("Module title is required");
         if (titleInput) titleInput.focus();
         return;
       }
-
       const type = (typeInput && typeInput.value) || draft.type || "Task";
       const priority = (priorityInput && priorityInput.value) || draft.priority || "Medium";
       const assigneeName = (assigneeInput && assigneeInput.value) || draft.assignee || "Unassigned";
-      const assigneeRole = assigneeName.includes("Intern") ? "Intern" : "Engineer";
-
+      const assignee = assigneeName === "Unassigned" ? null : (db.employees || []).find(employee =>
+        String(employee.name || "").trim().toLowerCase() === assigneeName.trim().toLowerCase()
+      );
+      if (assigneeName !== "Unassigned" && !assignee) {
+        toast("Selected assignee could not be matched to an employee record. Refresh the project member list.");
+        return;
+      }
+      const nextModuleId = () => {
+        const key = proj.key || "PROJ";
+        const ids = (db.projects || []).flatMap(project => project.tasks || []).map(task => String(task.id || ""));
+        const max = ids.reduce((value, id) => {
+          if (!id.startsWith(key + "-")) return value;
+          const match = id.match(/\d+/);
+          return match ? Math.max(value, Number(match[0])) : value;
+        }, 100);
+        return key + "-" + (max + 1);
+      };
+      let moduleId = draft.moduleId || nextModuleId();
+      draft.moduleId = moduleId;
       try {
-        if (staged.length) {
-          const created = [];
-          staged.forEach(item => {
-            const taskSummary = (staged.length === 1 && summary) ? summary : (summary ? `${summary} — ${item.file.name}` : item.file.name);
-            let newTask;
-            try {
-              newTask = HynaDB.createProjectTask(projectId, {
-                summary: taskSummary,
-                type,
-                priority,
-                assignee: assigneeName,
-                assigneeRole,
-                fileName: item.file.name,
-                fileSize: item.sizeLabel,
-                fileUrl: item.fileUrl,
-                uploadedModule: true
-              }, actor);
-            } catch (quotaErr) {
-              newTask = HynaDB.createProjectTask(projectId, {
-                summary: taskSummary,
-                type,
-                priority,
-                assignee: assigneeName,
-                assigneeRole,
-                fileName: item.file.name,
-                fileSize: item.sizeLabel,
-                fileUrl: "",
-                uploadedModule: true
-              }, actor);
+        let result = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          result = await HynaSupabase.createModuleWithAttachments(projectId, {
+            id: moduleId,
+            title,
+            description: ((descriptionInput && descriptionInput.value) || draft.description || "").trim(),
+            type,
+            priority,
+            status: "To Do",
+            assignee: assigneeName,
+            assignee_id: assignee ? assignee.id : null
+          }, staged);
+          if (result.ok || result.error !== "module_id_conflict") break;
+          delete draft.moduleId;
+          const baseId = nextModuleId();
+          moduleId = baseId + "-" + Math.floor(Date.now() % 100000).toString(36) + (attempt > 0 ? attempt : "");
+          draft.moduleId = moduleId;
+        }
+        if (!result.ok) {
+          if (result.moduleCreated) {
+            draft.moduleId = result.moduleId || moduleId;
+            const refreshed = await HynaSupabase.loadProjectModules(projectId);
+            if (!refreshed.ok) {
+              toast((result.error || "Module operation failed") + " Dashboard refresh also failed: " + (refreshed.error || "unknown error"));
+              return;
             }
-            if (item.fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.upsertModuleFile === "function") {
-              HynaSupabase.upsertModuleFile(projectId, newTask.id, item.file.name, item.sizeLabel, item.fileUrl, actor.name || "Admin").catch(() => { });
-            }
-            created.push(newTask);
-          });
-          window._hynaStagedModuleFiles[projectId] = [];
-          delete window._hynaModuleCreatorDraft[projectId];
-          if (titleInput) titleInput.value = "";
-          toast(created.length === 1 ? `Created module ${created[0].id} (${staged[0].file.name})` : `Created ${created.length} modules`);
-          refreshActiveWorkspace(projectId);
+          } else {
+            delete draft.moduleId;
+          }
+          toast(result.error || "Module could not be saved");
+          if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
+          else if (typeof renderProjectDetail === "function") renderProjectDetail(projectId);
           return;
         }
-
-        const newTask = HynaDB.createProjectTask(projectId, {
-          summary,
-          type,
-          priority,
-          assignee: assigneeName,
-          assigneeRole
-        }, actor);
+        window._hynaStagedModuleFiles[projectId] = [];
         delete window._hynaModuleCreatorDraft[projectId];
-        toast("Created module " + newTask.id);
         if (titleInput) titleInput.value = "";
-        refreshActiveWorkspace(projectId);
+        if (descriptionInput) descriptionInput.value = "";
+        toast("Created module " + result.moduleId + (result.linkedCount
+          ? " with " + result.linkedCount + " attached file" + (result.linkedCount === 1 ? "" : "s")
+          : ""));
+        if (typeof refreshActiveWorkspace === "function") refreshActiveWorkspace(projectId);
+        else if (typeof renderProjectDetail === "function") renderProjectDetail(projectId);
       } catch (err) {
-        toast("Error: " + err.message);
+        toast("Module creation failed: " + (err && err.message ? err.message : String(err)));
       }
     }
 
@@ -16007,20 +16396,22 @@ Enterprise Administration Team`;
       }
 
       const readPromise = Promise.all(files.map(file => new Promise(resolve => {
+        const attachmentId = uid("att");
         const sizeLabel = file.size >= 1048576
           ? `${(file.size / 1048576).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
         if (file.size <= 5242880 && typeof FileReader !== "undefined") {
           const reader = new FileReader();
           reader.onload = () => resolve({
+            attachmentId,
             file,
             sizeLabel,
             fileUrl: typeof reader.result === "string" ? reader.result : ""
           });
-          reader.onerror = () => resolve({ file, sizeLabel, fileUrl: "" });
+          reader.onerror = () => resolve({ attachmentId, file, sizeLabel, fileUrl: "" });
           reader.readAsDataURL(file);
         } else {
-          resolve({ file, sizeLabel, fileUrl: "" });
+          resolve({ attachmentId, file, sizeLabel, fileUrl: "" });
         }
       }))).then(items => {
         window._hynaStagedModuleFiles[projectId] = items;
@@ -16076,12 +16467,17 @@ Enterprise Administration Team`;
       const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
       const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
       if (!task) { toast("Module not found"); return; }
-      let fileUrl = task.fileUrl || (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || "";
-      if (!fileUrl && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
+      if (Array.isArray(task.attachments) && task.attachments.length) {
+        await downloadProjectModuleAttachment(projectId, taskId, task.attachments[0].id);
+        return;
+      }
+      let fileUrl = (window._hynaModuleFileUrls && window._hynaModuleFileUrls[projectId + "__" + taskId]) || task.fileUrl || "";
+      if ((!fileUrl || /^storage:\/\//i.test(fileUrl)) && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.fetchModuleFileUrl === "function") {
         try {
           fileUrl = await HynaSupabase.fetchModuleFileUrl(projectId, taskId);
         } catch (e) { }
       }
+      if (/^storage:\/\//i.test(fileUrl)) fileUrl = "";
       const a = document.createElement("a");
       if (fileUrl) {
         a.href = fileUrl;
@@ -16099,6 +16495,42 @@ Enterprise Administration Team`;
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadProjectModuleAttachment(projectId, taskId, attachmentId) {
+      const project = HynaDB.getProjectOrTaskWorkspace(HynaDB.load(), projectId);
+      const task = project && (project.tasks || []).find(item => item.id === taskId);
+      const attachment = task && (task.attachments || []).find(item => item.id === attachmentId);
+      if (!attachment) {
+        toast("Module attachment metadata was not found");
+        return;
+      }
+      const fileUrl = await HynaSupabase.resolveStorageUrl(attachment.url || "");
+      if (!fileUrl) {
+        toast("Could not retrieve the module attachment from Supabase Storage");
+        return;
+      }
+      if (typeof HynaSecurity !== "undefined" && !HynaSecurity.isSafeAttachmentUrl(fileUrl)) {
+        toast("Blocked unsafe module attachment URL", "er");
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = fileUrl;
+      link.download = attachment.original_name || attachment.name || "module-attachment";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function renderModuleAttachmentLinks(projectId, task) {
+      const attachments = Array.isArray(task.attachments) ? task.attachments : [];
+      if (!attachments.length) {
+        return task.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${projectId}', '${task.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer" title="Download PDF">${esc(task.fileName)}${task.fileSize ? ` · ${esc(task.fileSize)}` : ''}</button></div>` : "";
+      }
+      return `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${attachments.map(attachment =>
+        `<button type="button" onclick="event.stopPropagation(); downloadProjectModuleAttachment('${projectId}', '${task.id}', '${attachment.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer" title="Download ${esc(attachment.original_name || attachment.name)}">${esc(attachment.original_name || attachment.name)}${attachment.size_label ? ` · ${esc(attachment.size_label)}` : ""}</button>`
+      ).join("")}</div>`;
     }
 
     async function resolveWorkflowAttachment(projectId, taskId, kind, idx) {
@@ -16471,15 +16903,15 @@ Enterprise Administration Team`;
       refreshActiveWorkspace(projectId);
     }
 
-    function deleteSingleModule(projectId, taskId) {
-      const actor = HynaDB.resolveCurrentUser();
+    async function deleteSingleModule(projectId, taskId) {
       const db = HynaDB.load();
       const project = HynaDB.getProjectOrTaskWorkspace(db, projectId);
       const task = project && Array.isArray(project.tasks) ? project.tasks.find(t => t.id === taskId) : null;
       const label = task ? `${task.id} (${task.summary})` : taskId;
       if (!confirm(`Delete module ${label}?`)) return;
       try {
-        HynaDB.deleteProjectTasks(projectId, [taskId], actor);
+        const result = await HynaDB.deleteProjectTasks(projectId, [taskId]);
+        if (!result.ok) throw new Error(result.error || "Could not archive module");
         selectedModuleIds.delete(taskId);
         toast("Deleted module " + taskId);
         refreshActiveWorkspace(projectId);
@@ -16488,8 +16920,7 @@ Enterprise Administration Team`;
       }
     }
 
-    function deleteSelectedModules(projectId) {
-      const actor = HynaDB.resolveCurrentUser();
+    async function deleteSelectedModules(projectId) {
       const ids = Array.from(document.querySelectorAll(".ws-mod-row-cb:checked"))
         .map(cb => cb.getAttribute("data-module-id"))
         .filter(Boolean);
@@ -16499,9 +16930,10 @@ Enterprise Administration Team`;
       }
       if (!confirm(`Delete ${ids.length} selected module${ids.length === 1 ? "" : "s"}?`)) return;
       try {
-        const removed = HynaDB.deleteProjectTasks(projectId, ids, actor);
+        const result = await HynaDB.deleteProjectTasks(projectId, ids);
+        if (!result.ok) throw new Error(result.error || "Could not archive modules");
         ids.forEach(id => selectedModuleIds.delete(id));
-        toast(`Deleted ${removed.length} module${removed.length === 1 ? "" : "s"}`);
+        toast(`Deleted ${result.deleted_count} module${result.deleted_count === 1 ? "" : "s"}`);
         refreshActiveWorkspace(projectId);
       } catch (err) {
         toast("Error deleting modules: " + err.message);
@@ -17111,6 +17543,7 @@ Enterprise Administration Team`;
             <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
               <div style="flex:2;min-width:240px">
                 <input id="ws-new-task-title" oninput="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" placeholder="What needs to be done? e.g. Build compliance cert vault key..." style="width:100%;padding:9px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px">
+                <textarea id="ws-new-task-description" oninput="saveModuleCreatorDraft('${p.id}'); renderStagedModuleFilesBar('${p.id}')" placeholder="Optional module description" rows="2" style="width:100%;margin-top:7px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;resize:vertical"></textarea>
               </div>
               <div style="display:flex;flex-direction:column;gap:4px">
                 <label style="font-size:10px;font-weight:700;color:var(--mu)">TYPE</label>
@@ -17200,7 +17633,7 @@ Enterprise Administration Team`;
                       <td style="padding:12px 16px;font-weight:800;color:#7c3aed;font-size:12px;cursor:pointer" onclick="openProjectWorkspace('${p.id}'); switchWorkspaceTab('board');">${esc(t.id)}</td>
                       <td style="padding:12px 16px;font-weight:700;font-size:13px;color:var(--tx)">
                         <div>${esc(t.summary)}</div>
-                        ${t.fileName ? `<div style="margin-top:4px"><button type="button" onclick="event.stopPropagation(); downloadUploadedModule('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer" title="Download PDF"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${esc(t.fileName)}${t.fileSize ? ` · ${esc(t.fileSize)}` : ''}</button></div>` : ''}
+                        ${renderModuleAttachmentLinks(p.id, t)}
                         ${(t.status === "Completed" && t.completionFileName) ? `<div style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:10.5px;font-weight:800">✓ Module Completed</span><button type="button" onclick="event.stopPropagation(); downloadKanbanCompletionFile('${p.id}', '${t.id}')" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:10.5px;font-weight:700;cursor:pointer" title="Download completed submission"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> ${esc(t.completionFileName)}${t.completionFileSize ? ` · ${esc(t.completionFileSize)}` : ''}</button></div>` : ''}
                       </td>
                       <td style="padding:12px 16px;font-size:12px;color:var(--tx)">${esc(t.type || "Task")}</td>
@@ -18217,6 +18650,7 @@ Enterprise Administration Team`;
     }
 
     function openNewProjectModal(editProjectId = null) {
+      if (!editProjectId) window._hynaPendingProjectId = null;
       const actor = HynaDB.resolveCurrentUser();
       if (!HynaDB.isAdmin(actor)) {
         toast("Only CEO/Admin can create or edit projects");
@@ -18340,7 +18774,9 @@ Enterprise Administration Team`;
       $("#modal-layer").classList.remove("hide");
     }
 
-    function saveNewProjectItem(editProjectId = "") {
+    async function saveNewProjectItem(editProjectId = "") {
+      if (window._hynaProjectSavePending) return;
+      window._hynaProjectSavePending = true;
       try {
         const actor = HynaDB.resolveCurrentUser();
         const nameEl = $("#np-name");
@@ -18375,24 +18811,33 @@ Enterprise Administration Team`;
 
         if (editProjectId) {
           HynaDB.updateProject(editProjectId, payload, actor);
+          const projectSync = await HynaSupabase.syncProject(editProjectId);
+          if (!projectSync || !projectSync.ok) throw new Error(projectSync && projectSync.error || "Cloud save failed");
+          const verified = await HynaSupabase.verifyProject(editProjectId);
+          if (!verified.ok) throw new Error(verified.error || "Updated project could not be verified");
           toast(`Updated project "${name}"`);
         } else {
-          HynaDB.createProject(payload, actor);
+          payload.id = window._hynaPendingProjectId || (window._hynaPendingProjectId = uid("p"));
+          const created = HynaDB.createProject(payload, actor);
+          const projectSync = await HynaSupabase.syncProject(created.id);
+          if (!projectSync || !projectSync.ok) throw new Error(projectSync && projectSync.error || "Cloud save failed");
+          const verified = await HynaSupabase.verifyProject(created.id);
+          if (!verified.ok) throw new Error(verified.error || "Created project could not be verified");
+          window._hynaPendingProjectId = null;
           activeProjectId = null;
           window._hynaSelectedUploadFolder = name;
           window._hynaSelectedUploadProject = name;
           window._hynaFilesActiveFolder = "";
-          toast(`Project "${name}" created & folder added to Files`);
+          toast(`Project "${name}" created and verified & folder added to Files`);
         }
 
         closeModal();
         renderProjectsSection();
-        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.pushFullDB === "function") {
-          HynaSupabase.pushFullDB(HynaDB.load(), true);
-        }
       } catch (err) {
         console.error("Error saving project:", err);
         toast("Error saving project: " + err.message);
+      } finally {
+        window._hynaProjectSavePending = false;
       }
     }
 
@@ -18921,7 +19366,7 @@ Enterprise Administration Team`;
         },
         onError: (msg) => {
           if (/row-level security|permission|policy|42501|relation .* does not exist|PGRST205/i.test(msg)) {
-            toast("Supabase blocked save (RLS 42501): enable anon write policies in Supabase SQL Editor", "er");
+            toast("Supabase access error: " + msg, "er");
           } else if (msg && !/ide_/i.test(msg)) {
             toast("Cloud sync error: " + msg, "er");
           }
