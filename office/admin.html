@@ -62,9 +62,9 @@
   <script>
     (function () {
       try {
-        var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-        var rl = (sessionStorage.getItem('hyna_role') || '').trim().toLowerCase();
-        var uid = sessionStorage.getItem('hyna_user_id') || '';
+        var em = (localStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
+        var rl = (localStorage.getItem('hyna_role') || '').trim().toLowerCase();
+        var uid = localStorage.getItem('hyna_user_id') || '';
         var isAdm = rl === 'ceo' || rl === 'admin' || uid === 'ceo' || em === 'vigneshvelappan73051@gmail.com' || em === 'ceo@hynastudio.com' || em === 'admin@hynastudio.com';
         if (!isAdm && (em || rl)) {
           window.location.replace(HYNA_BASE + 'employee.html');
@@ -6187,8 +6187,8 @@
     const $$ = s => document.querySelectorAll(s);
 
     // Role-based access (Admin Console page)
-    const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
+    const storedUserEmail = (localStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
+    const storedRoleRaw = (localStorage.getItem('hyna_role') || 'ceo').trim().toLowerCase();
     const isCeoUser = !storedUserEmail || storedUserEmail === 'vigneshvelappan73051@gmail.com' || storedUserEmail === 'ceo@hynastudio.com' || storedUserEmail === 'admin@hynastudio.com' || storedRoleRaw === 'ceo' || storedRoleRaw === 'admin';
     if (!isCeoUser) {
       window.location.replace(HYNA_BASE + 'employee.html');
@@ -6247,12 +6247,12 @@
     if (sideRoleEl) sideRoleEl.textContent = initialRoleLabel;
     const sideNmEl = document.querySelector('.side-footer .nm');
     if (sideNmEl) {
-      const adminLabel = sessionStorage.getItem('hyna_user_name') || 'Vignesh V L';
+      const adminLabel = localStorage.getItem('hyna_user_name') || 'Vignesh V L';
       sideNmEl.innerHTML = `${esc(adminLabel)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">${esc(initialRoleLabel)}</small>`;
     }
     const tbUserNameEl = document.getElementById('tb-user-name');
     const tbUserEmailEl = document.getElementById('tb-user-email');
-    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || 'Vignesh (CEO)';
+    if (tbUserNameEl) tbUserNameEl.textContent = localStorage.getItem('hyna_user_name') || 'Vignesh (CEO)';
     if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || 'ceo@hynastudio.com';
 
     /* ============================================================
@@ -6897,10 +6897,10 @@
       },
 
       resolveCurrentUser() {
-        const email = (sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
-        const storedRole = (sessionStorage.getItem("hyna_role") || (!email ? "ceo" : "employee")).trim().toLowerCase();
-        const storedId = sessionStorage.getItem("hyna_user_id") || "";
-        const storedName = sessionStorage.getItem("hyna_user_name") || "";
+        const email = (localStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
+        const storedRole = (localStorage.getItem("hyna_role") || (!email ? "ceo" : "employee")).trim().toLowerCase();
+        const storedId = localStorage.getItem("hyna_user_id") || "";
+        const storedName = localStorage.getItem("hyna_user_name") || "";
 
         const isCeo = storedRole === "ceo" ||
           storedRole === "admin" ||
@@ -10095,7 +10095,7 @@
 
       if (isAdminAccount) {
         let sessionName = "";
-        try { sessionName = sessionStorage.getItem("hyna_user_name") || ""; } catch (e) { }
+        try { sessionName = localStorage.getItem("hyna_user_name") || ""; } catch (e) { }
         const rawAdminName = String((ext && ext.user) || sessionName || (actor && actor.name) || "Hyna Studio Admin").trim() || "Hyna Studio Admin";
         const isGenericAdmin = /^(hyna\s*studio\s*admin|admin)$/i.test(rawAdminName);
         return {
@@ -11421,7 +11421,7 @@
           const catVal = document.getElementById("adm-meet-cat-inp")?.value || "Team Meeting";
           const startVal = document.getElementById("adm-meet-start-inp")?.value || "10:00 AM";
           const endVal = document.getElementById("adm-meet-end-inp")?.value || "11:00 AM";
-          const hostVal = (document.getElementById("adm-meet-host-inp")?.value || "").trim() || sessionStorage.getItem('hyna_user_name') || 'Admin';
+          const hostVal = (document.getElementById("adm-meet-host-inp")?.value || "").trim() || localStorage.getItem('hyna_user_name') || 'Admin';
           const dateDisp = typeof toDisplayDate === "function" ? toDisplayDate(dateVal) : dateVal;
           const partIds = Array.from(modalSelParts);
 
@@ -11567,7 +11567,7 @@
           msgs.push({
             id: uid("msg"),
             channel: activeChan,
-            sender: sessionStorage.getItem('hyna_user_name') || 'Admin',
+            sender: localStorage.getItem('hyna_user_name') || 'Admin',
             text: text || `Attached ${pendingAttachment}`,
             attachment: pendingAttachment || "",
             at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -11938,7 +11938,7 @@
               urgency,
               subject,
               description,
-              email: ((hdActor && hdActor.email) || sessionStorage.getItem('hyna_user_email') || 'ceo@hynastudio.com').toLowerCase(),
+              email: ((hdActor && hdActor.email) || localStorage.getItem('hyna_user_email') || 'ceo@hynastudio.com').toLowerCase(),
               status: 'Open',
               at: new Date().toLocaleDateString()
             });
@@ -18855,9 +18855,12 @@ Enterprise Administration Team`;
         showMissingScriptsMessage(typeof HynaSupabase === "undefined" ? ["HynaSecurity", "HynaSupabase"] : ["HynaSecurity"]);
         return false;
       }
+      if (typeof HynaSecurity.initCrossTabAuthSync === "function") {
+        HynaSecurity.initCrossTabAuthSync(HYNA_BASE + "index.html");
+      }
       const authSess = HynaSecurity.getStoredAuthSession();
-      const hasToken = Boolean(authSess && authSess.access_token && (!authSess.expires_at || authSess.expires_at > Date.now()));
-      const email = (sessionStorage.getItem("hyna_user_email") || (authSess && authSess.email) || "").trim().toLowerCase();
+      const hasToken = Boolean(authSess && (authSess.access_token || authSess.refresh_token));
+      const email = (localStorage.getItem("hyna_user_email") || (authSess && authSess.email) || "").trim().toLowerCase();
       const actor = typeof HynaDB !== "undefined" ? HynaDB.resolveCurrentUser() : null;
       const isAllowed = hasToken && email && actor && HynaDB.isAdmin(actor);
       if (!isAllowed) {
@@ -18869,16 +18872,23 @@ Enterprise Administration Team`;
       }
       if (typeof HynaSecurity !== "undefined") {
         HynaSecurity.verifyServerSession(["ceo", "admin"]).then(res => {
-          if (!res || !res.ok) {
-            HynaSecurity.performLogout(HYNA_BASE + "index.html");
+          if (res && res.ok) {
+            localStorage.setItem("hyna_role", res.role);
+            localStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
+          } else if (res && res.networkError) {
+            if (typeof console !== "undefined" && console.warn) {
+              console.warn("[HynaSecurity] Temporary network error verifying session; keeping local session intact.");
+            }
+          } else if (res && res.reason === "forbidden") {
+            window.location.replace(HYNA_BASE + "employee.html");
           } else {
-            sessionStorage.setItem("hyna_role", res.role);
-            sessionStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
+            HynaSecurity.performLogout(HYNA_BASE + "index.html");
           }
         }).catch(() => {
-          HynaSecurity.performLogout(HYNA_BASE + "index.html");
+          if (typeof console !== "undefined" && console.warn) {
+            console.warn("[HynaSecurity] Network error during session verification; keeping local session intact.");
+          }
         });
-        HynaSecurity.initIdleMonitor();
       }
       return true;
     }

@@ -122,6 +122,9 @@ describe("BUG 01 & Sync — HynaSupabase & Portal SQL XP Integration", () => {
   it("HynaSupabase hydrates SQL XP views/tables, skips xp_transactions writes, and updates _sync_version after push", async () => {
     const supaCode = fs.readFileSync(path.join(OFFICE_DIR, "hyna_supabase.js"), "utf8");
     const ls = makeStorage({
+      hyna_role: "ceo",
+      hyna_user_email: "ceo@hynastudio.com",
+      hyna_auth_session: JSON.stringify({ access_token: "tok_test", expires_at: Date.now() + 60000 }),
       hyna_office_db_v1: JSON.stringify({
         _sync_version: 1,
         employees: [{ id: "emp_1", name: "Alice", email: "alice@hynastudio.com" }],
@@ -130,11 +133,7 @@ describe("BUG 01 & Sync — HynaSupabase & Portal SQL XP Integration", () => {
         attendance: [], leave_requests: [], broadcasts: []
       })
     });
-    const ss = makeStorage({
-      hyna_role: "ceo",
-      hyna_user_email: "ceo@hynastudio.com",
-      hyna_auth_session: JSON.stringify({ access_token: "tok_test", expires_at: Date.now() + 60000 })
-    });
+    const ss = makeStorage();
     const postedPaths = [];
     const fetchMock = async (url, opts = {}) => {
       const rel = String(url).split("/rest/v1/")[1] || "";
@@ -143,6 +142,28 @@ describe("BUG 01 & Sync — HynaSupabase & Portal SQL XP Integration", () => {
         postedPaths.push({ rel, body: opts.body ? JSON.parse(opts.body) : null });
         if (rel.startsWith("rpc/manual_adjust_xp")) return { ok: true, status: 200, text: async () => JSON.stringify({ status: "adjusted", points: 25 }) };
         if (rel.startsWith("rpc/reverse_xp")) return { ok: true, status: 200, text: async () => JSON.stringify({ status: "reversed", points: -25 }) };
+        if (rel.startsWith("rpc/hyna_save_project_task")) {
+          const b = opts.body ? JSON.parse(opts.body) : {};
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({
+              ok: true,
+              conflict: false,
+              action: "updated",
+              row: {
+                id: b.p_id || "proj_1__PRJ-101",
+                project_id: b.p_project_id || "proj_1",
+                summary: b.p_summary || "Do work",
+                type: b.p_type || "Task",
+                priority: b.p_priority || "Medium",
+                assignee: b.p_assignee || "emp_1",
+                status: b.p_status || "Completed",
+                version: (Number(b.p_expected_version) || 1) + 1
+              }
+            })
+          };
+        }
         return { ok: true, status: 201, text: async () => "" };
       }
       if (rel.startsWith("employees?")) return { ok: true, status: 200, text: async () => JSON.stringify([{ id: "emp_1", name: "Alice", email: "alice@hynastudio.com" }]) };
@@ -180,17 +201,25 @@ describe("BUG 01 & Sync — HynaSupabase & Portal SQL XP Integration", () => {
     assert.equal(postedPaths.some(p => p.rel.startsWith("xp_transactions")), false, "Must never push xp_transactions from client");
     assert.equal(JSON.parse(ls.getItem("hyna_office_db_v1"))._sync_version, 2);
 
-    // Conflict simulation: cloudVer (5) > localVer (2) must abort & pull instead of overwriting
+    // Conflict simulation: server has newer version (2) with different status -> surfaces task conflict
     const fetchConflict = async (url, opts = {}) => {
       const rel = String(url).split("/rest/v1/")[1] || "";
-      if ((opts.method || "GET").toUpperCase() === "GET" && rel.startsWith("company_settings")) {
-        return { ok: true, status: 200, text: async () => JSON.stringify([{ id: "default", extra: { _sync_version: 5 } }]) };
+      if ((opts.method || "GET").toUpperCase() === "GET" && rel.startsWith("project_tasks")) {
+        return {
+          ok: true, status: 200,
+          text: async () => JSON.stringify([{
+            id: "proj_1__PRJ-101", project_id: "proj_1", summary: "Do work",
+            type: "Task", priority: "Medium", assignee: "emp_1", status: "In Progress", version: 3
+          }])
+        };
       }
       return fetchMock(url, opts);
     };
     ctx.fetch = fetchConflict;
+    hydrated.projects[0].tasks[0].status = "In Review";
     const conflictRes = await ctx.HynaSupabase.pushFullDB(hydrated, true);
-    assert.equal(conflictRes.conflict, true);
+    assert.equal(Array.isArray(conflictRes.conflicts) && conflictRes.conflicts.length === 1, true);
+    assert.equal(conflictRes.conflicts[0].conflicts[0].field, "status");
 
     // Restore normal fetch and test RPC helpers
     ctx.fetch = fetchMock;

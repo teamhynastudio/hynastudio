@@ -28,7 +28,7 @@
     };
     let authToken = null;
     try {
-      const sessRaw = global.sessionStorage && global.sessionStorage.getItem("hyna_auth_session");
+      const sessRaw = global.localStorage && global.localStorage.getItem("hyna_auth_session");
       const sess = sessRaw ? JSON.parse(sessRaw) : null;
       if (sess && sess.access_token) authToken = sess.access_token;
     } catch (e) { /* ignore storage errors */ }
@@ -78,7 +78,7 @@
         const s = global.HynaSecurity.getStoredAuthSession();
         if (s && (s.role === "ceo" || s.role === "admin")) return true;
       }
-      const r = global.sessionStorage && global.sessionStorage.getItem("hyna_role");
+      const r = global.localStorage && global.localStorage.getItem("hyna_role");
       return r === "ceo" || r === "admin";
     } catch (e) {
       return false;
