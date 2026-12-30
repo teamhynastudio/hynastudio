@@ -7041,6 +7041,48 @@
         return risk;
       },
 
+      deleteProjectMilestone(projectId, milestoneId, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        this.assertAdminOrProjectLead(db, project.id, actor);
+        const target = (project.milestones || []).find(m => m.id === milestoneId);
+        if (!target) return;
+        project.milestones = (project.milestones || []).filter(m => m.id !== milestoneId);
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: "Deleted timeline milestone: " + (target.title || milestoneId),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMilestone === "function") {
+          HynaSupabase.deleteProjectMilestone(project.id, milestoneId);
+        }
+      },
+
+      deleteProjectRisk(projectId, riskId, actor) {
+        const db = this.load();
+        const project = this.getProjectOrTaskWorkspace(db, projectId);
+        if (!project) throw new Error("Project not found");
+        this.assertAdminOrProjectLead(db, project.id, actor);
+        const target = (project.risks || []).find(r => r.id === riskId);
+        if (!target) return;
+        project.risks = (project.risks || []).filter(r => r.id !== riskId);
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: "Removed risk: " + (target.title || riskId),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectRisk === "function") {
+          HynaSupabase.deleteProjectRisk(project.id, riskId);
+        }
+      },
+
       saveProjectDocs(projectId, content, actor) {
         const db = this.load();
         const project = this.getProjectOrTaskWorkspace(db, projectId);
@@ -7102,8 +7144,14 @@
         const db = this.load();
         const project = this.getProjectOrTaskWorkspace(db, projectId);
         if (!project) throw new Error("Project not found");
+        this.assertAdminOrProjectLead(db, project.id, actor);
         const emp = db.employees.find(e => e.id === employeeId);
         db.project_members = db.project_members.filter(pm => !(pm.project_id === project.id && pm.employee_id === employeeId));
+        db.module_assignments = (db.module_assignments || []).filter(ma => !(ma.project_id === project.id && ma.employee_id === employeeId));
+        if (project.lead_id === employeeId) {
+          project.lead_id = null;
+          project.lead_name = "Unassigned";
+        }
         project.allocated_count = db.project_members.filter(pm => pm.project_id === project.id).length;
         project.audit_trail = project.audit_trail || [];
         project.audit_trail.unshift({
@@ -7113,6 +7161,9 @@
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMember === "function") {
+          HynaSupabase.deleteProjectMember(project.id, employeeId);
+        }
       },
 
       addProjectDocFile(projectId, docEntry, actor) {
@@ -7208,6 +7259,24 @@
       assertAdmin(actor) {
         if (!this.isAdmin(actor)) {
           throw new Error("Permission denied: CEO / Super Admin authorization required.");
+        }
+      },
+
+      assertAdminOrProjectLead(db, projectId, actor) {
+        if (this.isAdmin(actor)) return;
+        const proj = (db.projects || []).find(p => p.id === projectId);
+        const actorId = actor && actor.id;
+        const actorName = ((actor && actor.name) || "").trim().toLowerCase();
+        const isLead = Boolean(
+          (proj && actorId && proj.lead_id === actorId) ||
+          (db.project_members || []).some(pm =>
+            pm.project_id === projectId &&
+            ((actorId && pm.employee_id === actorId) || (actorName && pm.employee_name && pm.employee_name.trim().toLowerCase() === actorName)) &&
+            /lead/i.test(String(pm.role || pm.roleBadge || ""))
+          )
+        );
+        if (!isLead) {
+          throw new Error("Permission denied: Admin or Project Lead authorization required.");
         }
       },
 
@@ -7633,7 +7702,20 @@
         project.assignment_type = payload.assignment_type || (memberIds.length > 1 ? "Teams" : "Solo");
 
         if (Array.isArray(payload.memberIds)) {
+          const nextMemberSet = new Set(memberIds);
+          const removedMemberIds = db.project_members
+            .filter(pm => pm.project_id === projectId && !nextMemberSet.has(pm.employee_id))
+            .map(pm => pm.employee_id);
           db.project_members = db.project_members.filter(pm => pm.project_id !== projectId);
+          if (removedMemberIds.length) {
+            const removedSet = new Set(removedMemberIds);
+            db.module_assignments = (db.module_assignments || []).filter(
+              ma => !(ma.project_id === projectId && removedSet.has(ma.employee_id))
+            );
+            if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMember === "function") {
+              removedMemberIds.forEach(empId => HynaSupabase.deleteProjectMember(projectId, empId));
+            }
+          }
           memberIds.forEach(empId => {
             if (db.employees.some(e => e.id === empId)) {
               db.project_members.push({
@@ -7661,6 +7743,9 @@
             db.module_assignments = db.module_assignments.filter(
               ma => !(ma.project_id === projectId && removedIds.has(ma.employee_id))
             );
+            if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMember === "function") {
+              removedIds.forEach(empId => HynaSupabase.deleteProjectMember(projectId, empId));
+            }
           }
 
           if (validLeadId) {
@@ -7780,7 +7865,14 @@
         const existingAssignees = new Set(db.module_assignments.filter(a => a.module_id === moduleId).map(a => a.employee_id));
 
         // Remove unassigned members from module (server-side XP reversals happen via reverse_xp)
-        db.module_assignments = db.module_assignments.filter(a => !(a.module_id === moduleId && !nextAssignees.has(a.employee_id)));
+        const removedAssignees = [];
+        db.module_assignments = db.module_assignments.filter(a => {
+          if (a.module_id === moduleId && !nextAssignees.has(a.employee_id)) {
+            removedAssignees.push(a.employee_id);
+            return false;
+          }
+          return true;
+        });
 
         nextAssignees.forEach(empId => {
           if (!existingAssignees.has(empId)) {
@@ -7799,6 +7891,9 @@
 
         this.recalculateProjectProgressInDB(db, mod.project_id);
         this.save(db);
+        if (removedAssignees.length && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteModuleAssignment === "function") {
+          removedAssignees.forEach(empId => HynaSupabase.deleteModuleAssignment(mod.project_id, moduleId, empId));
+        }
         return mod;
       },
 
@@ -7812,6 +7907,9 @@
         db.module_assignments = db.module_assignments.filter(a => a.module_id !== moduleId);
         this.recalculateProjectProgressInDB(db, projectId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectModule === "function") {
+          HynaSupabase.deleteProjectModule(projectId, moduleId);
+        }
       },
 
       reorderModule(moduleId, direction, actor) {
@@ -16997,6 +17095,28 @@ Enterprise Administration Team`;
       }
     }
 
+    function deleteWorkspaceMilestone(projectId, milestoneId) {
+      const actor = HynaDB.resolveCurrentUser();
+      try {
+        HynaDB.deleteProjectMilestone(projectId, milestoneId, actor);
+        toast("Milestone removed");
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function deleteWorkspaceRisk(projectId, riskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      try {
+        HynaDB.deleteProjectRisk(projectId, riskId, actor);
+        toast("Risk removed");
+        refreshActiveWorkspace(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
     function saveWorkspaceDocs(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const docsArea = $("#ws-docs-textarea");
@@ -17449,12 +17569,15 @@ Enterprise Administration Team`;
 
                 <div style="margin-bottom:14px">
                   ${milestones.length ? milestones.map(m => `
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px;gap:10px">
                       <div>
                         <b style="font-size:13px;color:#0f1230">${esc(m.title)}</b>
                         <div class="sub" style="font-size:11px">Target: ${esc(m.dueDate)}</div>
                       </div>
-                      <span class="tag ok">${esc(m.status || "Active")}</span>
+                      <div style="display:flex;align-items:center;gap:8px">
+                        <span class="tag ok">${esc(m.status || "Active")}</span>
+                        ${canManageProject ? `<button type="button" class="pill" style="padding:4px 9px;font-size:11px;color:#dc2626;border-color:#fecaca;background:#fff5f5" onclick="deleteWorkspaceMilestone('${p.id}','${m.id}')" title="Delete milestone">✕</button>` : ``}
+                      </div>
                     </div>
                   `).join("") : `
                     <div style="font-size:13px;color:#6b7280;font-style:italic;padding:10px 14px;border-radius:12px;background:#f8faff;border:1px solid #eef1f8">No key timeline milestones defined.</div>
@@ -17475,9 +17598,12 @@ Enterprise Administration Team`;
                 <div style="margin-bottom:14px">
                   ${risks.length ? risks.map(r => `
                     <div style="padding:10px 14px;background:#fff5f5;border:1px solid #fed7d7;border-radius:12px;margin-bottom:8px">
-                      <div style="display:flex;align-items:center;justify-content:space-between">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                         <b style="font-size:13px;color:#0f1230">${esc(r.title)}</b>
-                        <span class="tag er">${esc(r.impact)} Impact</span>
+                        <div style="display:flex;align-items:center;gap:8px">
+                          <span class="tag er">${esc(r.impact)} Impact</span>
+                          ${canManageProject ? `<button type="button" class="pill" style="padding:4px 9px;font-size:11px;color:#dc2626;border-color:#fecaca;background:#ffffff" onclick="deleteWorkspaceRisk('${p.id}','${r.id}')" title="Delete risk">✕</button>` : ``}
+                        </div>
                       </div>
                       <div class="sub" style="font-size:11px;margin-top:4px">Likelihood: ${esc(r.likelihood)} · Status: ${esc(r.status || "Logged")}</div>
                     </div>

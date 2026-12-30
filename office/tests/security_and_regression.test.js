@@ -23,7 +23,7 @@ function makeStorage(seed = {}) {
 }
 
 function makePortalDom() {
-  const noop = () => {};
+  const noop = () => { };
   const makeEl = () => ({
     style: {},
     classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
@@ -81,11 +81,11 @@ describe("Phase 2 — Critical Security Tests", () => {
       sessionStorage: ss,
       HynaSecurity,
       matchMedia: () => ({ matches: false }),
-      addEventListener: () => {},
-      requestAnimationFrame: () => {},
-      setTimeout: () => {},
-      setInterval: () => {},
-      clearInterval: () => {},
+      addEventListener: () => { },
+      requestAnimationFrame: () => { },
+      setTimeout: () => { },
+      setInterval: () => { },
+      clearInterval: () => { },
       console, Date, Math, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise
     });
     ctx.window = ctx;
@@ -116,10 +116,10 @@ describe("Phase 2 — Critical Security Tests", () => {
     let fetchMode = "refresh_ok";
     const ctx = vm.createContext({
       window: null,
-      location: { pathname: "/office/admin.html", replace: () => {} },
+      location: { pathname: "/office/admin.html", replace: () => { } },
       localStorage: ls,
       sessionStorage: makeStorage(),
-      addEventListener: () => {},
+      addEventListener: () => { },
       fetch: async (url) => {
         const u = String(url);
         if (fetchMode === "network_error") throw new Error("Failed to fetch");
@@ -213,11 +213,13 @@ describe("Phase 2 — Critical Security Tests", () => {
                   access_token: "coord_tok_" + refreshCalls,
                   refresh_token: "coord_ref_" + refreshCalls,
                   expires_in: 3600,
+                  user: { id: "u1", email: "ceo@hynastudio.com", app_metadata: { role: "ceo" } }
                   user: { id: "u1", email: "team.hynastudio@gmail.com", app_metadata: { role: "admin" } }
                 };
               }
             };
           }
+          return { ok: true, status: 200, async json() { return { id: "u1", email: "ceo@hynastudio.com" }; } };
           return { ok: true, status: 200, async json() { return { id: "u1", email: "team.hynastudio@gmail.com" }; } };
         },
         console, Date, Math, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise
@@ -233,6 +235,7 @@ describe("Phase 2 — Critical Security Tests", () => {
     tab2.ctx.HynaSecurity.initCrossTabAuthSync("/office/index.html");
 
     sharedLs.setItem("hyna_auth_session", JSON.stringify({
+      access_token: "exp_tok", refresh_token: "exp_ref", expires_at: Date.now() - 5000, email: "ceo@hynastudio.com"
       access_token: "exp_tok", refresh_token: "exp_ref", expires_at: Date.now() - 5000, email: "team.hynastudio@gmail.com"
     }));
     const [resT1, resT2] = await Promise.all([
@@ -255,17 +258,18 @@ describe("Phase 2 — Critical Security Tests", () => {
         access_token: "revoked_early",
         refresh_token: "ref_valid",
         expires_at: Date.now() + 3600000,
+        email: "ceo@hynastudio.com"
         email: "team.hynastudio@gmail.com"
       })
     });
     let forceRefreshReject = false;
     const ctxForce = vm.createContext({
       window: null,
-      location: { pathname: "/office/admin.html", replace: () => {} },
+      location: { pathname: "/office/admin.html", replace: () => { } },
       localStorage: lsForce,
       sessionStorage: makeStorage(),
       setTimeout, clearTimeout,
-      addEventListener: () => {},
+      addEventListener: () => { },
       fetch: async (url, opts) => {
         const u = String(url);
         if (u.includes("grant_type=refresh_token")) {
@@ -274,6 +278,7 @@ describe("Phase 2 — Critical Security Tests", () => {
           return {
             ok: true, status: 200,
             async json() {
+              return { access_token: "fresh_after_401", refresh_token: "ref_2", expires_in: 3600, user: { id: "u1", email: "ceo@hynastudio.com", app_metadata: { role: "ceo" } } };
               return { access_token: "fresh_after_401", refresh_token: "ref_2", expires_in: 3600, user: { id: "u1", email: "team.hynastudio@gmail.com", app_metadata: { role: "admin" } } };
             }
           };
@@ -283,12 +288,14 @@ describe("Phase 2 — Critical Security Tests", () => {
         if (authHdr === "Bearer revoked_early") {
           return { ok: false, status: 401, async json() { return { msg: "Invalid JWT" }; } };
         }
+        return { ok: true, status: 200, async json() { return { id: "u1", email: "ceo@hynastudio.com", app_metadata: { role: "ceo" } }; } };
         return { ok: true, status: 200, async json() { return { id: "u1", email: "team.hynastudio@gmail.com", app_metadata: { role: "admin" } }; } };
       },
       console, Date, Math, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise
     });
     ctxForce.window = ctxForce;
     vm.runInContext(fs.readFileSync(path.join(OFFICE_DIR, "hyna_security.js"), "utf8"), ctxForce);
+    const rForceOk = await ctxForce.HynaSecurity.verifyServerSession(["ceo", "admin"]);
     const rForceOk = await ctxForce.HynaSecurity.verifyServerSession(["admin"]);
     assert.equal(rForceOk.ok, true);
     assert.equal(forceRefreshCalls, 1);
@@ -298,8 +305,10 @@ describe("Phase 2 — Critical Security Tests", () => {
     // When forced refresh is rejected, session is cleared
     forceRefreshReject = true;
     lsForce.setItem("hyna_auth_session", JSON.stringify({
+      access_token: "revoked_early", refresh_token: "bad_ref", expires_at: Date.now() + 3600000, email: "ceo@hynastudio.com"
       access_token: "revoked_early", refresh_token: "bad_ref", expires_at: Date.now() + 3600000, email: "team.hynastudio@gmail.com"
     }));
+    const rForceFail = await ctxForce.HynaSecurity.verifyServerSession(["ceo", "admin"]);
     const rForceFail = await ctxForce.HynaSecurity.verifyServerSession(["admin"]);
     assert.equal(rForceFail.ok, false);
     assert.equal(lsForce.getItem("hyna_auth_session"), null);
@@ -311,6 +320,7 @@ describe("Phase 2 — Critical Security Tests", () => {
     let hangFetch = false;
     const lsLock = makeStorage({
       hyna_auth_session: JSON.stringify({
+        access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "ceo@hynastudio.com"
         access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "team.hynastudio@gmail.com"
       })
     });
@@ -330,12 +340,12 @@ describe("Phase 2 — Critical Security Tests", () => {
           }
         },
         AbortController,
-        location: { pathname: "/office/admin.html", replace: () => {} },
+        location: { pathname: "/office/admin.html", replace: () => { } },
         localStorage: lsLock,
         sessionStorage: makeStorage(),
         setTimeout: (fn, ms) => setTimeout(fn, hangFetch ? Math.min(ms, 40) : ms),
         clearTimeout,
-        addEventListener: () => {},
+        addEventListener: () => { },
         fetch: async (_url, opts) => {
           slowRefreshCalls++;
           if (hangFetch) {
@@ -370,6 +380,7 @@ describe("Phase 2 — Critical Security Tests", () => {
     // Stuck/hung fetch times out cleanly, keeps session, and releases lock for next refresh
     hangFetch = true;
     lsLock.setItem("hyna_auth_session", JSON.stringify({
+      access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "ceo@hynastudio.com"
       access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "team.hynastudio@gmail.com"
     }));
     const hungRes = await wlTab1.HynaSecurity.refreshAuthSession();
@@ -436,11 +447,11 @@ describe("Phase 2 — Critical Security Tests", () => {
       fetch: async () => { fetchCalled = true; throw new Error("Unexpected remote fetch"); },
       document: {
         body: { appendChild: link => links.push(link) },
-        createElement: () => ({ click() { this.clicked = true; }, remove() {} })
+        createElement: () => ({ click() { this.clicked = true; }, remove() { } })
       },
       toast: message => { throw new Error(message); },
-      console: { error() {} },
-      setTimeout() {}
+      console: { error() { } },
+      setTimeout() { }
     };
     const fileUrl = "https://project.supabase.co/storage/v1/object/sign/hyna-attachments/path/file.pdf?token=test";
     await vm.runInNewContext(
@@ -848,6 +859,89 @@ describe("Module persistence integration tests (mocked Supabase)", () => {
       else global.localStorage = originalLocalStorage;
       if (originalSessionStorage === undefined) delete global.sessionStorage;
       else global.sessionStorage = originalSessionStorage;
+    }
+  });
+});
+
+describe("Explicit single-ID project deletes (member, module, assignment, milestone, risk)", () => {
+  it("enforces admin or project lead authorization and sends explicit DELETE requests", async () => {
+    const originalFetch = global.fetch;
+    const originalLocalStorage = global.localStorage;
+    const originalSessionStorage = global.sessionStorage;
+    const originalSecurity = global.HynaSecurity;
+    const deleteCalls = [];
+    const baseDb = {
+      employees: [
+        { id: "emp_lead", name: "Lead User", email: "lead@hynastudio.in", role: "employee" },
+        { id: "emp_dev", name: "Dev User", email: "dev@hynastudio.in", role: "employee" }
+      ],
+      projects: [{ id: "proj_1", key: "PRJ", name: "Proj 1", lead_id: "emp_lead", tasks: [] }],
+      project_members: [
+        { id: "pm_lead", project_id: "proj_1", employee_id: "emp_lead", role: "lead" },
+        { id: "pm_dev", project_id: "proj_1", employee_id: "emp_dev", role: "member" }
+      ]
+    };
+    let currentAdmin = false;
+    let currentEmail = "dev@hynastudio.in";
+    let currentId = "emp_dev";
+    global.localStorage = makeStorage({
+      hyna_office_db_v1: JSON.stringify(baseDb),
+      hyna_user_email: currentEmail,
+      hyna_user_id: currentId,
+      hyna_auth_session: JSON.stringify({ access_token: "tok", email: currentEmail })
+    });
+    global.sessionStorage = makeStorage();
+    global.HynaSecurity = {
+      isAdminSession: () => currentAdmin,
+      getStoredAuthSession: () => ({ access_token: "tok", email: currentEmail })
+    };
+    global.fetch = async (url, options = {}) => {
+      const parsed = new URL(url);
+      deleteCalls.push({ method: options.method || "GET", path: parsed.pathname + parsed.search });
+      return { ok: true, status: 204, text: async () => "", json: async () => [] };
+    };
+    try {
+      // Non-lead member is rejected for all 5 deletes
+      assert.equal((await HynaSupabase.deleteProjectMember("proj_1", "emp_dev")).error, "admin_or_lead_required");
+      assert.equal((await HynaSupabase.deleteProjectModule("proj_1", "mod_1")).error, "admin_or_lead_required");
+      assert.equal((await HynaSupabase.deleteModuleAssignment("proj_1", "mod_1", "emp_dev")).error, "admin_or_lead_required");
+      assert.equal((await HynaSupabase.deleteProjectMilestone("proj_1", "ms_1")).error, "admin_or_lead_required");
+      assert.equal((await HynaSupabase.deleteProjectRisk("proj_1", "rk_1")).error, "admin_or_lead_required");
+      assert.equal(deleteCalls.length, 0);
+
+      // Project lead can issue explicit deletes
+      currentEmail = "lead@hynastudio.in";
+      currentId = "emp_lead";
+      global.localStorage.setItem("hyna_user_email", currentEmail);
+      global.localStorage.setItem("hyna_user_id", currentId);
+
+      assert.equal((await HynaSupabase.deleteProjectMember("proj_1", "emp_dev")).ok, true);
+      assert.equal((await HynaSupabase.deleteProjectModule("proj_1", "mod_1")).ok, true);
+      assert.equal((await HynaSupabase.deleteModuleAssignment("proj_1", "mod_1", "emp_dev")).ok, true);
+      assert.equal((await HynaSupabase.deleteProjectMilestone("proj_1", "ms_1")).ok, true);
+      assert.equal((await HynaSupabase.deleteProjectRisk("proj_1", "rk_1")).ok, true);
+
+      // Admin can issue explicit deletes
+      currentAdmin = true;
+      currentEmail = "team.hynastudio@gmail.com";
+      assert.equal((await HynaSupabase.deleteProjectMilestone("proj_1", "ms_2")).ok, true);
+
+      const paths = deleteCalls.filter(c => c.method === "DELETE").map(c => c.path);
+      assert.ok(paths.some(p => p.includes("/rest/v1/project_members?project_id=eq.proj_1&employee_id=eq.emp_dev")));
+      assert.ok(paths.some(p => p.includes("/rest/v1/module_assignments?project_id=eq.proj_1&employee_id=eq.emp_dev")));
+      assert.ok(paths.some(p => p.includes("/rest/v1/project_modules?id=eq.mod_1&project_id=eq.proj_1")));
+      assert.ok(paths.some(p => p.includes("/rest/v1/module_assignments?module_id=eq.mod_1&employee_id=eq.emp_dev&project_id=eq.proj_1")));
+      assert.ok(paths.some(p => p.includes("/rest/v1/project_milestones?id=eq.ms_1&project_id=eq.proj_1")));
+      assert.ok(paths.some(p => p.includes("/rest/v1/project_risks?id=eq.rk_1&project_id=eq.proj_1")));
+      assert.ok(paths.some(p => p.includes("/rest/v1/project_milestones?id=eq.ms_2&project_id=eq.proj_1")));
+    } finally {
+      global.fetch = originalFetch;
+      if (originalLocalStorage === undefined) delete global.localStorage;
+      else global.localStorage = originalLocalStorage;
+      if (originalSessionStorage === undefined) delete global.sessionStorage;
+      else global.sessionStorage = originalSessionStorage;
+      if (originalSecurity === undefined) delete global.HynaSecurity;
+      else global.HynaSecurity = originalSecurity;
     }
   });
 });

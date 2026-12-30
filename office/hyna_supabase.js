@@ -83,6 +83,27 @@
     }
   }
 
+  function canManageProjectLocally(projectId) {
+    if (isPrivilegedSession()) return true;
+    const sess = (global.HynaSecurity && typeof global.HynaSecurity.getStoredAuthSession === "function")
+      ? global.HynaSecurity.getStoredAuthSession()
+      : null;
+    const actorEmail = ((sess && sess.email) || (global.localStorage && global.localStorage.getItem("hyna_user_email")) || "").trim().toLowerCase();
+    const actorIdStored = (global.localStorage && global.localStorage.getItem("hyna_user_id")) || "";
+    const localDb = safeParse(global.localStorage ? global.localStorage.getItem(DB_KEY) : null, {});
+    const emps = Array.isArray(localDb.employees) ? localDb.employees : [];
+    const actorEmp = emps.find(e => (actorIdStored && e.id === actorIdStored) || (actorEmail && String(e.email || "").trim().toLowerCase() === actorEmail));
+    const actorId = (actorEmp && actorEmp.id) || actorIdStored;
+    if (!actorId && !actorEmail) return false;
+    const proj = (Array.isArray(localDb.projects) ? localDb.projects : []).find(p => p && p.id === projectId);
+    if (proj && actorId && proj.lead_id === actorId) return true;
+    return (Array.isArray(localDb.project_members) ? localDb.project_members : []).some(pm =>
+      pm && pm.project_id === projectId &&
+      ((actorId && pm.employee_id === actorId) || (actorEmail && String(pm.employee_email || "").trim().toLowerCase() === actorEmail)) &&
+      /lead/i.test(String(pm.role || pm.roleBadge || ""))
+    );
+  }
+
   function sanitizeDto(table, row) {
     if (!row || typeof row !== "object") return {};
     const allow = ALLOWLIST_DTOS[table];
@@ -2932,6 +2953,78 @@
     async deleteProjectDocFile(docId) {
       if (!docId) return { ok: false, error: "invalid_doc_id" };
       return await supaReq("project_doc_files?id=eq." + encodeURIComponent(String(docId)), {
+        method: "DELETE",
+        headers: headers({ "Prefer": "return=minimal" })
+      });
+    },
+
+    async deleteProjectMember(projectId, employeeId) {
+      if (!projectId || !employeeId) return { ok: false, error: "invalid_project_member_id" };
+      if (!canManageProjectLocally(projectId)) return { ok: false, error: "admin_or_lead_required" };
+      const res = await supaReq(
+        "project_members?project_id=eq." + encodeURIComponent(String(projectId)) +
+        "&employee_id=eq." + encodeURIComponent(String(employeeId)),
+        {
+          method: "DELETE",
+          headers: headers({ "Prefer": "return=minimal" })
+        }
+      );
+      if (!res.ok) return res;
+      const maRes = await supaReq(
+        "module_assignments?project_id=eq." + encodeURIComponent(String(projectId)) +
+        "&employee_id=eq." + encodeURIComponent(String(employeeId)),
+        {
+          method: "DELETE",
+          headers: headers({ "Prefer": "return=minimal" })
+        }
+      );
+      return maRes.ok ? res : maRes;
+    },
+
+    async deleteProjectModule(projectId, moduleId) {
+      if (!moduleId) return { ok: false, error: "invalid_module_id" };
+      if (projectId && !canManageProjectLocally(projectId)) return { ok: false, error: "admin_or_lead_required" };
+      if (!projectId && !isPrivilegedSession()) return { ok: false, error: "admin_or_lead_required" };
+      const q = "project_modules?id=eq." + encodeURIComponent(String(moduleId)) +
+        (projectId ? "&project_id=eq." + encodeURIComponent(String(projectId)) : "");
+      return await supaReq(q, {
+        method: "DELETE",
+        headers: headers({ "Prefer": "return=minimal" })
+      });
+    },
+
+    async deleteModuleAssignment(projectId, moduleId, employeeId) {
+      if (!moduleId || !employeeId) return { ok: false, error: "invalid_module_assignment" };
+      if (projectId && !canManageProjectLocally(projectId)) return { ok: false, error: "admin_or_lead_required" };
+      if (!projectId && !isPrivilegedSession()) return { ok: false, error: "admin_or_lead_required" };
+      const q = "module_assignments?module_id=eq." + encodeURIComponent(String(moduleId)) +
+        "&employee_id=eq." + encodeURIComponent(String(employeeId)) +
+        (projectId ? "&project_id=eq." + encodeURIComponent(String(projectId)) : "");
+      return await supaReq(q, {
+        method: "DELETE",
+        headers: headers({ "Prefer": "return=minimal" })
+      });
+    },
+
+    async deleteProjectMilestone(projectId, milestoneId) {
+      if (!milestoneId) return { ok: false, error: "invalid_milestone_id" };
+      if (projectId && !canManageProjectLocally(projectId)) return { ok: false, error: "admin_or_lead_required" };
+      if (!projectId && !isPrivilegedSession()) return { ok: false, error: "admin_or_lead_required" };
+      const q = "project_milestones?id=eq." + encodeURIComponent(String(milestoneId)) +
+        (projectId ? "&project_id=eq." + encodeURIComponent(String(projectId)) : "");
+      return await supaReq(q, {
+        method: "DELETE",
+        headers: headers({ "Prefer": "return=minimal" })
+      });
+    },
+
+    async deleteProjectRisk(projectId, riskId) {
+      if (!riskId) return { ok: false, error: "invalid_risk_id" };
+      if (projectId && !canManageProjectLocally(projectId)) return { ok: false, error: "admin_or_lead_required" };
+      if (!projectId && !isPrivilegedSession()) return { ok: false, error: "admin_or_lead_required" };
+      const q = "project_risks?id=eq." + encodeURIComponent(String(riskId)) +
+        (projectId ? "&project_id=eq." + encodeURIComponent(String(projectId)) : "");
+      return await supaReq(q, {
         method: "DELETE",
         headers: headers({ "Prefer": "return=minimal" })
       });
