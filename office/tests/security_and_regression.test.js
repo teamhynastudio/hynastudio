@@ -213,13 +213,11 @@ describe("Phase 2 — Critical Security Tests", () => {
                   access_token: "coord_tok_" + refreshCalls,
                   refresh_token: "coord_ref_" + refreshCalls,
                   expires_in: 3600,
-                  user: { id: "u1", email: "ceo@hynastudio.com", app_metadata: { role: "ceo" } }
                   user: { id: "u1", email: "team.hynastudio@gmail.com", app_metadata: { role: "admin" } }
                 };
               }
             };
           }
-          return { ok: true, status: 200, async json() { return { id: "u1", email: "ceo@hynastudio.com" }; } };
           return { ok: true, status: 200, async json() { return { id: "u1", email: "team.hynastudio@gmail.com" }; } };
         },
         console, Date, Math, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise
@@ -235,7 +233,6 @@ describe("Phase 2 — Critical Security Tests", () => {
     tab2.ctx.HynaSecurity.initCrossTabAuthSync("/office/index.html");
 
     sharedLs.setItem("hyna_auth_session", JSON.stringify({
-      access_token: "exp_tok", refresh_token: "exp_ref", expires_at: Date.now() - 5000, email: "ceo@hynastudio.com"
       access_token: "exp_tok", refresh_token: "exp_ref", expires_at: Date.now() - 5000, email: "team.hynastudio@gmail.com"
     }));
     const [resT1, resT2] = await Promise.all([
@@ -258,7 +255,6 @@ describe("Phase 2 — Critical Security Tests", () => {
         access_token: "revoked_early",
         refresh_token: "ref_valid",
         expires_at: Date.now() + 3600000,
-        email: "ceo@hynastudio.com"
         email: "team.hynastudio@gmail.com"
       })
     });
@@ -278,7 +274,6 @@ describe("Phase 2 — Critical Security Tests", () => {
           return {
             ok: true, status: 200,
             async json() {
-              return { access_token: "fresh_after_401", refresh_token: "ref_2", expires_in: 3600, user: { id: "u1", email: "ceo@hynastudio.com", app_metadata: { role: "ceo" } } };
               return { access_token: "fresh_after_401", refresh_token: "ref_2", expires_in: 3600, user: { id: "u1", email: "team.hynastudio@gmail.com", app_metadata: { role: "admin" } } };
             }
           };
@@ -288,14 +283,12 @@ describe("Phase 2 — Critical Security Tests", () => {
         if (authHdr === "Bearer revoked_early") {
           return { ok: false, status: 401, async json() { return { msg: "Invalid JWT" }; } };
         }
-        return { ok: true, status: 200, async json() { return { id: "u1", email: "ceo@hynastudio.com", app_metadata: { role: "ceo" } }; } };
         return { ok: true, status: 200, async json() { return { id: "u1", email: "team.hynastudio@gmail.com", app_metadata: { role: "admin" } }; } };
       },
       console, Date, Math, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise
     });
     ctxForce.window = ctxForce;
     vm.runInContext(fs.readFileSync(path.join(OFFICE_DIR, "hyna_security.js"), "utf8"), ctxForce);
-    const rForceOk = await ctxForce.HynaSecurity.verifyServerSession(["ceo", "admin"]);
     const rForceOk = await ctxForce.HynaSecurity.verifyServerSession(["admin"]);
     assert.equal(rForceOk.ok, true);
     assert.equal(forceRefreshCalls, 1);
@@ -305,10 +298,8 @@ describe("Phase 2 — Critical Security Tests", () => {
     // When forced refresh is rejected, session is cleared
     forceRefreshReject = true;
     lsForce.setItem("hyna_auth_session", JSON.stringify({
-      access_token: "revoked_early", refresh_token: "bad_ref", expires_at: Date.now() + 3600000, email: "ceo@hynastudio.com"
       access_token: "revoked_early", refresh_token: "bad_ref", expires_at: Date.now() + 3600000, email: "team.hynastudio@gmail.com"
     }));
-    const rForceFail = await ctxForce.HynaSecurity.verifyServerSession(["ceo", "admin"]);
     const rForceFail = await ctxForce.HynaSecurity.verifyServerSession(["admin"]);
     assert.equal(rForceFail.ok, false);
     assert.equal(lsForce.getItem("hyna_auth_session"), null);
@@ -320,7 +311,6 @@ describe("Phase 2 — Critical Security Tests", () => {
     let hangFetch = false;
     const lsLock = makeStorage({
       hyna_auth_session: JSON.stringify({
-        access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "ceo@hynastudio.com"
         access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "team.hynastudio@gmail.com"
       })
     });
@@ -380,7 +370,6 @@ describe("Phase 2 — Critical Security Tests", () => {
     // Stuck/hung fetch times out cleanly, keeps session, and releases lock for next refresh
     hangFetch = true;
     lsLock.setItem("hyna_auth_session", JSON.stringify({
-      access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "ceo@hynastudio.com"
       access_token: "old_tok", refresh_token: "old_ref", expires_at: Date.now() - 5000, email: "team.hynastudio@gmail.com"
     }));
     const hungRes = await wlTab1.HynaSecurity.refreshAuthSession();

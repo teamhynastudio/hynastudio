@@ -4709,15 +4709,15 @@
       const db = dbArg || (typeof HynaDB !== "undefined" && typeof HynaDB.load === "function" ? HynaDB.load() : null);
       const sqlLevels = (db && Array.isArray(db.levels) && db.levels.length) ? db.levels : [
         { level: 1, xp_required: 0, rank: "Trainee" },
-        { level: 2, xp_required: 250, rank: "Associate" },
+        { level: 2, xp_required: 250, rank: "Junior Developer" },
         { level: 3, xp_required: 600, rank: "Developer" },
         { level: 4, xp_required: 1200, rank: "Senior Developer" },
         { level: 5, xp_required: 2000, rank: "Team Lead" },
-        { level: 6, xp_required: 3500, rank: "Specialist" },
-        { level: 7, xp_required: 5000, rank: "Expert" },
-        { level: 8, xp_required: 7500, rank: "Elite" },
-        { level: 9, xp_required: 10000, rank: "Master" },
-        { level: 10, xp_required: 15000, rank: "Legend" }
+        { level: 6, xp_required: 3500, rank: "Technical Lead" },
+        { level: 7, xp_required: 5000, rank: "Specialist" },
+        { level: 8, xp_required: 7500, rank: "Expert" },
+        { level: 9, xp_required: 10000, rank: "Engineering Manager" },
+        { level: 10, xp_required: 15000, rank: "Head of Engineering" }
       ];
       const sorted = sqlLevels.slice().sort((a, b) => Number(a.xp_required) - Number(b.xp_required));
       let cur = sorted[0];
@@ -9811,6 +9811,111 @@ Chief Executive Officer | HynaStudio`;
              </div>`
           : (!isCeo
             ? `<button class="pill p" style="padding:4px 12px;font-size:12px" onclick="openVerifyAttendanceSwipe()">◷ Clock In Now</button>`
+            : `<span class="sub" style="font-size:12px"><i>Not Clocked In Today</i></span>`);
+
+        return `
+          <div class="row" style="align-items:center;padding:12px 16px;border-radius:14px;transition:background .15s ease">
+            <div class="gr" style="flex:1">
+              <div style="font-weight:700;font-size:14px;color:var(--tx)">
+                ${esc(emp.name)} ${!isCeo ? '<span class="tag ok" style="font-size:10px">YOU</span>' : `<span class="tag">ID-${1000 + i}</span>`}
+              </div>
+              <div class="sub" style="font-size:12px">${esc(emp.designation || 'Staff')} • ${esc(emp.department || 'Operations')} (${esc(emp.email)})</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+              ${timeInfo}
+              ${statusBadge}
+            </div>
+          </div>
+        `;
+      });
+
+      if (visibleEmployees.length === 0) {
+        attDiv.innerHTML = "";
+        empty.classList.remove("hide");
+      } else {
+        empty.classList.add("hide");
+        attDiv.innerHTML = employeeRows.join("");
+      }
+    }
+
+    function updateShiftTime() {
+      const val = $("#shift-time-val").value.trim();
+      if (!val) {
+        toast("Please enter a valid shift time, e.g. 09:00 AM");
+        return;
+      }
+      if (typeof HynaDB !== "undefined") {
+        HynaDB.setShiftPolicy(val);
+      }
+      $("#shift-policy-tag").textContent = "EXPECTED LOGIN: " + val;
+      renderAttendance();
+      toast("Shift login policy updated to " + val);
+    }
+
+    /* Payroll */
+    function renderPayroll() {
+      const tbody = $("#pay");
+      const empty = $("#pay-empty");
+      const total = E.length;
+
+      $("#pay-count-tag").textContent = `${total} Staff Member${total === 1 ? '' : 's'}`;
+
+      if (total === 0) {
+        tbody.innerHTML = "";
+        empty.classList.remove("hide");
+        $("#pay-total").textContent = "₹0";
+        $("#pay-disbursed").textContent = "₹0";
+        $("#pay-pending").textContent = "₹0";
+        $("#pay-bonus").textContent = "₹0";
+        $("#pay-disbursed-sub").textContent = "0 cleared";
+        $("#pay-pending-sub").textContent = "0 pending";
+      } else {
+        empty.classList.add("hide");
+        tbody.innerHTML = E.map((e, idx) => `
+      <tr>
+        <td class="nm">${e[1]}<small>${e[4]}<br>${e[3]} • ${e[2]}</small></td>
+        <td>${e[7]}<small class="sub"> / annum</small></td>
+        <td>${e[8]}<small class="sub"> / month</small></td>
+        <td class="sub">₹0 <button class="pill p" onclick="addBonus(${idx})">🎁 Bonus</button></td>
+        <td class="nm">${e[8]}</td>
+        <td>${e[9] ? '<span class="tag ok">✓ PAID</span>' : '<span class="tag wr">◷ PENDING</span>'}</td>
+        <td style="white-space:nowrap;text-align:right">
+          ${e[9] ? `<button class="pill" onclick="togglePay(${idx})">Mark Unpaid</button>` : `<button class="pill ok" onclick="openPayrollSwipe(${idx})">✓ Mark as Paid</button>`}
+          <button class="pill p" onclick="toast('Payslip generated for ${e[1]}')">Slip</button>
+        </td>
+      </tr>
+    `).join("");
+
+        $("#pay-disbursed-sub").textContent = `${E.filter(e => e[9]).length} cleared`;
+        $("#pay-pending-sub").textContent = `${E.filter(e => !e[9]).length} pending`;
+      }
+    }
+
+    function togglePay(idx) {
+      E[idx][9] = E[idx][9] ? 0 : 1;
+      renderPayroll();
+      toast(`Updated disbursement for ${E[idx][1]}`);
+    }
+
+    function addBonus(idx) {
+      const amt = prompt(`Add performance bonus for ${E[idx][1]}:`, "₹5,000");
+      if (amt) toast(`Allocated ${amt} bonus for ${E[idx][1]}`);
+    }
+
+    /* Project Workspace */
+    const T = {
+      Overview: `
+    <div class="grid g5">
+      <div class="card stat"><span class="ic ok">✓</span><small>TASKS COMPLETED</small><b>0 / 0</b></div>
+      <div class="card stat"><span class="ic">▷</span><small>IN PROGRESS</small><b>0 Tasks</b></div>
+      <div class="card stat"><span class="ic er">!</span><small>IMPEDIMENTS</small><b>0 Issues</b></div>
+      <div class="card stat"><span class="ic wr">🔥</span><small>ACTIVE SPRINT</small><b style="font-size:16px">Planning Stage</b></div>
+    </div>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="grid">
+        <div class="card">
+          <div class="hd">
+            <h2>ROADMAP MILESTONES</h2>
             <span class="tag">Active</span>
           </div>
           <div class="sub" style="margin:10px 0" id="milestone-box"><i>No milestones defined yet.</i></div>

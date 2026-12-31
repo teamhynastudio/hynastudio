@@ -171,7 +171,7 @@ describe("BUG 01 & Sync — HynaSupabase & Portal SQL XP Integration", () => {
       if (rel.startsWith("project_tasks?")) return { ok: true, status: 200, text: async () => JSON.stringify([{ id: "proj_1__PRJ-101", project_id: "proj_1", summary: "Do work", assignee: "emp_1", status: "To Do" }]) };
       if (rel.startsWith("company_settings")) return { ok: true, status: 200, text: async () => JSON.stringify([{ id: "default", extra: { _sync_version: 1 } }]) };
       if (rel.startsWith("employee_xp")) return { ok: true, status: 200, text: async () => JSON.stringify([{ employee_id: "emp_1", lifetime_xp: 120, monthly_xp: 70, level: 1 }]) };
-      if (rel.startsWith("levels")) return { ok: true, status: 200, text: async () => JSON.stringify([{ level: 1, xp_required: 0, rank: "Trainee" }, { level: 2, xp_required: 250, rank: "Associate" }]) };
+      if (rel.startsWith("levels")) return { ok: true, status: 200, text: async () => JSON.stringify([{ level: 1, xp_required: 0, rank: "Trainee" }, { level: 2, xp_required: 250, rank: "Junior Developer" }]) };
       if (rel.startsWith("xp_leaderboard")) return { ok: true, status: 200, text: async () => JSON.stringify([{ employee_id: "emp_1", name: "Alice", lifetime_xp: 120, monthly_xp: 70, level: 1, rank: "Trainee" }]) };
       if (rel.startsWith("xp_history")) return { ok: true, status: 200, text: async () => JSON.stringify([{ id: 10, employee_id: "emp_1", rule_label: "Task Completed", points: 50, source_type: "task" }]) };
       return { ok: true, status: 200, text: async () => "[]" };
@@ -248,7 +248,7 @@ describe("BUG 01 & Sync — HynaSupabase & Portal SQL XP Integration", () => {
         employee_xp: [{ employee_id: "emp_1", lifetime_xp: 650, monthly_xp: 120, level: 3 }],
         levels: [
           { level: 1, xp_required: 0, rank: "Trainee" },
-          { level: 2, xp_required: 250, rank: "Associate" },
+          { level: 2, xp_required: 250, rank: "Junior Developer" },
           { level: 3, xp_required: 600, rank: "Developer" }
         ],
         xp_leaderboard: [{ employee_id: "emp_1", name: "Alice", initials: "AL", lifetime_xp: 650, monthly_xp: 120, level: 3, rank: "Developer" }],
