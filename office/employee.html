@@ -61,9 +61,11 @@
   <script>
     (function () {
       try {
-        var em = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-        if (em === 'team.hynasudio@gmail.com') {
-          window.location.replace(HYNA_BASE + 'admin.html');
+        var rawSess = localStorage.getItem('hyna_auth_session');
+        var parsedSess = rawSess ? JSON.parse(rawSess) : null;
+        var sessEmail = (parsedSess && parsedSess.email ? String(parsedSess.email) : '').trim().toLowerCase();
+        if (sessEmail === 'team.hynastudio@gmail.com') {
+          window.location.replace(HYNA_BASE + 'admin-portal.html');
           return;
         }
         if (sessionStorage.getItem('hyna_transition_in') === '1') {
@@ -4576,12 +4578,13 @@
     const $$ = s => document.querySelectorAll(s);
 
     // Role-based access (Employee Workspace page)
-    const storedUserEmail = (sessionStorage.getItem('hyna_user_email') || '').trim().toLowerCase();
-    const storedRoleRaw = (sessionStorage.getItem('hyna_role') || 'employee').trim().toLowerCase();
-    const isCeoUser = storedUserEmail === 'team.hynasudio@gmail.com';
+    const _authSessObj = (typeof HynaSecurity !== 'undefined' && HynaSecurity.getStoredAuthSession()) || null;
+    const storedUserEmail = ((_authSessObj && _authSessObj.email) || '').trim().toLowerCase();
+    const isCeoUser = typeof HynaSecurity !== 'undefined' && HynaSecurity.isAdminSession(_authSessObj);
     if (isCeoUser) {
-      window.location.replace(HYNA_BASE + 'admin.html');
+      window.location.replace(HynaSecurity.getPortalForVerifiedSession(_authSessObj));
     }
+    const storedRoleRaw = isCeoUser ? 'admin' : 'employee';
     const userRole = isCeoUser ? 'admin' : (storedRoleRaw || 'employee');
     const roleBadgeMap = { ceo: 'CEO', admin: 'ADMIN', manager: 'MANAGER', hr: 'HR ADMIN', employee: 'EMPLOYEE' };
 
@@ -4642,12 +4645,12 @@
     if (sideRoleEl) sideRoleEl.textContent = initialRoleTitle;
     const sideNmEl = document.querySelector('.side-footer .nm');
     if (sideNmEl) {
-      const actorName = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
+      const actorName = localStorage.getItem('hyna_user_name') || 'Staff Member';
       sideNmEl.innerHTML = `${esc(actorName)} <small id="side-role-label" style="font-size:10px;color:#000000;font-weight:700">${esc(initialRoleTitle)}</small>`;
     }
     const tbUserNameEl = document.getElementById('tb-user-name');
     const tbUserEmailEl = document.getElementById('tb-user-email');
-    if (tbUserNameEl) tbUserNameEl.textContent = sessionStorage.getItem('hyna_user_name') || 'Staff Member';
+    if (tbUserNameEl) tbUserNameEl.textContent = localStorage.getItem('hyna_user_name') || 'Staff Member';
     if (tbUserEmailEl) tbUserEmailEl.textContent = storedUserEmail || 'employee@hynastudio.com';
 
     /* ============================================================
@@ -4701,12 +4704,38 @@
       }
     }
 
-    function getRankForXP(xp) {
-      if (xp >= 2000) return { title: "Master Lead", icon: "👑", next: null, floor: 2000 };
-      if (xp >= 1000) return { title: "Architect", icon: "🏛", next: 2000, floor: 1000 };
-      if (xp >= 500) return { title: "Specialist", icon: "⚡", next: 1000, floor: 500 };
-      if (xp >= 200) return { title: "Builder", icon: "🛠", next: 500, floor: 200 };
-      return { title: "Rookie", icon: "🌱", next: 200, floor: 0 };
+    function getRankForXP(xp, dbArg) {
+      const val = Math.max(0, Number(xp) || 0);
+      const db = dbArg || (typeof HynaDB !== "undefined" && typeof HynaDB.load === "function" ? HynaDB.load() : null);
+      const sqlLevels = (db && Array.isArray(db.levels) && db.levels.length) ? db.levels : [
+        { level: 1, xp_required: 0, rank: "Trainee" },
+        { level: 2, xp_required: 250, rank: "Junior Developer" },
+        { level: 3, xp_required: 600, rank: "Developer" },
+        { level: 4, xp_required: 1200, rank: "Senior Developer" },
+        { level: 5, xp_required: 2000, rank: "Team Lead" },
+        { level: 6, xp_required: 3500, rank: "Technical Lead" },
+        { level: 7, xp_required: 5000, rank: "Specialist" },
+        { level: 8, xp_required: 7500, rank: "Expert" },
+        { level: 9, xp_required: 10000, rank: "Engineering Manager" },
+        { level: 10, xp_required: 15000, rank: "Head of Engineering" }
+      ];
+      const sorted = sqlLevels.slice().sort((a, b) => Number(a.xp_required) - Number(b.xp_required));
+      let cur = sorted[0];
+      let next = null;
+      for (let i = 0; i < sorted.length; i++) {
+        if (val >= Number(sorted[i].xp_required)) {
+          cur = sorted[i];
+          next = sorted[i + 1] || null;
+        }
+      }
+      const icons = ["🌱", "🛠", "⚡", "🏛", "👑", "🔥", "💎", "🛡", "🌟", "🏆"];
+      return {
+        level: Number(cur.level) || 1,
+        title: cur.rank || "Trainee",
+        icon: icons[Math.min(Math.max((Number(cur.level) || 1) - 1, 0), icons.length - 1)],
+        next: next ? Number(next.xp_required) : null,
+        floor: Number(cur.xp_required) || 0
+      };
     }
 
 
@@ -5047,6 +5076,48 @@
         return risk;
       },
 
+      deleteProjectMilestone(projectId, milestoneId, actor) {
+        const db = this.load();
+        const project = db.projects.find(p => p.id === projectId);
+        if (!project) throw new Error("Project not found");
+        this.assertAdminOrProjectLead(db, project.id, actor);
+        const target = (project.milestones || []).find(m => m.id === milestoneId);
+        if (!target) return;
+        project.milestones = (project.milestones || []).filter(m => m.id !== milestoneId);
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: "Deleted timeline milestone: " + (target.title || milestoneId),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMilestone === "function") {
+          HynaSupabase.deleteProjectMilestone(project.id, milestoneId);
+        }
+      },
+
+      deleteProjectRisk(projectId, riskId, actor) {
+        const db = this.load();
+        const project = db.projects.find(p => p.id === projectId);
+        if (!project) throw new Error("Project not found");
+        this.assertAdminOrProjectLead(db, project.id, actor);
+        const target = (project.risks || []).find(r => r.id === riskId);
+        if (!target) return;
+        project.risks = (project.risks || []).filter(r => r.id !== riskId);
+        project.audit_trail = project.audit_trail || [];
+        project.audit_trail.unshift({
+          id: uid("at"),
+          user: (actor && actor.name) || "Lead",
+          action: "Removed risk: " + (target.title || riskId),
+          timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectRisk === "function") {
+          HynaSupabase.deleteProjectRisk(project.id, riskId);
+        }
+      },
+
       saveProjectDocs(projectId, content, actor) {
         const db = this.load();
         const project = db.projects.find(p => p.id === projectId);
@@ -5069,18 +5140,18 @@
       },
 
       resolveCurrentUser() {
-        const email = (sessionStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
-        const storedRole = sessionStorage.getItem("hyna_role") || "employee";
-        const storedId = sessionStorage.getItem("hyna_user_id") || "";
-        const storedName = sessionStorage.getItem("hyna_user_name") || "";
+        const email = (localStorage.getItem("hyna_user_email") || "").trim().toLowerCase();
+        const storedRole = localStorage.getItem("hyna_role") || "employee";
+        const storedId = localStorage.getItem("hyna_user_id") || "";
+        const storedName = localStorage.getItem("hyna_user_name") || "";
 
-        const isCeo = email === "team.hynasudio@gmail.com";
+        const isCeo = email === "team.hynastudio@gmail.com";
 
         if (isCeo) {
           return {
             id: "admin",
             role: "admin",
-            email: "team.hynasudio@gmail.com",
+            email: "team.hynastudio@gmail.com",
             name: storedName || "Admin"
           };
         }
@@ -5100,7 +5171,7 @@
             email: match.email,
             name: match.name,
             initials: match.initials,
-            authenticated: sessionStorage.getItem("hyna_auth_verified") === "1"
+            authenticated: localStorage.getItem("hyna_auth_verified") === "1"
           };
         }
 
@@ -5118,12 +5189,30 @@
       isAdmin(actor) {
         if (!actor) return false;
         const em = (actor.email || "").trim().toLowerCase();
-        return em === "team.hynasudio@gmail.com";
+        return em === "team.hynastudio@gmail.com";
       },
 
       assertAdmin(actor) {
         if (!this.isAdmin(actor)) {
           throw new Error("Permission denied: CEO / Super Admin authorization required.");
+        }
+      },
+
+      assertAdminOrProjectLead(db, projectId, actor) {
+        if (this.isAdmin(actor)) return;
+        const proj = (db.projects || []).find(p => p.id === projectId);
+        const actorId = actor && actor.id;
+        const actorName = ((actor && actor.name) || "").trim().toLowerCase();
+        const isLead = Boolean(
+          (proj && actorId && proj.lead_id === actorId) ||
+          (db.project_members || []).some(pm =>
+            pm.project_id === projectId &&
+            ((actorId && pm.employee_id === actorId) || (actorName && pm.employee_name && pm.employee_name.trim().toLowerCase() === actorName)) &&
+            /lead/i.test(String(pm.role || pm.roleBadge || ""))
+          )
+        );
+        if (!isLead) {
+          throw new Error("Permission denied: Admin or Project Lead authorization required.");
         }
       },
 
@@ -5216,6 +5305,9 @@
         if (!project) throw new Error("Project not found");
         project.doc_files = (Array.isArray(project.doc_files) ? project.doc_files : []).filter(d => d.id !== docId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectDocFile === "function") {
+          HynaSupabase.deleteProjectDocFile(docId);
+        }
       },
 
       isProjectMember(db, projectId, employeeId) {
@@ -5269,8 +5361,14 @@
         const db = this.load();
         const project = (db.projects || []).find(p => p.id === projectId);
         if (!project) throw new Error("Project not found");
+        this.assertAdminOrProjectLead(db, project.id, actor);
         const emp = db.employees.find(e => e.id === employeeId);
         db.project_members = db.project_members.filter(pm => !(pm.project_id === project.id && pm.employee_id === employeeId));
+        db.module_assignments = (db.module_assignments || []).filter(ma => !(ma.project_id === project.id && ma.employee_id === employeeId));
+        if (project.lead_id === employeeId) {
+          project.lead_id = null;
+          project.lead_name = "Unassigned";
+        }
         project.allocated_count = db.project_members.filter(pm => pm.project_id === project.id).length;
         project.audit_trail = project.audit_trail || [];
         project.audit_trail.unshift({
@@ -5280,6 +5378,9 @@
           timestamp: new Date().toLocaleDateString("en-GB") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMember === "function") {
+          HynaSupabase.deleteProjectMember(project.id, employeeId);
+        }
       },
 
       addProjectDocFile(projectId, docEntry, actor) {
@@ -5314,6 +5415,9 @@
         if (!project) throw new Error("Project not found");
         project.doc_files = (Array.isArray(project.doc_files) ? project.doc_files : []).filter(d => d.id !== docId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectDocFile === "function") {
+          HynaSupabase.deleteProjectDocFile(docId);
+        }
       },
 
       isModuleCompleted(db, moduleId) {
@@ -5484,26 +5588,38 @@
       },
 
       computeXP(db, employeeId, projectId = null) {
-        return db.xp_transactions
-          .filter(t => t.employee_id === employeeId && (!projectId || t.project_id === projectId))
-          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+        if (!db) return 0;
+        if (!projectId) {
+          const row = Array.isArray(db.employee_xp) ? db.employee_xp.find(x => x && x.employee_id === employeeId) : null;
+          if (row) return Number(row.lifetime_xp) || 0;
+          const lb = Array.isArray(db.xp_leaderboard) ? db.xp_leaderboard.find(x => x && x.employee_id === employeeId) : null;
+          if (lb) return Number(lb.lifetime_xp) || 0;
+          return 0;
+        }
+        const hist = Array.isArray(db.xp_history) ? db.xp_history : [];
+        return hist
+          .filter(t => t && t.employee_id === employeeId && (t.source_id === projectId || (t.note && String(t.note).indexOf(projectId) !== -1)))
+          .reduce((sum, t) => sum + (Number(t.points) || 0), 0);
       },
 
       getNetModuleXP(db, moduleId, employeeId) {
-        return db.xp_transactions
-          .filter(t => t.module_id === moduleId && t.employee_id === employeeId)
-          .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+        const hist = Array.isArray(db && db.xp_history) ? db.xp_history : [];
+        return hist
+          .filter(t => t && t.employee_id === employeeId && (t.note === ("module:" + moduleId) || t.note === ("legacy_module:" + moduleId)))
+          .reduce((sum, t) => sum + (Number(t.points) || 0), 0);
       },
 
       getEmployeeXPStats(employeeId) {
         const db = this.load();
         const totalXp = this.computeXP(db, employeeId);
+        const empXpRow = Array.isArray(db.employee_xp) ? db.employee_xp.find(x => x && x.employee_id === employeeId) : null;
         const completedCount = db.module_assignments.filter(a => a.employee_id === employeeId && a.is_completed).length;
         const assignedCount = db.module_assignments.filter(a => a.employee_id === employeeId).length;
         const projectCount = db.project_members.filter(pm => pm.employee_id === employeeId).length;
         return {
           totalXp,
-          rank: getRankForXP(totalXp),
+          monthlyXp: empXpRow ? (Number(empXpRow.monthly_xp) || 0) : 0,
+          rank: getRankForXP(totalXp, db),
           completedCount,
           assignedCount,
           projectCount
@@ -5512,6 +5628,28 @@
 
       getLeaderboard() {
         const db = this.load();
+        const lbRows = Array.isArray(db.xp_leaderboard) ? db.xp_leaderboard : [];
+        if (lbRows.length) {
+          return lbRows.map(lb => {
+            const emp = (db.employees || []).find(e => e.id === lb.employee_id) || {
+              id: lb.employee_id,
+              name: lb.name,
+              initials: lb.initials || "HS",
+              email: "",
+              avatarBg: lb.avatar_bg || "#e0e7ff",
+              avatarColor: lb.avatar_color || "#4f46e5"
+            };
+            const xp = Number(lb.lifetime_xp) || 0;
+            const completedModules = db.module_assignments.filter(a => a.employee_id === emp.id && a.is_completed).length;
+            return {
+              employee: emp,
+              xp,
+              monthlyXp: Number(lb.monthly_xp) || 0,
+              rank: getRankForXP(xp, db),
+              completedModules
+            };
+          }).sort((a, b) => b.xp - a.xp || b.completedModules - a.completedModules);
+        }
         return db.employees
           .map(emp => {
             const xp = this.computeXP(db, emp.id);
@@ -5519,7 +5657,8 @@
             return {
               employee: emp,
               xp,
-              rank: getRankForXP(xp),
+              monthlyXp: 0,
+              rank: getRankForXP(xp, db),
               completedModules
             };
           })
@@ -5670,6 +5809,9 @@
           db.module_assignments = db.module_assignments.filter(
             ma => !(ma.project_id === projectId && removedIds.has(ma.employee_id))
           );
+          if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectMember === "function") {
+            removedIds.forEach(empId => HynaSupabase.deleteProjectMember(projectId, empId));
+          }
         }
 
         if (validLeadId) {
@@ -5733,6 +5875,9 @@
         if (!project) throw new Error("Project not found");
         project.doc_files = (Array.isArray(project.doc_files) ? project.doc_files : []).filter(d => d.id !== docId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectDocFile === "function") {
+          HynaSupabase.deleteProjectDocFile(docId);
+        }
       },
 
       addModule(projectId, modInput, actor) {
@@ -5794,23 +5939,11 @@
         const nextAssignees = new Set((modInput.assigneeIds || []).filter(id => validMembers.has(id)));
         const existingAssignees = new Set(db.module_assignments.filter(a => a.module_id === moduleId).map(a => a.employee_id));
 
-        // Remove unassigned members from module (reverse any active XP if removed)
+        // Remove unassigned members from module (server-side XP reversals happen via reverse_xp)
+        const removedAssignees = [];
         db.module_assignments = db.module_assignments.filter(a => {
           if (a.module_id === moduleId && !nextAssignees.has(a.employee_id)) {
-            const netXp = this.getNetModuleXP(db, moduleId, a.employee_id);
-            if (netXp > 0) {
-              db.xp_transactions.push({
-                id: uid("xp"),
-                employee_id: a.employee_id,
-                project_id: mod.project_id,
-                module_id: moduleId,
-                assignment_id: a.id,
-                amount: -netXp,
-                type: "ADMIN_RESET_REVERSAL",
-                reason: `Unassigned from module: ${mod.title}`,
-                created_at: now
-              });
-            }
+            removedAssignees.push(a.employee_id);
             return false;
           }
           return true;
@@ -5833,6 +5966,9 @@
 
         this.recalculateProjectProgressInDB(db, mod.project_id);
         this.save(db);
+        if (removedAssignees.length && typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteModuleAssignment === "function") {
+          removedAssignees.forEach(empId => HynaSupabase.deleteModuleAssignment(mod.project_id, moduleId, empId));
+        }
         return mod;
       },
 
@@ -5846,6 +5982,9 @@
         db.module_assignments = db.module_assignments.filter(a => a.module_id !== moduleId);
         this.recalculateProjectProgressInDB(db, projectId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectModule === "function") {
+          HynaSupabase.deleteProjectModule(projectId, moduleId);
+        }
       },
 
       addProjectDocFile(projectId, docEntry, actor) {
@@ -5880,6 +6019,9 @@
         if (!project) throw new Error("Project not found");
         project.doc_files = (Array.isArray(project.doc_files) ? project.doc_files : []).filter(d => d.id !== docId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectDocFile === "function") {
+          HynaSupabase.deleteProjectDocFile(docId);
+        }
       },
 
       reorderModule(moduleId, direction, actor) {
@@ -5934,6 +6076,9 @@
         if (!project) throw new Error("Project not found");
         project.doc_files = (Array.isArray(project.doc_files) ? project.doc_files : []).filter(d => d.id !== docId);
         this.save(db);
+        if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.deleteProjectDocFile === "function") {
+          HynaSupabase.deleteProjectDocFile(docId);
+        }
       },
 
       completeModuleAssignment(moduleId, employeeId, actor) {
@@ -5959,32 +6104,13 @@
         assignment.completed_at = now;
         assignment.completed_by = actor.id;
 
-        // Prevent duplicate XP transactions: only award up to module.xp_reward net XP
-        const xpTarget = Math.max(0, Number(mod.xp_reward) || 0);
-        const netAwarded = this.getNetModuleXP(db, moduleId, employeeId);
-        const deltaXp = Math.max(0, xpTarget - netAwarded);
-
-        if (deltaXp > 0) {
-          db.xp_transactions.push({
-            id: uid("xp"),
-            employee_id: employeeId,
-            project_id: mod.project_id,
-            module_id: moduleId,
-            assignment_id: assignment.id,
-            amount: deltaXp,
-            type: "MODULE_COMPLETION",
-            reason: `Completed module: ${mod.title}`,
-            created_at: now
-          });
-        }
-
         const prevStatus = (db.projects.find(p => p.id === mod.project_id) || {}).status;
         const updatedProject = this.recalculateProjectProgressInDB(db, mod.project_id);
         this.save(db);
 
         return {
           alreadyCompleted: false,
-          awardedXp: deltaXp,
+          awardedXp: 0,
           project: updatedProject,
           projectCompletedNow: prevStatus !== "Completed" && updatedProject.status === "Completed"
         };
@@ -6003,26 +6129,9 @@
         assignment.completed_at = null;
         assignment.completed_by = null;
 
-        const netAwarded = this.getNetModuleXP(db, moduleId, employeeId);
-        let reversedXp = 0;
-        if (netAwarded > 0) {
-          reversedXp = netAwarded;
-          db.xp_transactions.push({
-            id: uid("xp"),
-            employee_id: employeeId,
-            project_id: mod.project_id,
-            module_id: moduleId,
-            assignment_id: assignment.id,
-            amount: -netAwarded,
-            type: "ADMIN_RESET_REVERSAL",
-            reason: `Admin reset module: ${mod.title}`,
-            created_at: now
-          });
-        }
-
         const updatedProject = this.recalculateProjectProgressInDB(db, mod.project_id);
         this.save(db);
-        return { reversedXp, project: updatedProject };
+        return { reversedXp: 0, project: updatedProject };
       },
 
       getShiftPolicy() {
@@ -6083,20 +6192,6 @@
           db.attendance[existingIdx] = record;
         } else {
           db.attendance.push(record);
-        }
-
-        if (!Array.isArray(db.xp_transactions)) db.xp_transactions = [];
-        const attModuleKey = "att_" + todayStr;
-        if (!db.xp_transactions.some(t => t.employee_id === emp.id && t.module_id === attModuleKey)) {
-          db.xp_transactions.push({
-            id: uid("xp"),
-            employee_id: emp.id,
-            project_id: null,
-            module_id: attModuleKey,
-            amount: 5,
-            reason: "Daily Attendance Check-In (" + todayStr + ")",
-            created_at: now.toISOString()
-          });
         }
 
         this.save(db);
@@ -7895,7 +7990,7 @@
           const inpEl = document.getElementById("emp-msg-input");
           const text = (inpEl ? inpEl.value : "").trim();
           if (!text && !pendingAttachment) return;
-          const senderName = (actor && actor.name) || sessionStorage.getItem('hyna_user_name') || 'Employee';
+          const senderName = (actor && actor.name) || localStorage.getItem('hyna_user_name') || 'Employee';
           msgs.push({
             id: uid("msg"),
             channel: activeChan,
@@ -8375,6 +8470,8 @@
               rec.department = nextProf.department;
               rec.initials = nextProf.fullName.split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2) || rec.initials;
             }
+            HynaDB.save(dbNow);
+            try { localStorage.setItem("hyna_user_name", nextProf.fullName); } catch (e) { }
             HynaDB.save(dbNow, { skipCloud: true });
             if (typeof HynaSupabase !== "undefined" && typeof HynaSupabase.saveMyProfile === "function") {
               const res = await HynaSupabase.saveMyProfile(nextProf);
@@ -11712,6 +11809,28 @@ Chief Executive Officer | HynaStudio`;
       }
     }
 
+    function deleteWorkspaceMilestone(projectId, milestoneId) {
+      const actor = HynaDB.resolveCurrentUser();
+      try {
+        HynaDB.deleteProjectMilestone(projectId, milestoneId, actor);
+        toast("Milestone removed");
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
+    function deleteWorkspaceRisk(projectId, riskId) {
+      const actor = HynaDB.resolveCurrentUser();
+      try {
+        HynaDB.deleteProjectRisk(projectId, riskId, actor);
+        toast("Risk removed");
+        renderProjectDetail(projectId);
+      } catch (err) {
+        toast("Error: " + err.message);
+      }
+    }
+
     function saveWorkspaceDocs(projectId) {
       const actor = HynaDB.resolveCurrentUser();
       const docsArea = $("#ws-docs-textarea");
@@ -12022,12 +12141,15 @@ Chief Executive Officer | HynaStudio`;
 
                 <div style="margin-bottom:14px">
                   ${milestones.length ? milestones.map(m => `
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f9fafc;border:1px solid #e6eaf4;border-radius:12px;margin-bottom:8px;gap:10px">
                       <div>
                         <b style="font-size:13px;color:#0f1230">${esc(m.title)}</b>
                         <div class="sub" style="font-size:11px">Target: ${esc(m.dueDate)}</div>
                       </div>
-                      <span class="tag ok">${esc(m.status || "Active")}</span>
+                      <div style="display:flex;align-items:center;gap:8px">
+                        <span class="tag ok">${esc(m.status || "Active")}</span>
+                        ${canManageProject ? `<button type="button" class="pill" style="padding:4px 9px;font-size:11px;color:#dc2626;border-color:#fecaca;background:#fff5f5" onclick="deleteWorkspaceMilestone('${p.id}','${m.id}')" title="Delete milestone">✕</button>` : ``}
+                      </div>
                     </div>
                   `).join("") : `
                     <div style="font-size:13px;color:#6b7280;font-style:italic;padding:10px 14px;border-radius:12px;background:#f8faff;border:1px solid #eef1f8">No key timeline milestones defined.</div>
@@ -12048,9 +12170,12 @@ Chief Executive Officer | HynaStudio`;
                 <div style="margin-bottom:14px">
                   ${risks.length ? risks.map(r => `
                     <div style="padding:10px 14px;background:#fff5f5;border:1px solid #fed7d7;border-radius:12px;margin-bottom:8px">
-                      <div style="display:flex;align-items:center;justify-content:space-between">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
                         <b style="font-size:13px;color:#0f1230">${esc(r.title)}</b>
-                        <span class="tag er">${esc(r.impact)} Impact</span>
+                        <div style="display:flex;align-items:center;gap:8px">
+                          <span class="tag er">${esc(r.impact)} Impact</span>
+                          ${canManageProject ? `<button type="button" class="pill" style="padding:4px 9px;font-size:11px;color:#dc2626;border-color:#fecaca;background:#ffffff" onclick="deleteWorkspaceRisk('${p.id}','${r.id}')" title="Delete risk">✕</button>` : ``}
+                        </div>
                       </div>
                       <div class="sub" style="font-size:11px;margin-top:4px">Likelihood: ${esc(r.likelihood)} · Status: ${esc(r.status || "Logged")}</div>
                     </div>
@@ -13862,7 +13987,7 @@ Chief Executive Officer | HynaStudio`;
       const prof = empRec ? HynaDB.getEmployeeProfile(db, empRec) : HynaDB.getEmployeeProfile(db, actor);
       const displayName = (prof && prof.fullName && prof.fullName !== "Team Member")
         ? prof.fullName
-        : ((empRec && empRec.name) || actor.name || sessionStorage.getItem("hyna_user_name") || "Staff Member");
+        : ((empRec && empRec.name) || actor.name || localStorage.getItem("hyna_user_name") || "Staff Member");
       const displayEmail = (prof && prof.email) || (empRec && empRec.email) || actor.email || "employee@hynastudio.com";
       const displayRole = resolveEmployeeDisplayRole(prof, empRec, actor.role || userRole);
       const avatarSrc = (prof && prof.photoDataUrl && HynaDB.isSafeImageDataUrl(prof.photoDataUrl))
@@ -13921,9 +14046,12 @@ Chief Executive Officer | HynaStudio`;
         showMissingScriptsMessage(typeof HynaSupabase === "undefined" ? ["HynaSecurity", "HynaSupabase"] : ["HynaSecurity"]);
         return false;
       }
+      if (typeof HynaSecurity.initCrossTabAuthSync === "function") {
+        HynaSecurity.initCrossTabAuthSync(HYNA_BASE + "index.html");
+      }
       const authSess = HynaSecurity.getStoredAuthSession();
-      const hasToken = Boolean(authSess && authSess.access_token && (!authSess.expires_at || authSess.expires_at > Date.now()));
-      const email = (sessionStorage.getItem("hyna_user_email") || (authSess && authSess.email) || "").trim().toLowerCase();
+      const hasToken = Boolean(authSess && (authSess.access_token || authSess.refresh_token));
+      const email = (localStorage.getItem("hyna_user_email") || (authSess && authSess.email) || "").trim().toLowerCase();
       if (!hasToken || !email) {
         if (typeof HynaSecurity !== "undefined") HynaSecurity.clearAllAuthState();
         if (window.location && typeof window.location.replace === "function") {
@@ -13932,17 +14060,26 @@ Chief Executive Officer | HynaStudio`;
         return false;
       }
       if (typeof HynaSecurity !== "undefined") {
-        HynaSecurity.verifyServerSession(["employee", "ceo", "admin"]).then(res => {
-          if (!res || !res.ok) {
-            HynaSecurity.performLogout(HYNA_BASE + "index.html");
+        HynaSecurity.verifyServerSession(["employee", "admin"]).then(res => {
+          if (res && res.ok) {
+            if (HynaSecurity.isAdminSession(res.user)) {
+              window.location.replace(HynaSecurity.getPortalForVerifiedSession(res.user));
+              return;
+            }
+            localStorage.setItem("hyna_role", res.role);
+            localStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
+          } else if (res && res.networkError) {
+            if (typeof console !== "undefined" && console.warn) {
+              console.warn("[HynaSecurity] Temporary network error verifying session; keeping local session intact.");
+            }
           } else {
-            sessionStorage.setItem("hyna_role", res.role);
-            sessionStorage.setItem("hyna_user_email", String(res.user.email || "").toLowerCase());
+            HynaSecurity.performLogout(HYNA_BASE + "index.html");
           }
         }).catch(() => {
-          HynaSecurity.performLogout(HYNA_BASE + "index.html");
+          if (typeof console !== "undefined" && console.warn) {
+            console.warn("[HynaSecurity] Network error during session verification; keeping local session intact.");
+          }
         });
-        HynaSecurity.initIdleMonitor();
       }
       return true;
     }

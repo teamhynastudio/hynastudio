@@ -16,11 +16,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE(
-    (auth.jwt() -> 'app_metadata' ->> 'role') IN ('ceo', 'admin')
-    OR LOWER(COALESCE(auth.jwt() ->> 'email', '')) IN ('team.hynasudio@gmail.com'),
-    FALSE
-  );
+  SELECT LOWER(TRIM(COALESCE(auth.jwt() ->> 'email', ''))) = 'team.hynastudio@gmail.com';
 $$;
 
 CREATE OR REPLACE FUNCTION public.hyna_current_employee_id()
@@ -199,10 +195,11 @@ CREATE OR REPLACE FUNCTION public.hyna_transition_task_status(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_task public.project_tasks%ROWTYPE;
+  v_saved public.project_tasks%ROWTYPE;
 BEGIN
   IF auth.uid() IS NULL THEN
     RETURN jsonb_build_object('ok', FALSE, 'error', 'unauthenticated');
@@ -214,8 +211,14 @@ BEGIN
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', FALSE, 'error', 'task_not_found');
   END IF;
-  UPDATE public.project_tasks SET status = p_new_status WHERE id = p_task_id;
-  RETURN jsonb_build_object('ok', TRUE, 'id', p_task_id, 'status', p_new_status);
+  PERFORM set_config('hyna.task_write_via_rpc', '1', true);
+  UPDATE public.project_tasks SET status = p_new_status WHERE id = p_task_id RETURNING * INTO v_saved;
+  RETURN jsonb_build_object(
+    'ok', TRUE,
+    'id', p_task_id,
+    'status', p_new_status,
+    'version', (to_jsonb(v_saved)->>'version')::int
+  );
 END;
 $$;
 

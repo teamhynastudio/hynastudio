@@ -1733,9 +1733,9 @@
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       }
 
-      // Authorized executive email map (Admin portal restricted to team.hynasudio@gmail.com)
+      // Authorized executive email map (Admin portal restricted to team.hynastudio@gmail.com)
       var emailRoleMap = {
-        'team.hynasudio@gmail.com': 'admin'
+        'team.hynastudio@gmail.com': 'admin'
       };
 
       function getDirectoryDb() {
@@ -1782,6 +1782,31 @@
       pw.addEventListener('input', function () {
         pw.classList.remove('input-error');
         pwError.classList.remove('show');
+      });
+
+      // Auto-redirect only if verifyServerSession() succeeds (using server-verified role)
+      async function redirectIfVerifiedSession() {
+        if (typeof HynaSecurity === 'undefined' || typeof HynaSecurity.getStoredAuthSession !== 'function') return;
+        if (!HynaSecurity.getStoredAuthSession()) return;
+        var res = await HynaSecurity.verifyServerSession();
+        if (res && res.ok && res.role) {
+          try {
+            localStorage.setItem('hyna_role', res.role);
+            if (res.user && res.user.email) {
+              localStorage.setItem('hyna_user_email', String(res.user.email).toLowerCase());
+            }
+          } catch (e) { /* ignore */ }
+          var dest = HynaSecurity.getPortalForVerifiedSession(res.user);
+          window.location.replace(dest);
+        }
+        // If refresh/verify was rejected, verifyServerSession() already cleared auth keys and we stay on login form.
+        // If res.networkError is true, verifyServerSession() kept the session intact and we stay on login form.
+      }
+      redirectIfVerifiedSession();
+      window.addEventListener('storage', function (e) {
+        if (e && e.key === 'hyna_auth_session' && e.newValue) {
+          redirectIfVerifiedSession();
+        }
       });
 
       // Get Started → validate then navigate to dashboard
@@ -1855,10 +1880,10 @@
           || (authRes.user && authRes.user.id)
           || (verifiedRole === 'admin' ? 'admin' : (verifiedRole === 'ceo' ? 'ceo' : cleanEmail));
 
-        sessionStorage.setItem('hyna_role', verifiedRole);
-        sessionStorage.setItem('hyna_user_email', cleanEmail);
-        sessionStorage.setItem('hyna_user_id', displayId);
-        sessionStorage.setItem('hyna_user_name', displayName);
+        localStorage.setItem('hyna_role', verifiedRole);
+        localStorage.setItem('hyna_user_email', cleanEmail);
+        localStorage.setItem('hyna_user_id', displayId);
+        localStorage.setItem('hyna_user_name', displayName);
 
         if (matchedEmp && matchedEmp.must_change_password) {
           cta.classList.remove('loading');
@@ -1866,9 +1891,7 @@
           return;
         }
 
-        var destPath = verifiedRole === 'admin'
-          ? (HYNA_BASE + 'admin-portal.html')
-          : (verifiedRole === 'ceo' ? (HYNA_BASE + 'admin.html') : (HYNA_BASE + 'employee.html'));
+        var destPath = HynaSecurity.getPortalForVerifiedSession(authRes.user);
         navigateWithSplash(cta, destPath);
       });
 

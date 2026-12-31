@@ -2,15 +2,22 @@
   "use strict";
 
   const AUTH_STORAGE_KEY = "hyna_auth_session";
+  const ADMIN_EMAIL = "team.hynastudio@gmail.com";
+  const REFRESH_LOCK_KEY = "hyna_refresh_lock_v1";
+  const REFRESH_TIMEOUT_MS = 15000;
   const RATE_LIMIT_KEY = "hyna_login_rl_v1";
   const MAX_LOGIN_ATTEMPTS = 5;
   const BASE_LOCKOUT_MS = 60 * 1000;
-  const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
   const VERIFY_CACHE_TTL_MS = 15 * 1000;
 
   let _lastVerifiedUser = null;
   let _lastVerifiedAt = 0;
-  let _idleTimer = null;
+  let _lastVerifiedToken = null;
+  let _refreshTimer = null;
+  let _refreshPromise = null;
+  let _crossTabBound = false;
+  let _visibilityBound = false;
+  const _tabId = "tab_" + Math.random().toString(36).slice(2) + "_" + Date.now();
 
   function getSupabaseConfig() {
     if (global.HynaSupabase && typeof global.HynaSupabase.getPublicConfig === "function") {
@@ -239,9 +246,20 @@
     setRateLimitState(email, { count: 0, lockedUntil: 0 });
   }
 
+  function getAuthStorage() {
+    try {
+      if (global.localStorage) return global.localStorage;
+    } catch (e) { /* ignore */ }
+    try {
+      if (global.sessionStorage) return global.sessionStorage;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
   function getStoredAuthSession() {
     try {
-      const raw = global.sessionStorage && global.sessionStorage.getItem(AUTH_STORAGE_KEY);
+      const st = getAuthStorage();
+      const raw = st && st.getItem(AUTH_STORAGE_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
@@ -250,17 +268,19 @@
 
   function saveStoredAuthSession(sess) {
     try {
-      if (!global.sessionStorage) return;
+      const st = getAuthStorage();
+      if (!st) return;
       if (!sess) {
-        global.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        st.removeItem(AUTH_STORAGE_KEY);
       } else {
-        global.sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+        const em = sess.user && sess.user.email ? sess.user.email : (sess.email || "");
+        st.setItem(AUTH_STORAGE_KEY, JSON.stringify({
           access_token: sess.access_token || "",
           refresh_token: sess.refresh_token || "",
           expires_at: Number(sess.expires_at) || 0,
           user_id: sess.user && sess.user.id ? sess.user.id : (sess.user_id || ""),
-          email: sess.user && sess.user.email ? sess.user.email : (sess.email || ""),
-          role: (sess.user && sess.user.app_metadata && sess.user.app_metadata.role) || sess.role || ""
+          email: em,
+          role: isAdminEmail(em) ? "admin" : "employee"
         }));
       }
     } catch (e) { /* ignore */ }
@@ -269,14 +289,30 @@
   function clearAllAuthState() {
     _lastVerifiedUser = null;
     _lastVerifiedAt = 0;
+    _lastVerifiedToken = null;
+    if (_refreshTimer && global.clearTimeout) {
+      global.clearTimeout(_refreshTimer);
+      _refreshTimer = null;
+    }
+    const keys = [
+      "hyna_auth_session",
+      "hyna_role",
+      "hyna_user_email",
+      "hyna_user_id",
+      "hyna_user_name",
+      "hyna_auth_verified",
+      "hyna_transition_in"
+    ];
     try {
-      if (global.sessionStorage) {
-        ["hyna_auth_session", "hyna_role", "hyna_user_email", "hyna_user_id", "hyna_user_name", "hyna_transition_in"].forEach(k => {
-          global.sessionStorage.removeItem(k);
+      if (global.localStorage) {
+        keys.concat(["hyna_remember_email", REFRESH_LOCK_KEY]).forEach(k => {
+          global.localStorage.removeItem(k);
         });
       }
-      if (global.localStorage) {
-        global.localStorage.removeItem("hyna_remember_email");
+      if (global.sessionStorage) {
+        keys.forEach(k => {
+          global.sessionStorage.removeItem(k);
+        });
       }
     } catch (e) { /* ignore */ }
   }
@@ -317,6 +353,7 @@
       saveStoredAuthSession(sessionObj);
       _lastVerifiedUser = data.user || null;
       _lastVerifiedAt = Date.now();
+      _lastVerifiedToken = sessionObj.access_token || null;
       return { ok: true, session: sessionObj, user: data.user || null };
     } catch (err) {
       const msg = (err && err.message) || "";
@@ -331,55 +368,181 @@
     }
   }
 
-  async function refreshAuthSession() {
-    const sess = getStoredAuthSession();
-    if (!sess || !sess.refresh_token || typeof global.fetch !== "function") return null;
-    const cfg = getSupabaseConfig();
-    try {
-      const res = await global.fetch(cfg.url + "/auth/v1/token?grant_type=refresh_token", {
-        method: "POST",
-        headers: buildAuthHeaders(),
-        body: JSON.stringify({ refresh_token: sess.refresh_token })
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data || !data.access_token) return null;
-      const nextSess = {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token || sess.refresh_token,
-        expires_at: data.expires_at ? Number(data.expires_at) * 1000 : (Date.now() + ((Number(data.expires_in) || 3600) * 1000)),
-        user: data.user || { email: sess.email }
-      };
-      saveStoredAuthSession(nextSess);
-      return nextSess;
-    } catch (e) {
-      return null;
+  function sleepMs(ms) {
+    return new Promise(resolve => {
+      if (typeof global.setTimeout === "function") global.setTimeout(resolve, ms);
+      else resolve();
+    });
+  }
+
+  async function withRefreshLock(fn) {
+    if (global.navigator && global.navigator.locks && typeof global.navigator.locks.request === "function") {
+      return await global.navigator.locks.request("hyna_auth_refresh_lock", fn);
     }
+    const st = getAuthStorage();
+    const lockTtl = REFRESH_TIMEOUT_MS + 1000;
+    if (st) {
+      const deadline = Date.now() + lockTtl;
+      while (Date.now() < deadline) {
+        let lock = null;
+        try {
+          const rawLock = st.getItem(REFRESH_LOCK_KEY);
+          lock = rawLock ? JSON.parse(rawLock) : null;
+        } catch (e) { lock = null; }
+        if (!lock || lock.owner === _tabId || !lock.expiresAt || lock.expiresAt <= Date.now()) {
+          break;
+        }
+        await sleepMs(150);
+      }
+      try {
+        st.setItem(REFRESH_LOCK_KEY, JSON.stringify({ owner: _tabId, expiresAt: Date.now() + lockTtl }));
+      } catch (e) { /* ignore */ }
+    }
+    try {
+      return await fn();
+    } finally {
+      if (st) {
+        try {
+          const cur = st.getItem(REFRESH_LOCK_KEY);
+          const parsed = cur ? JSON.parse(cur) : null;
+          if (parsed && parsed.owner === _tabId) st.removeItem(REFRESH_LOCK_KEY);
+        } catch (e) { /* ignore */ }
+      }
+    }
+  }
+
+  async function refreshAuthSession(opts) {
+    const force = Boolean(opts && opts.force);
+    const failedAccessToken = (opts && opts.failedAccessToken) || "";
+    if (_refreshPromise && !force) return _refreshPromise;
+
+    const runRefresh = async () => {
+      let sess = getStoredAuthSession();
+      if (!sess || !sess.refresh_token || typeof global.fetch !== "function") {
+        return { ok: false, rejected: true };
+      }
+      if (!force && sess.expires_at && sess.expires_at > Date.now() + 90000) {
+        return { ok: true, session: sess };
+      }
+      if (force && failedAccessToken && sess.access_token && sess.access_token !== failedAccessToken) {
+        return { ok: true, session: sess };
+      }
+
+      return await withRefreshLock(async () => {
+        // Re-read the latest token from localStorage right before calling /token
+        sess = getStoredAuthSession();
+        if (!sess || !sess.refresh_token) {
+          return { ok: false, rejected: true };
+        }
+        if (!force && sess.expires_at && sess.expires_at > Date.now() + 90000) {
+          return { ok: true, session: sess };
+        }
+        if (force && failedAccessToken && sess.access_token && sess.access_token !== failedAccessToken) {
+          return { ok: true, session: sess };
+        }
+
+        const cfg = getSupabaseConfig();
+        const ctrl = typeof global.AbortController === "function" ? new global.AbortController() : null;
+        let timer = null;
+        const timeoutPromise = new Promise((_, reject) => {
+          if (typeof global.setTimeout === "function") {
+            timer = global.setTimeout(() => {
+              if (ctrl) {
+                try { ctrl.abort(); } catch (e) { /* ignore */ }
+              }
+              reject(new Error("Refresh request timed out"));
+            }, REFRESH_TIMEOUT_MS);
+          }
+        });
+        try {
+          const fetchOpts = {
+            method: "POST",
+            headers: buildAuthHeaders(),
+            body: JSON.stringify({ refresh_token: sess.refresh_token })
+          };
+          if (ctrl) fetchOpts.signal = ctrl.signal;
+          const res = await Promise.race([
+            global.fetch(cfg.url + "/auth/v1/token?grant_type=refresh_token", fetchOpts),
+            timeoutPromise
+          ]);
+          const data = await res.json().catch(() => null);
+          if (res.status >= 500) {
+            return { ok: false, networkError: true, status: res.status };
+          }
+          if (!res.ok || !data || !data.access_token) {
+            return { ok: false, rejected: true, status: res.status };
+          }
+          const nextSess = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || sess.refresh_token,
+            expires_at: data.expires_at ? Number(data.expires_at) * 1000 : (Date.now() + ((Number(data.expires_in) || 3600) * 1000)),
+            user: data.user || { email: sess.email, id: sess.user_id, app_metadata: sess.role ? { role: sess.role } : {} }
+          };
+          saveStoredAuthSession(nextSess);
+          return { ok: true, session: nextSess };
+        } catch (e) {
+          return { ok: false, networkError: true };
+        } finally {
+          if (timer && typeof global.clearTimeout === "function") {
+            global.clearTimeout(timer);
+          }
+        }
+      });
+    };
+
+    if (force) {
+      return await runRefresh();
+    }
+    _refreshPromise = runRefresh();
+    try {
+      return await _refreshPromise;
+    } finally {
+      _refreshPromise = null;
+    }
+  }
+
+  function isAdminEmail(email) {
+    return String(email || "").trim().toLowerCase() === ADMIN_EMAIL;
   }
 
   function deriveRoleFromVerifiedUser(user) {
     if (!user) return "";
-    const appRole = user.app_metadata && user.app_metadata.role ? String(user.app_metadata.role).trim().toLowerCase() : "";
-    if (appRole === "ceo" || appRole === "admin" || appRole === "employee") return appRole;
-    const em = String(user.email || "").trim().toLowerCase();
-    if (em === "team.hynasudio@gmail.com") return "admin";
-    return "employee";
+    return isAdminEmail(user.email) ? "admin" : "employee";
+  }
+
+  function isAdminSession(sessOrUser) {
+    const src = sessOrUser || getStoredAuthSession();
+    if (!src) return false;
+    const em = (src.user && src.user.email) || src.email || "";
+    return isAdminEmail(em);
+  }
+
+  function getPortalForVerifiedSession(sessOrUser) {
+    const base = global.HYNA_BASE || "/office/";
+    return base + (isAdminSession(sessOrUser) ? "admin-portal.html" : "employee.html");
   }
 
   async function verifyServerSession(allowedRoles) {
     const sess = getStoredAuthSession();
-    if (!sess || !sess.access_token) {
+    if (!sess || (!sess.access_token && !sess.refresh_token)) {
       return { ok: false, reason: "no_session" };
     }
     const now = Date.now();
-    if (sess.expires_at && sess.expires_at <= now + 60000) {
-      const refreshed = await refreshAuthSession();
-      if (!refreshed) {
+    if (!sess.access_token || (sess.expires_at && sess.expires_at <= now + 60000)) {
+      const refRes = await refreshAuthSession();
+      if (!refRes || !refRes.ok) {
+        if (refRes && refRes.networkError) {
+          return { ok: false, reason: "network_error", networkError: true };
+        }
         clearAllAuthState();
         return { ok: false, reason: "expired" };
       }
     }
-    const activeSess = getStoredAuthSession();
-    if (_lastVerifiedUser && (now - _lastVerifiedAt) < VERIFY_CACHE_TTL_MS) {
+    let activeSess = getStoredAuthSession();
+    if (!activeSess || !activeSess.access_token) {
+      return { ok: false, reason: "no_session" };
+    }
+    if (_lastVerifiedUser && _lastVerifiedToken === activeSess.access_token && (now - _lastVerifiedAt) < VERIFY_CACHE_TTL_MS) {
       const cachedRole = deriveRoleFromVerifiedUser(_lastVerifiedUser);
       if (Array.isArray(allowedRoles) && allowedRoles.length && !allowedRoles.includes(cachedRole)) {
         return { ok: false, reason: "forbidden", role: cachedRole };
@@ -391,10 +554,28 @@
     }
     const cfg = getSupabaseConfig();
     try {
-      const res = await global.fetch(cfg.url + "/auth/v1/user", {
+      let res = await global.fetch(cfg.url + "/auth/v1/user", {
         method: "GET",
         headers: buildAuthHeaders({ "Authorization": "Bearer " + activeSess.access_token })
       });
+      if (res.status === 401 || res.status === 403) {
+        const refRes = await refreshAuthSession({ force: true, failedAccessToken: activeSess.access_token });
+        if (refRes && refRes.ok) {
+          activeSess = getStoredAuthSession();
+          res = await global.fetch(cfg.url + "/auth/v1/user", {
+            method: "GET",
+            headers: buildAuthHeaders({ "Authorization": "Bearer " + activeSess.access_token })
+          });
+        } else if (refRes && refRes.networkError) {
+          return { ok: false, reason: "network_error", networkError: true };
+        } else {
+          clearAllAuthState();
+          return { ok: false, reason: "invalid_token" };
+        }
+      }
+      if (res.status >= 500) {
+        return { ok: false, reason: "network_error", networkError: true };
+      }
       if (!res.ok) {
         clearAllAuthState();
         return { ok: false, reason: "invalid_token" };
@@ -406,13 +587,14 @@
       }
       _lastVerifiedUser = user;
       _lastVerifiedAt = Date.now();
+      _lastVerifiedToken = activeSess.access_token;
       const verifiedRole = deriveRoleFromVerifiedUser(user);
       if (Array.isArray(allowedRoles) && allowedRoles.length && !allowedRoles.includes(verifiedRole)) {
         return { ok: false, reason: "forbidden", role: verifiedRole };
       }
       return { ok: true, user, role: verifiedRole };
     } catch (e) {
-      return { ok: false, reason: "network_error" };
+      return { ok: false, reason: "network_error", networkError: true };
     }
   }
 
@@ -507,19 +689,83 @@
     }
   }
 
-  function initIdleMonitor(timeoutMs) {
-    const limit = Number(timeoutMs) || DEFAULT_IDLE_TIMEOUT_MS;
-    if (!global.document || typeof global.document.addEventListener !== "function") return;
-    const reset = () => {
-      if (_idleTimer) global.clearTimeout(_idleTimer);
-      _idleTimer = global.setTimeout(() => {
-        performLogout((global.HYNA_BASE || "/office/") + "index.html");
-      }, limit);
-    };
-    ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach(evt => {
-      global.document.addEventListener(evt, reset, { passive: true });
+  function scheduleTokenRefresh(redirectUrl) {
+    if (_refreshTimer && global.clearTimeout) {
+      global.clearTimeout(_refreshTimer);
+      _refreshTimer = null;
+    }
+    if (typeof global.setTimeout !== "function") return;
+    const sess = getStoredAuthSession();
+    if (!sess || !sess.refresh_token) return;
+    const target = redirectUrl || ((global.HYNA_BASE || "/office/") + "index.html");
+    const msUntilRefresh = sess.expires_at ? (sess.expires_at - Date.now() - 90000) : (5 * 60 * 1000);
+    // Cap timer at 5 minutes so browser throttling does not miss expiry, min 15s
+    const delay = Math.min(5 * 60 * 1000, Math.max(15 * 1000, msUntilRefresh));
+    _refreshTimer = global.setTimeout(async () => {
+      const cur = getStoredAuthSession();
+      if (!cur || !cur.refresh_token) return;
+      if (!cur.expires_at || cur.expires_at <= Date.now() + 90000) {
+        const res = await refreshAuthSession();
+        if (res && res.rejected) {
+          clearAllAuthState();
+          if (global.location && typeof global.location.replace === "function") {
+            global.location.replace(target);
+          }
+          return;
+        }
+      }
+      scheduleTokenRefresh(target);
+    }, delay);
+  }
+
+  function initCrossTabAuthSync(redirectUrl) {
+    const target = redirectUrl || ((global.HYNA_BASE || "/office/") + "index.html");
+    scheduleTokenRefresh(target);
+    if (!_visibilityBound && global.document && typeof global.document.addEventListener === "function") {
+      _visibilityBound = true;
+      global.document.addEventListener("visibilitychange", () => {
+        if (global.document.visibilityState === "visible") {
+          const cur = getStoredAuthSession();
+          if (cur && cur.expires_at && cur.expires_at <= Date.now() + 90000) {
+            refreshAuthSession().then(res => {
+              if (res && res.rejected) {
+                clearAllAuthState();
+                if (global.location && typeof global.location.replace === "function") {
+                  global.location.replace(target);
+                }
+              } else {
+                scheduleTokenRefresh(target);
+              }
+            });
+          } else {
+            scheduleTokenRefresh(target);
+          }
+        }
+      });
+    }
+    if (_crossTabBound || !global.addEventListener) return;
+    _crossTabBound = true;
+    global.addEventListener("storage", e => {
+      if (!e || e.key !== AUTH_STORAGE_KEY) return;
+      if (e.newValue) {
+        // Another tab refreshed the token; reschedule our refresh timer
+        scheduleTokenRefresh(target);
+        return;
+      }
+      _lastVerifiedUser = null;
+      _lastVerifiedAt = 0;
+      if (_refreshTimer && global.clearTimeout) {
+        global.clearTimeout(_refreshTimer);
+        _refreshTimer = null;
+      }
+      try {
+        const p = (global.location && global.location.pathname) || "";
+        const onLoginPage = p === "/office" || p === "/office/" || /\/index\.html$/i.test(p);
+        if (!onLoginPage && global.location && typeof global.location.replace === "function") {
+          global.location.replace(target);
+        }
+      } catch (err) { /* ignore */ }
     });
-    reset();
   }
 
   function paginateArray(items, page, pageSize) {
@@ -542,6 +788,13 @@
 
   const api = {
     AUTH_STORAGE_KEY,
+    ADMIN_EMAIL,
+    REFRESH_LOCK_KEY,
+    isAdminEmail,
+    isAdminSession,
+    getPortalForVerifiedSession,
+    initCrossTabAuthSync,
+    scheduleTokenRefresh,
     escapeHtml,
     sanitizeText,
     redactSensitive,
@@ -563,7 +816,6 @@
     provisionEmployeeAuth,
     updateAuthenticatedPassword,
     performLogout,
-    initIdleMonitor,
     paginateArray
   };
 
